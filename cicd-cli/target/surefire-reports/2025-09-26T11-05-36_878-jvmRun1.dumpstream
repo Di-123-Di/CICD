@@ -1,0 +1,24 @@
+# Created at 2025-09-26T11:05:38.501
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'Verifying pipeline configuration file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit12893888217557183390/test.yaml'.
+
+# Created at 2025-09-26T11:05:38.501
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '✓ Pipeline configuration is valid'.
+
+# Created at 2025-09-26T11:05:38.502
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'Validation Summary:'.
+
+# Created at 2025-09-26T11:05:38.502
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '  File: test.yaml'.
+
+# Created at 2025-09-26T11:05:38.584
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '  Status: Valid'.
+
+# Created at 2025-09-26T11:05:38.585
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '  Errors: 0'.
+
+# Created at 2025-09-26T11:05:38.631
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'Verifying pipeline configuration file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit1206517278796565576/test.yaml'.
+
+# Created at 2025-09-26T11:05:38.641
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '✓ Pipeline configuration is valid'.
+

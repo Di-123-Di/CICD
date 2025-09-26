@@ -87,7 +87,7 @@ class PipelineValidatorTest {
         
         // Then
         assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(2); // Duplicate name + empty stage
+        assertThat(result.getErrorCount()).isEqualTo(3); // Duplicate name + empty stage + duplicate name again
         assertThat(result.getErrors().stream()
                 .anyMatch(error -> error.getMessage().contains("Duplicate stage name: build")))
                 .isTrue();

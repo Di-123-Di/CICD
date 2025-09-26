@@ -1,6 +1,7 @@
 package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -40,7 +41,7 @@ public class Artifacts {
      * @param paths the list of file paths to include as artifacts
      */
     public Artifacts(List<String> paths) {
-        this.paths = paths;
+        this.paths = paths != null ? new ArrayList<>(paths) : null;
     }
     
     /**
@@ -49,7 +50,7 @@ public class Artifacts {
      * @return the paths list
      */
     public List<String> getPaths() {
-        return paths;
+        return paths != null ? new ArrayList<>(paths) : null;
     }
     
     /**
@@ -58,7 +59,7 @@ public class Artifacts {
      * @param paths the paths list
      */
     public void setPaths(List<String> paths) {
-        this.paths = paths;
+        this.paths = paths != null ? new ArrayList<>(paths) : null;
     }
     
     /**
@@ -67,7 +68,7 @@ public class Artifacts {
      * @return the exclude list
      */
     public List<String> getExclude() {
-        return exclude;
+        return exclude != null ? new ArrayList<>(exclude) : null;
     }
     
     /**
@@ -76,7 +77,7 @@ public class Artifacts {
      * @param exclude the exclude list
      */
     public void setExclude(List<String> exclude) {
-        this.exclude = exclude;
+        this.exclude = exclude != null ? new ArrayList<>(exclude) : null;
     }
     
     /**

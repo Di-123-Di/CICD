@@ -1,6 +1,8 @@
 package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -66,7 +68,7 @@ public class Job {
     public Job(String name, String stage, List<String> script) {
         this.name = name;
         this.stage = stage;
-        this.script = script;
+        this.script = script != null ? new ArrayList<>(script) : null;
     }
     
     /**
@@ -111,7 +113,7 @@ public class Job {
      * @return the script list
      */
     public List<String> getScript() {
-        return script;
+        return script != null ? new ArrayList<>(script) : null;
     }
     
     /**
@@ -120,7 +122,7 @@ public class Job {
      * @param script the script list
      */
     public void setScript(List<String> script) {
-        this.script = script;
+        this.script = script != null ? new ArrayList<>(script) : null;
     }
     
     /**
@@ -129,7 +131,7 @@ public class Job {
      * @return the needs list
      */
     public List<String> getNeeds() {
-        return needs;
+        return needs != null ? new ArrayList<>(needs) : null;
     }
     
     /**
@@ -138,7 +140,7 @@ public class Job {
      * @param needs the needs list
      */
     public void setNeeds(List<String> needs) {
-        this.needs = needs;
+        this.needs = needs != null ? new ArrayList<>(needs) : null;
     }
     
     /**
@@ -165,7 +167,7 @@ public class Job {
      * @return the only list
      */
     public List<String> getOnly() {
-        return only;
+        return only != null ? new ArrayList<>(only) : null;
     }
     
     /**
@@ -174,7 +176,7 @@ public class Job {
      * @param only the only list
      */
     public void setOnly(List<String> only) {
-        this.only = only;
+        this.only = only != null ? new ArrayList<>(only) : null;
     }
     
     /**
@@ -183,7 +185,7 @@ public class Job {
      * @return the except list
      */
     public List<String> getExcept() {
-        return except;
+        return except != null ? new ArrayList<>(except) : null;
     }
     
     /**
@@ -192,7 +194,7 @@ public class Job {
      * @param except the except list
      */
     public void setExcept(List<String> except) {
-        this.except = except;
+        this.except = except != null ? new ArrayList<>(except) : null;
     }
     
     /**
@@ -201,7 +203,7 @@ public class Job {
      * @return the variables map
      */
     public Map<String, String> getVariables() {
-        return variables;
+        return variables != null ? new HashMap<>(variables) : null;
     }
     
     /**
@@ -210,7 +212,7 @@ public class Job {
      * @param variables the variables map
      */
     public void setVariables(Map<String, String> variables) {
-        this.variables = variables;
+        this.variables = variables != null ? new HashMap<>(variables) : null;
     }
     
     /**
@@ -219,7 +221,16 @@ public class Job {
      * @return the artifacts configuration
      */
     public Artifacts getArtifacts() {
-        return artifacts;
+        if (artifacts == null) {
+            return null;
+        }
+        // Create a defensive copy of the Artifacts object
+        Artifacts copy = new Artifacts();
+        copy.setPaths(artifacts.getPaths());
+        copy.setExclude(artifacts.getExclude());
+        copy.setExpireIn(artifacts.getExpireIn());
+        copy.setName(artifacts.getName());
+        return copy;
     }
     
     /**
@@ -228,7 +239,17 @@ public class Job {
      * @param artifacts the artifacts configuration
      */
     public void setArtifacts(Artifacts artifacts) {
-        this.artifacts = artifacts;
+        if (artifacts == null) {
+            this.artifacts = null;
+        } else {
+            // Create a defensive copy of the Artifacts object
+            Artifacts copy = new Artifacts();
+            copy.setPaths(artifacts.getPaths());
+            copy.setExclude(artifacts.getExclude());
+            copy.setExpireIn(artifacts.getExpireIn());
+            copy.setName(artifacts.getName());
+            this.artifacts = copy;
+        }
     }
     
     /**
@@ -237,7 +258,7 @@ public class Job {
      * @return the services list
      */
     public List<Service> getServices() {
-        return services;
+        return services != null ? new ArrayList<>(services) : null;
     }
     
     /**
@@ -246,7 +267,7 @@ public class Job {
      * @param services the services list
      */
     public void setServices(List<Service> services) {
-        this.services = services;
+        this.services = services != null ? new ArrayList<>(services) : null;
     }
     
     /**
@@ -273,7 +294,7 @@ public class Job {
      * @return the before_script list
      */
     public List<String> getBeforeScript() {
-        return beforeScript;
+        return beforeScript != null ? new ArrayList<>(beforeScript) : null;
     }
     
     /**
@@ -282,7 +303,7 @@ public class Job {
      * @param beforeScript the before_script list
      */
     public void setBeforeScript(List<String> beforeScript) {
-        this.beforeScript = beforeScript;
+        this.beforeScript = beforeScript != null ? new ArrayList<>(beforeScript) : null;
     }
     
     /**
@@ -291,7 +312,7 @@ public class Job {
      * @return the after_script list
      */
     public List<String> getAfterScript() {
-        return afterScript;
+        return afterScript != null ? new ArrayList<>(afterScript) : null;
     }
     
     /**
@@ -300,7 +321,7 @@ public class Job {
      * @param afterScript the after_script list
      */
     public void setAfterScript(List<String> afterScript) {
-        this.afterScript = afterScript;
+        this.afterScript = afterScript != null ? new ArrayList<>(afterScript) : null;
     }
     
     @Override

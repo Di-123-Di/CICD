@@ -1,2 +1,4 @@
 /Users/di/tb-cicd/cicd-cli/src/test/java/com/company/cicd/cli/validation/PipelineValidatorTest.java
 /Users/di/tb-cicd/cicd-cli/src/test/java/com/company/cicd/cli/commands/VerifyCommandTest.java
+/Users/di/tb-cicd/cicd-cli/src/test/java/com/company/cicd/cli/commands/TestableVerifyCommand.java
+/Users/di/tb-cicd/cicd-cli/src/test/java/com/company/cicd/cli/commands/CicdCliApplicationTest.java

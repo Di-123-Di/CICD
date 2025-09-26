@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.company.cicd.common.yaml.YamlParserTest
+-------------------------------------------------------------------------------
+Tests run: 65, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.525 s -- in com.company.cicd.common.yaml.YamlParserTest

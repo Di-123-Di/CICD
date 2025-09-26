@@ -7,12 +7,10 @@ import com.company.cicd.common.yaml.ParseResult;
 import com.company.cicd.common.yaml.YamlParser;
 import org.fusesource.jansi.Ansi;
 import org.fusesource.jansi.AnsiConsole;
-import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 import picocli.CommandLine.Parameters;
 
-import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -32,7 +30,7 @@ public class VerifyCommand implements Runnable {
         description = "Path to the YAML configuration file to verify (relative to repository root)",
         defaultValue = ".pipeline/pipeline.yaml"
     )
-    private String filePath;
+    String filePath;
     
     @Option(
         names = {"-v", "--verbose"},
@@ -70,6 +68,17 @@ public class VerifyCommand implements Runnable {
     
     @Override
     public void run() {
+        int exitCode = execute();
+        System.exit(exitCode);
+    }
+    
+    /**
+     * Executes the verification logic and returns the exit code.
+     * This method can be tested without calling System.exit().
+     *
+     * @return the exit code (0 for success, 1 for failure)
+     */
+    public int execute() {
         // Initialize ANSI console for colored output
         if (!noColor) {
             AnsiConsole.systemInstall();
@@ -80,7 +89,7 @@ public class VerifyCommand implements Runnable {
             Path resolvedPath = resolveFilePath(filePath);
             
             if (verbose) {
-                System.out.println("Verifying pipeline configuration file: " + resolvedPath);
+                printVerboseInfo("Verifying pipeline configuration file: " + resolvedPath);
             }
             
             // Parse the YAML file
@@ -88,8 +97,7 @@ public class VerifyCommand implements Runnable {
             
             if (parseResult.isFailure()) {
                 printParseErrors(parseResult.getValidationResult());
-                System.exit(1);
-                return;
+                return 1;
             }
             
             // Validate the parsed configuration
@@ -99,10 +107,10 @@ public class VerifyCommand implements Runnable {
             // Print results
             if (validationResult.isValid()) {
                 printSuccess(validationResult);
-                System.exit(0);
+                return 0;
             } else {
                 printValidationErrors(validationResult);
-                System.exit(1);
+                return 1;
             }
             
         } catch (Exception e) {
@@ -110,7 +118,7 @@ public class VerifyCommand implements Runnable {
             if (verbose) {
                 e.printStackTrace();
             }
-            System.exit(1);
+            return 1;
         } finally {
             if (!noColor) {
                 AnsiConsole.systemUninstall();
@@ -124,9 +132,9 @@ public class VerifyCommand implements Runnable {
      * @param filePath the file path to resolve
      * @return the resolved path
      */
-    private Path resolveFilePath(String filePath) {
+    private Path resolveFilePath(String path) {
         Path currentDir = Paths.get(System.getProperty("user.dir"));
-        Path resolvedPath = currentDir.resolve(filePath).normalize();
+        Path resolvedPath = currentDir.resolve(path).normalize();
         
         // Check if the file exists
         if (!resolvedPath.toFile().exists()) {
@@ -141,7 +149,7 @@ public class VerifyCommand implements Runnable {
      *
      * @param validationResult the validation result containing parse errors
      */
-    private void printParseErrors(ValidationResult validationResult) {
+    protected void printParseErrors(ValidationResult validationResult) {
         System.err.println(colorize("Error: Failed to parse YAML file", Ansi.Color.RED));
         System.err.println();
         
@@ -155,7 +163,7 @@ public class VerifyCommand implements Runnable {
      *
      * @param validationResult the validation result containing validation errors
      */
-    private void printValidationErrors(ValidationResult validationResult) {
+    protected void printValidationErrors(ValidationResult validationResult) {
         System.err.println(colorize("Error: Pipeline configuration validation failed", Ansi.Color.RED));
         System.err.println();
         
@@ -173,7 +181,7 @@ public class VerifyCommand implements Runnable {
      *
      * @param validationResult the validation result (for summary)
      */
-    private void printSuccess(ValidationResult validationResult) {
+    protected void printSuccess(ValidationResult validationResult) {
         System.out.println(colorize("✓ Pipeline configuration is valid", Ansi.Color.GREEN));
         
         if (verbose) {
@@ -190,8 +198,17 @@ public class VerifyCommand implements Runnable {
      *
      * @param message the error message
      */
-    private void printError(String message) {
+    protected void printError(String message) {
         System.err.println(colorize("Error: " + message, Ansi.Color.RED));
+    }
+    
+    /**
+     * Prints verbose information to stdout.
+     *
+     * @param message the message to print
+     */
+    protected void printVerboseInfo(String message) {
+        System.out.println(message);
     }
     
     /**
@@ -201,7 +218,7 @@ public class VerifyCommand implements Runnable {
      * @param color the color to use
      * @return the colorized text
      */
-    private String colorize(String text, Ansi.Color color) {
+    public String colorize(String text, Ansi.Color color) {
         if (noColor) {
             return text;
         }

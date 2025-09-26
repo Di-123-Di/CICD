@@ -1,7 +1,7 @@
 package com.company.cicd.common.yaml;
 
-import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.validation.ValidationResult;
+import com.company.cicd.common.validation.ValidationError;
 
 import java.util.Objects;
 
@@ -24,7 +24,11 @@ public class ParseResult<T> {
      */
     public ParseResult(T result, ValidationResult validationResult) {
         this.result = result;
-        this.validationResult = validationResult;
+        if (validationResult != null) {
+            this.validationResult = createDefensiveCopy(validationResult);
+        } else {
+            this.validationResult = null;
+        }
     }
     
     /**
@@ -42,7 +46,11 @@ public class ParseResult<T> {
      * @return the validation result
      */
     public ValidationResult getValidationResult() {
-        return validationResult;
+        if (validationResult != null) {
+            return createDefensiveCopy(validationResult);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -77,10 +85,28 @@ public class ParseResult<T> {
         }
     }
     
+    /**
+     * Creates a defensive copy of a ValidationResult.
+     *
+     * @param original the original ValidationResult
+     * @return a defensive copy
+     */
+    private ValidationResult createDefensiveCopy(ValidationResult original) {
+        ValidationResult copy = new ValidationResult(original.getFilePath());
+        for (ValidationError error : original.getErrors()) {
+            copy.addError(error);
+        }
+        return copy;
+    }
+    
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         ParseResult<?> that = (ParseResult<?>) o;
         return Objects.equals(result, that.result) &&
                Objects.equals(validationResult, that.validationResult);

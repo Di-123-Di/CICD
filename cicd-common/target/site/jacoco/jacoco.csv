@@ -1,0 +1,11 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+CI/CD Common,com.company.cicd.common.yaml,ParseResult,7,133,5,19,3,26,5,17,0,10
+CI/CD Common,com.company.cicd.common.yaml,YamlParser,49,325,11,21,14,58,11,11,0,6
+CI/CD Common,com.company.cicd.common.model,Job,15,477,13,57,1,77,13,53,1,30
+CI/CD Common,com.company.cicd.common.model,Stage,8,197,10,24,0,32,10,23,0,16
+CI/CD Common,com.company.cicd.common.model,Service,2,173,5,17,0,35,5,23,0,17
+CI/CD Common,com.company.cicd.common.model,Artifacts,3,192,2,26,0,34,2,29,0,17
+CI/CD Common,com.company.cicd.common.model,PipelineConfiguration,1,150,2,24,0,22,2,22,0,11
+CI/CD Common,com.company.cicd.common.validation,ErrorType,3,81,0,0,1,14,1,2,1,2
+CI/CD Common,com.company.cicd.common.validation,ValidationError,2,150,1,15,0,21,1,17,0,10
+CI/CD Common,com.company.cicd.common.validation,ValidationResult,19,132,3,13,3,27,4,18,1,13

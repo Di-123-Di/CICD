@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PipelineConfiguration.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CI/CD Common</a> &gt; <a href="index.source.html" class="el_package">com.company.cicd.common.model</a> &gt; <span class="el_source">PipelineConfiguration.java</span></div><h1>PipelineConfiguration.java</h1><pre class="source lang-java linenums">package com.company.cicd.common.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Represents the complete pipeline configuration structure.
+ * This class maps to the root YAML configuration file.
+ */
+public class PipelineConfiguration {
+    
+    @JsonProperty(&quot;stages&quot;)
+    private List&lt;Stage&gt; stages;
+    
+    @JsonProperty(&quot;variables&quot;)
+    private Map&lt;String, String&gt; variables;
+    
+    @JsonProperty(&quot;default&quot;)
+    private Map&lt;String, Object&gt; defaultConfig;
+    
+    /**
+     * Default constructor for Jackson deserialization.
+     */
+<span class="fc" id="L28">    public PipelineConfiguration() {</span>
+<span class="fc" id="L29">    }</span>
+    
+    /**
+     * Constructor for creating a pipeline configuration.
+     *
+     * @param stages the list of stages in the pipeline
+     */
+<span class="fc" id="L36">    public PipelineConfiguration(List&lt;Stage&gt; stages) {</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        this.stages = stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
+<span class="fc" id="L38">    }</span>
+    
+    /**
+     * Gets the list of stages in the pipeline.
+     *
+     * @return the stages list
+     */
+    public List&lt;Stage&gt; getStages() {
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        return stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
+    }
+    
+    /**
+     * Sets the list of stages in the pipeline.
+     *
+     * @param stages the stages list
+     */
+    public void setStages(List&lt;Stage&gt; stages) {
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        this.stages = stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
+<span class="fc" id="L56">    }</span>
+    
+    /**
+     * Gets the global variables for the pipeline.
+     *
+     * @return the variables map
+     */
+    public Map&lt;String, String&gt; getVariables() {
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        return variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
+    }
+    
+    /**
+     * Sets the global variables for the pipeline.
+     *
+     * @param variables the variables map
+     */
+    public void setVariables(Map&lt;String, String&gt; variables) {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        this.variables = variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
+<span class="fc" id="L74">    }</span>
+    
+    /**
+     * Gets the default configuration values.
+     *
+     * @return the default configuration map
+     */
+    public Map&lt;String, Object&gt; getDefaultConfig() {
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        return defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
+    }
+    
+    /**
+     * Sets the default configuration values.
+     *
+     * @param defaultConfig the default configuration map
+     */
+    public void setDefaultConfig(Map&lt;String, Object&gt; defaultConfig) {
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        this.defaultConfig = defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
+<span class="fc" id="L92">    }</span>
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (this == o) return true;</span>
+<span class="fc bfc" id="L97" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="fc" id="L98">        PipelineConfiguration that = (PipelineConfiguration) o;</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        return Objects.equals(stages, that.stages) &amp;&amp;</span>
+<span class="fc bfc" id="L100" title="All 2 branches covered.">               Objects.equals(variables, that.variables) &amp;&amp;</span>
+<span class="pc bpc" id="L101" title="1 of 2 branches missed.">               Objects.equals(defaultConfig, that.defaultConfig);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="fc" id="L106">        return Objects.hash(stages, variables, defaultConfig);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L111">        return &quot;PipelineConfiguration{&quot; +</span>
+               &quot;stages=&quot; + stages +
+               &quot;, variables=&quot; + variables +
+               &quot;, defaultConfig=&quot; + defaultConfig +
+               '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

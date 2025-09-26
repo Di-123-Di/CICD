@@ -1,6 +1,7 @@
 package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -39,7 +40,7 @@ public class Stage {
      */
     public Stage(String name, List<Job> jobs) {
         this.name = name;
-        this.jobs = jobs;
+        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
     }
     
     /**
@@ -66,7 +67,7 @@ public class Stage {
      * @return the jobs list
      */
     public List<Job> getJobs() {
-        return jobs;
+        return jobs != null ? new ArrayList<>(jobs) : null;
     }
     
     /**
@@ -75,7 +76,7 @@ public class Stage {
      * @param jobs the jobs list
      */
     public void setJobs(List<Job> jobs) {
-        this.jobs = jobs;
+        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
     }
     
     /**
@@ -102,7 +103,7 @@ public class Stage {
      * @return the only list
      */
     public List<String> getOnly() {
-        return only;
+        return only != null ? new ArrayList<>(only) : null;
     }
     
     /**
@@ -111,7 +112,7 @@ public class Stage {
      * @param only the only list
      */
     public void setOnly(List<String> only) {
-        this.only = only;
+        this.only = only != null ? new ArrayList<>(only) : null;
     }
     
     /**
@@ -120,7 +121,7 @@ public class Stage {
      * @return the except list
      */
     public List<String> getExcept() {
-        return except;
+        return except != null ? new ArrayList<>(except) : null;
     }
     
     /**
@@ -129,7 +130,7 @@ public class Stage {
      * @param except the except list
      */
     public void setExcept(List<String> except) {
-        this.except = except;
+        this.except = except != null ? new ArrayList<>(except) : null;
     }
     
     /**

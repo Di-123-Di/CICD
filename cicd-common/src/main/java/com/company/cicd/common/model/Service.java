@@ -1,6 +1,7 @@
 package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
@@ -123,7 +124,7 @@ public class Service {
      * @return the variables map
      */
     public Map<String, String> getVariables() {
-        return variables;
+        return variables != null ? new HashMap<>(variables) : null;
     }
     
     /**
@@ -132,7 +133,7 @@ public class Service {
      * @param variables the variables map
      */
     public void setVariables(Map<String, String> variables) {
-        this.variables = variables;
+        this.variables = variables != null ? new HashMap<>(variables) : null;
     }
     
     /**

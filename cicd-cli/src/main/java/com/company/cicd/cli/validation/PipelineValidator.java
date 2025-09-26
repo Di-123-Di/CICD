@@ -4,7 +4,6 @@ import com.company.cicd.common.model.Job;
 import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.model.Stage;
 import com.company.cicd.common.validation.ErrorType;
-import com.company.cicd.common.validation.ValidationError;
 import com.company.cicd.common.validation.ValidationResult;
 import org.jgrapht.Graph;
 import org.jgrapht.alg.cycle.CycleDetector;
@@ -13,7 +12,14 @@ import org.jgrapht.graph.DefaultEdge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**

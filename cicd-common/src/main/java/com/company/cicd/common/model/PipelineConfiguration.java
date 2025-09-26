@@ -1,6 +1,8 @@
 package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -32,7 +34,7 @@ public class PipelineConfiguration {
      * @param stages the list of stages in the pipeline
      */
     public PipelineConfiguration(List<Stage> stages) {
-        this.stages = stages;
+        this.stages = stages != null ? new ArrayList<>(stages) : null;
     }
     
     /**
@@ -41,7 +43,7 @@ public class PipelineConfiguration {
      * @return the stages list
      */
     public List<Stage> getStages() {
-        return stages;
+        return stages != null ? new ArrayList<>(stages) : null;
     }
     
     /**
@@ -50,7 +52,7 @@ public class PipelineConfiguration {
      * @param stages the stages list
      */
     public void setStages(List<Stage> stages) {
-        this.stages = stages;
+        this.stages = stages != null ? new ArrayList<>(stages) : null;
     }
     
     /**
@@ -59,7 +61,7 @@ public class PipelineConfiguration {
      * @return the variables map
      */
     public Map<String, String> getVariables() {
-        return variables;
+        return variables != null ? new HashMap<>(variables) : null;
     }
     
     /**
@@ -68,7 +70,7 @@ public class PipelineConfiguration {
      * @param variables the variables map
      */
     public void setVariables(Map<String, String> variables) {
-        this.variables = variables;
+        this.variables = variables != null ? new HashMap<>(variables) : null;
     }
     
     /**
@@ -77,7 +79,7 @@ public class PipelineConfiguration {
      * @return the default configuration map
      */
     public Map<String, Object> getDefaultConfig() {
-        return defaultConfig;
+        return defaultConfig != null ? new HashMap<>(defaultConfig) : null;
     }
     
     /**
@@ -86,7 +88,7 @@ public class PipelineConfiguration {
      * @param defaultConfig the default configuration map
      */
     public void setDefaultConfig(Map<String, Object> defaultConfig) {
-        this.defaultConfig = defaultConfig;
+        this.defaultConfig = defaultConfig != null ? new HashMap<>(defaultConfig) : null;
     }
     
     @Override

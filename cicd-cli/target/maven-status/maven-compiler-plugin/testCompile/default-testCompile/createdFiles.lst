@@ -1,2 +1,3 @@
+com/company/cicd/cli/commands/TestableVerifyCommand.class
 com/company/cicd/cli/validation/PipelineValidatorTest.class
 com/company/cicd/cli/commands/VerifyCommandTest.class

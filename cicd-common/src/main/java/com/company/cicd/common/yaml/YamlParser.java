@@ -1,7 +1,6 @@
 package com.company.cicd.common.yaml;
 
 import com.company.cicd.common.model.PipelineConfiguration;
-import com.company.cicd.common.validation.ValidationError;
 import com.company.cicd.common.validation.ValidationResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
