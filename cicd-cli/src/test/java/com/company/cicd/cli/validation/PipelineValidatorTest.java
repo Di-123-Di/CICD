@@ -3,8 +3,6 @@ package com.company.cicd.cli.validation;
 import com.company.cicd.common.model.Job;
 import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.model.Stage;
-import com.company.cicd.common.validation.ErrorType;
-import com.company.cicd.common.validation.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -28,129 +26,102 @@ class PipelineValidatorTest {
     }
     
     @Test
-    void validate_WithNullConfig_ShouldReturnError() {
+    void validate_WithNullConfig_ShouldReturnFalse() {
         // Given
-        String filePath = "test.yaml";
+        PipelineConfiguration config = null;
         
         // When
-        ValidationResult result = validator.validate(null, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("Pipeline configuration is null");
-        assertThat(result.getErrors().get(0).getErrorType()).isEqualTo(ErrorType.VALIDATION_ERROR);
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithNoStages_ShouldReturnError() {
+    void validate_WithNoStages_ShouldReturnFalse() {
         // Given
         PipelineConfiguration config = new PipelineConfiguration();
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("At least 1 stage must be defined");
-        assertThat(result.getErrors().get(0).getErrorType()).isEqualTo(ErrorType.MISSING_FIELD);
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithEmptyStagesList_ShouldReturnError() {
+    void validate_WithEmptyStagesList_ShouldReturnFalse() {
         // Given
         PipelineConfiguration config = new PipelineConfiguration();
         config.setStages(Arrays.asList());
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("At least 1 stage must be defined");
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithDuplicateStageNames_ShouldReturnError() {
+    void validate_WithDuplicateStageNames_ShouldReturnFalse() {
         // Given
         Stage stage1 = new Stage("build", Arrays.asList());
         Stage stage2 = new Stage("build", Arrays.asList());
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(stage1, stage2));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(3); // Duplicate name + empty stage + duplicate name again
-        assertThat(result.getErrors().stream()
-                .anyMatch(error -> error.getMessage().contains("Duplicate stage name: build")))
-                .isTrue();
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithEmptyStage_ShouldReturnError() {
+    void validate_WithEmptyStage_ShouldReturnFalse() {
         // Given
         Stage emptyStage = new Stage("build", Arrays.asList());
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(emptyStage));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("Stage 'build' is empty");
-        assertThat(result.getErrors().get(0).getErrorType()).isEqualTo(ErrorType.EMPTY_STAGE);
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithDuplicateJobNames_ShouldReturnError() {
+    void validate_WithDuplicateJobNames_ShouldReturnFalse() {
         // Given
         Job job1 = new Job("test", "build", Arrays.asList("echo 'test1'"));
         Job job2 = new Job("test", "deploy", Arrays.asList("echo 'test2'"));
         Stage stage1 = new Stage("build", Arrays.asList(job1));
         Stage stage2 = new Stage("deploy", Arrays.asList(job2));
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(stage1, stage2));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("Duplicate job name: test");
-        assertThat(result.getErrors().get(0).getErrorType()).isEqualTo(ErrorType.DUPLICATE_VALUE);
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithInvalidJobReference_ShouldReturnError() {
+    void validate_WithInvalidJobReference_ShouldReturnFalse() {
         // Given
         Job job1 = new Job("test", "build", Arrays.asList("echo 'test'"));
         job1.setNeeds(Arrays.asList("nonexistent-job"));
         Stage stage = new Stage("build", Arrays.asList(job1));
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(stage));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("references non-existent job: nonexistent-job");
-        assertThat(result.getErrors().get(0).getErrorType()).isEqualTo(ErrorType.INVALID_REFERENCE);
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithCircularDependency_ShouldReturnError() {
+    void validate_WithCircularDependency_ShouldReturnFalse() {
         // Given
         Job job1 = new Job("job1", "build", Arrays.asList("echo 'job1'"));
         job1.setNeeds(Arrays.asList("job2"));
@@ -160,20 +131,16 @@ class PipelineValidatorTest {
         
         Stage stage = new Stage("build", Arrays.asList(job1, job2));
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(stage));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("Cycle detected in 'needs' requirements");
-        assertThat(result.getErrors().get(0).getErrorType()).isEqualTo(ErrorType.CIRCULAR_DEPENDENCY);
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithValidConfiguration_ShouldPass() {
+    void validate_WithValidConfiguration_ShouldReturnTrue() {
         // Given
         Job job1 = new Job("build", "build", Arrays.asList("mvn compile"));
         Job job2 = new Job("test", "test", Arrays.asList("mvn test"));
@@ -182,18 +149,16 @@ class PipelineValidatorTest {
         Stage buildStage = new Stage("build", Arrays.asList(job1));
         Stage testStage = new Stage("test", Arrays.asList(job2));
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(buildStage, testStage));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isTrue();
-        assertThat(result.getErrorCount()).isEqualTo(0);
+        assertThat(result).isTrue();
     }
     
     @Test
-    void validate_WithComplexValidConfiguration_ShouldPass() {
+    void validate_WithComplexValidConfiguration_ShouldReturnTrue() {
         // Given
         Job job1 = new Job("compile", "build", Arrays.asList("mvn compile"));
         Job job2 = new Job("package", "build", Arrays.asList("mvn package"));
@@ -213,80 +178,38 @@ class PipelineValidatorTest {
         Stage deployStage = new Stage("deploy", Arrays.asList(job5));
         
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(buildStage, testStage, deployStage));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isTrue();
-        assertThat(result.getErrorCount()).isEqualTo(0);
+        assertThat(result).isTrue();
     }
     
     @Test
-    void getAllJobNames_WithValidConfig_ShouldReturnAllJobNames() {
+    void validate_WithNullStage_ShouldReturnFalse() {
         // Given
-        Job job1 = new Job("build", "build", Arrays.asList("mvn compile"));
-        Job job2 = new Job("test", "test", Arrays.asList("mvn test"));
-        Stage buildStage = new Stage("build", Arrays.asList(job1));
-        Stage testStage = new Stage("test", Arrays.asList(job2));
-        PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(buildStage, testStage));
-        
-        // When
-        Set<String> jobNames = validator.getAllJobNames(config);
-        
-        // Then
-        assertThat(jobNames).containsExactlyInAnyOrder("build", "test");
-    }
-    
-    @Test
-    void getAllStageNames_WithValidConfig_ShouldReturnAllStageNames() {
-        // Given
-        Job job1 = new Job("build", "build", Arrays.asList("mvn compile"));
-        Job job2 = new Job("test", "test", Arrays.asList("mvn test"));
-        Stage buildStage = new Stage("build", Arrays.asList(job1));
-        Stage testStage = new Stage("test", Arrays.asList(job2));
-        PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(buildStage, testStage));
-        
-        // When
-        Set<String> stageNames = validator.getAllStageNames(config);
-        
-        // Then
-        assertThat(stageNames).containsExactlyInAnyOrder("build", "test");
-    }
-    
-    @Test
-    void validate_WithNullStage_ShouldHandleGracefully() {
-        // Given
-        List<Stage> stages = Arrays.asList(null, new Stage("valid", Arrays.asList()));
+        List<Stage> stages = Arrays.asList(null, new Stage("valid", Arrays.asList(new Job("job", "valid", Arrays.asList("script")))));
         PipelineConfiguration config = new PipelineConfiguration(stages);
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(2); // Null stage + empty stage
-        assertThat(result.getErrors().stream()
-                .anyMatch(error -> error.getMessage().contains("Stage at index 0 is null")))
-                .isTrue();
+        assertThat(result).isFalse();
     }
     
     @Test
-    void validate_WithNullJob_ShouldHandleGracefully() {
+    void validate_WithNullJob_ShouldReturnFalse() {
         // Given
         List<Job> jobs = Arrays.asList(null, new Job("valid", "build", Arrays.asList("echo 'test'")));
         Stage stage = new Stage("build", jobs);
         PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(stage));
-        String filePath = "test.yaml";
         
         // When
-        ValidationResult result = validator.validate(config, filePath);
+        boolean result = validator.validate(config);
         
         // Then
-        assertThat(result.isValid()).isFalse();
-        assertThat(result.getErrorCount()).isEqualTo(1);
-        assertThat(result.getErrors().get(0).getMessage()).contains("Job at index 0 is null");
+        assertThat(result).isFalse();
     }
 }

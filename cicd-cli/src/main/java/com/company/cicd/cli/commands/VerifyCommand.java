@@ -2,7 +2,6 @@ package com.company.cicd.cli.commands;
 
 import com.company.cicd.cli.validation.PipelineValidator;
 import com.company.cicd.common.model.PipelineConfiguration;
-import com.company.cicd.common.validation.ValidationResult;
 import com.company.cicd.common.yaml.ParseResult;
 import com.company.cicd.common.yaml.YamlParser;
 import org.fusesource.jansi.Ansi;
@@ -19,28 +18,28 @@ import java.nio.file.Paths;
  * This command validates the structure and content of pipeline configuration files.
  */
 @Command(
-    name = "verify",
-    description = "Verify and validate a YAML pipeline configuration file",
-    mixinStandardHelpOptions = true
+        name = "verify",
+        description = "Verify and validate a YAML pipeline configuration file",
+        mixinStandardHelpOptions = true
 )
 public class VerifyCommand implements Runnable {
     
     @Parameters(
-        index = "0",
-        description = "Path to the YAML configuration file to verify (relative to repository root)",
-        defaultValue = ".pipeline/pipeline.yaml"
+            index = "0",
+            description = "Path to the YAML configuration file to verify (relative to repository root)",
+            defaultValue = ".pipeline/pipeline.yaml"
     )
     String filePath;
     
     @Option(
-        names = {"-v", "--verbose"},
-        description = "Enable verbose output"
+            names = {"-v", "--verbose"},
+            description = "Enable verbose output"
     )
     boolean verbose = false;
     
     @Option(
-        names = {"--no-color"},
-        description = "Disable colored output"
+            names = {"--no-color"},
+            description = "Disable colored output"
     )
     boolean noColor = false;
     
@@ -96,25 +95,25 @@ public class VerifyCommand implements Runnable {
             ParseResult<PipelineConfiguration> parseResult = yamlParser.parseFile(resolvedPath.toString());
             
             if (parseResult.isFailure()) {
-                printParseErrors(parseResult.getValidationResult());
+                System.err.println(colorize("Error: Failed to parse YAML file", Ansi.Color.RED));
                 return 1;
             }
             
             // Validate the parsed configuration
             PipelineConfiguration config = parseResult.getResult();
-            ValidationResult validationResult = validator.validate(config, resolvedPath.toString());
+            boolean isValid = validator.validate(config);
             
             // Print results
-            if (validationResult.isValid()) {
-                printSuccess(validationResult);
+            if (isValid) {
+                printSuccess();
                 return 0;
             } else {
-                printValidationErrors(validationResult);
+                System.err.println(colorize("Error: Pipeline configuration validation failed", Ansi.Color.RED));
                 return 1;
             }
             
         } catch (Exception e) {
-            printError("Unexpected error occurred: " + e.getMessage());
+            System.err.println(colorize("Error: Unexpected error occurred: " + e.getMessage(), Ansi.Color.RED));
             if (verbose) {
                 e.printStackTrace();
             }
@@ -129,7 +128,7 @@ public class VerifyCommand implements Runnable {
     /**
      * Resolves the file path relative to the current working directory.
      *
-     * @param filePath the file path to resolve
+     * @param path the file path to resolve
      * @return the resolved path
      */
     private Path resolveFilePath(String path) {
@@ -145,61 +144,16 @@ public class VerifyCommand implements Runnable {
     }
     
     /**
-     * Prints parse errors to the console.
-     *
-     * @param validationResult the validation result containing parse errors
-     */
-    protected void printParseErrors(ValidationResult validationResult) {
-        System.err.println(colorize("Error: Failed to parse YAML file", Ansi.Color.RED));
-        System.err.println();
-        
-        for (String errorMessage : validationResult.getFormattedErrors()) {
-            System.err.println(colorize(errorMessage, Ansi.Color.RED));
-        }
-    }
-    
-    /**
-     * Prints validation errors to the console.
-     *
-     * @param validationResult the validation result containing validation errors
-     */
-    protected void printValidationErrors(ValidationResult validationResult) {
-        System.err.println(colorize("Error: Pipeline configuration validation failed", Ansi.Color.RED));
-        System.err.println();
-        
-        for (String errorMessage : validationResult.getFormattedErrors()) {
-            System.err.println(colorize(errorMessage, Ansi.Color.RED));
-        }
-        
-        System.err.println();
-        System.err.println(colorize("Validation failed with " + validationResult.getErrorCount() + " error(s)", 
-                                  Ansi.Color.YELLOW));
-    }
-    
-    /**
      * Prints success message to the console.
-     *
-     * @param validationResult the validation result (for summary)
      */
-    protected void printSuccess(ValidationResult validationResult) {
+    protected void printSuccess() {
         System.out.println(colorize("✓ Pipeline configuration is valid", Ansi.Color.GREEN));
         
         if (verbose) {
             System.out.println();
             System.out.println("Validation Summary:");
-            System.out.println("  File: " + validationResult.getFilePath());
             System.out.println("  Status: Valid");
-            System.out.println("  Errors: 0");
         }
-    }
-    
-    /**
-     * Prints an error message to the console.
-     *
-     * @param message the error message
-     */
-    protected void printError(String message) {
-        System.err.println(colorize("Error: " + message, Ansi.Color.RED));
     }
     
     /**

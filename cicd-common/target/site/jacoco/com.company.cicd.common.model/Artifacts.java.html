@@ -41,7 +41,7 @@ public class Artifacts {
      * @param paths the list of file paths to include as artifacts
      */
 <span class="fc" id="L43">    public Artifacts(List&lt;String&gt; paths) {</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : null;</span>
+<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : null;</span>
 <span class="fc" id="L45">    }</span>
     
     /**
@@ -50,7 +50,7 @@ public class Artifacts {
      * @return the paths list
      */
     public List&lt;String&gt; getPaths() {
-<span class="fc bfc" id="L53" title="All 2 branches covered.">        return paths != null ? new ArrayList&lt;&gt;(paths) : null;</span>
+<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        return paths != null ? new ArrayList&lt;&gt;(paths) : null;</span>
     }
     
     /**
@@ -158,11 +158,11 @@ public class Artifacts {
 <span class="fc bfc" id="L158" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) return false;</span>
 <span class="fc" id="L159">        Artifacts artifacts = (Artifacts) o;</span>
 <span class="fc bfc" id="L160" title="All 2 branches covered.">        return Objects.equals(paths, artifacts.paths) &amp;&amp;</span>
-<span class="fc bfc" id="L161" title="All 2 branches covered.">               Objects.equals(exclude, artifacts.exclude) &amp;&amp;</span>
-<span class="fc bfc" id="L162" title="All 2 branches covered.">               Objects.equals(expireIn, artifacts.expireIn) &amp;&amp;</span>
-<span class="fc bfc" id="L163" title="All 2 branches covered.">               Objects.equals(name, artifacts.name) &amp;&amp;</span>
-<span class="fc bfc" id="L164" title="All 2 branches covered.">               Objects.equals(untracked, artifacts.untracked) &amp;&amp;</span>
-<span class="fc bfc" id="L165" title="All 2 branches covered.">               Objects.equals(when, artifacts.when);</span>
+<span class="pc bpc" id="L161" title="1 of 2 branches missed.">               Objects.equals(exclude, artifacts.exclude) &amp;&amp;</span>
+<span class="pc bpc" id="L162" title="1 of 2 branches missed.">               Objects.equals(expireIn, artifacts.expireIn) &amp;&amp;</span>
+<span class="pc bpc" id="L163" title="1 of 2 branches missed.">               Objects.equals(name, artifacts.name) &amp;&amp;</span>
+<span class="pc bpc" id="L164" title="1 of 2 branches missed.">               Objects.equals(untracked, artifacts.untracked) &amp;&amp;</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">               Objects.equals(when, artifacts.when);</span>
     }
     
     @Override

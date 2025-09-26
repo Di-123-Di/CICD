@@ -1,21 +1,18 @@
 package com.company.cicd.common.yaml;
 
 import com.company.cicd.common.model.PipelineConfiguration;
-import com.company.cicd.common.validation.ValidationResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 /**
- * Utility class for parsing YAML configuration files.
- * Handles YAML parsing and provides error reporting with line/column information.
+ * Utility class for parsing YAML files into PipelineConfiguration objects.
+ * Uses Jackson YAML for parsing with proper error handling.
  */
 public class YamlParser {
     
@@ -31,170 +28,50 @@ public class YamlParser {
     }
     
     /**
-     * Parses a YAML file and returns a PipelineConfiguration object.
+     * Constructor for dependency injection (useful for testing).
+     *
+     * @param yamlMapper the ObjectMapper to use
+     */
+    public YamlParser(ObjectMapper yamlMapper) {
+        if (yamlMapper != null) {
+            // Create a defensive copy to avoid exposing internal representation
+            this.yamlMapper = yamlMapper.copy();
+        } else {
+            this.yamlMapper = new ObjectMapper(new YAMLFactory());
+        }
+    }
+    
+    /**
+     * Parses a YAML file into a PipelineConfiguration object.
      *
      * @param filePath the path to the YAML file
-     * @return a ParseResult containing the parsed configuration or errors
+     * @return ParseResult containing the parsed configuration or failure information
      */
     public ParseResult<PipelineConfiguration> parseFile(String filePath) {
-        ValidationResult validationResult = new ValidationResult(filePath);
-        
         try {
-            File file = new File(filePath);
-            if (!file.exists()) {
-                validationResult.addError(0, 0, "File does not exist: " + filePath, 
-                                        com.company.cicd.common.validation.ErrorType.FILE_ERROR);
-                return new ParseResult<>(null, validationResult);
-            }
-            
-            if (!file.canRead()) {
-                validationResult.addError(0, 0, "Cannot read file: " + filePath, 
-                                        com.company.cicd.common.validation.ErrorType.FILE_ERROR);
-                return new ParseResult<>(null, validationResult);
-            }
-            
-            // Read file content for line tracking
-            List<String> lines = Files.readAllLines(Path.of(filePath));
-            
-            // Parse YAML
-            PipelineConfiguration config = yamlMapper.readValue(file, PipelineConfiguration.class);
-            
-            if (config == null) {
-                validationResult.addError(0, 0, "Failed to parse YAML file", 
-                                        com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-                return new ParseResult<>(null, validationResult);
-            }
-            
-            logger.debug("Successfully parsed YAML file: {}", filePath);
-            return new ParseResult<>(config, validationResult);
-            
+            Path path = Path.of(filePath);
+            String yamlContent = Files.readString(path);
+            return parseYaml(yamlContent);
         } catch (IOException e) {
-            logger.error("Error parsing YAML file: {}", filePath, e);
-            
-            // Try to extract line information from the error message
-            int lineNumber = extractLineNumber(e.getMessage());
-            int columnNumber = extractColumnNumber(e.getMessage());
-            
-            String errorMessage = "Failed to parse YAML file: " + e.getMessage();
-            validationResult.addError(lineNumber, columnNumber, errorMessage, 
-                                    com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-            
-            return new ParseResult<>(null, validationResult);
+            logger.error("Failed to read file: {}", filePath, e);
+            return new ParseResult<>();
         }
     }
     
     /**
-     * Parses YAML content from a string.
+     * Parses YAML content into a PipelineConfiguration object.
      *
      * @param yamlContent the YAML content as a string
-     * @param filePath the file path for error reporting (can be a virtual path)
-     * @return a ParseResult containing the parsed configuration or errors
+     * @return ParseResult containing the parsed configuration or failure information
      */
-    public ParseResult<PipelineConfiguration> parseContent(String yamlContent, String filePath) {
-        ValidationResult validationResult = new ValidationResult(filePath);
-        
+    public ParseResult<PipelineConfiguration> parseYaml(String yamlContent) {
         try {
             PipelineConfiguration config = yamlMapper.readValue(yamlContent, PipelineConfiguration.class);
-            
-            if (config == null) {
-                validationResult.addError(0, 0, "Failed to parse YAML content", 
-                                        com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-                return new ParseResult<>(null, validationResult);
-            }
-            
-            logger.debug("Successfully parsed YAML content for file: {}", filePath);
-            return new ParseResult<>(config, validationResult);
-            
-        } catch (IOException e) {
-            logger.error("Error parsing YAML content for file: {}", filePath, e);
-            
-            // Try to extract line information from the error message
-            int lineNumber = extractLineNumber(e.getMessage());
-            int columnNumber = extractColumnNumber(e.getMessage());
-            
-            String errorMessage = "Failed to parse YAML content: " + e.getMessage();
-            validationResult.addError(lineNumber, columnNumber, errorMessage, 
-                                    com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-            
-            return new ParseResult<>(null, validationResult);
+            logger.debug("Successfully parsed YAML content");
+            return new ParseResult<>(config);
+        } catch (Exception e) {
+            logger.error("Failed to parse YAML content", e);
+            return new ParseResult<>();
         }
-    }
-    
-    /**
-     * Extracts line number from error message if available.
-     *
-     * @param errorMessage the error message
-     * @return the line number, or 0 if not found
-     */
-    private int extractLineNumber(String errorMessage) {
-        if (errorMessage == null) {
-            return 0;
-        }
-        
-        // Look for patterns like "line 5" or "at line 5"
-        String[] patterns = {"line ", "at line ", "line:"};
-        for (String pattern : patterns) {
-            int index = errorMessage.toLowerCase().indexOf(pattern);
-            if (index != -1) {
-                try {
-                    String numberPart = errorMessage.substring(index + pattern.length()).trim();
-                    // Extract just the number part
-                    StringBuilder number = new StringBuilder();
-                    for (char c : numberPart.toCharArray()) {
-                        if (Character.isDigit(c)) {
-                            number.append(c);
-                        } else {
-                            break;
-                        }
-                    }
-                    if (number.length() > 0) {
-                        return Integer.parseInt(number.toString());
-                    }
-                } catch (NumberFormatException e) {
-                    // Ignore and continue
-                }
-            }
-        }
-        
-        return 0;
-    }
-    
-    /**
-     * Extracts column number from error message if available.
-     *
-     * @param errorMessage the error message
-     * @return the column number, or 0 if not found
-     */
-    private int extractColumnNumber(String errorMessage) {
-        if (errorMessage == null) {
-            return 0;
-        }
-        
-        // Look for patterns like "column 10" or "at column 10"
-        String[] patterns = {"column ", "at column ", "column:"};
-        for (String pattern : patterns) {
-            int index = errorMessage.toLowerCase().indexOf(pattern);
-            if (index != -1) {
-                try {
-                    String numberPart = errorMessage.substring(index + pattern.length()).trim();
-                    // Extract just the number part
-                    StringBuilder number = new StringBuilder();
-                    for (char c : numberPart.toCharArray()) {
-                        if (Character.isDigit(c)) {
-                            number.append(c);
-                        } else {
-                            break;
-                        }
-                    }
-                    if (number.length() > 0) {
-                        return Integer.parseInt(number.toString());
-                    }
-                } catch (NumberFormatException e) {
-                    // Ignore and continue
-                }
-            }
-        }
-        
-        return 0;
     }
 }

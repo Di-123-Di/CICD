@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.company.cicd.common.yaml.YamlParserTest" time="0.525" tests="65" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.company.cicd.common.yaml.YamlParserTest" time="0.465" tests="31" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="21"/>
     <property name="sun.jnu.encoding" value="UTF-8"/>
@@ -13,7 +13,7 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="US"/>
     <property name="sun.boot.library.path" value="/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/lib"/>
-    <property name="sun.java.command" value="/Users/di/tb-cicd/cicd-common/target/surefire/surefirebooter-20250926110403764_3.jar /Users/di/tb-cicd/cicd-common/target/surefire 2025-09-26T11-04-03_718-jvmRun1 surefire-20250926110403764_1tmp surefire_0-20250926110403764_2tmp"/>
+    <property name="sun.java.command" value="/Users/di/tb-cicd/cicd-common/target/surefire/surefirebooter-20250926121352987_3.jar /Users/di/tb-cicd/cicd-common/target/surefire 2025-09-26T12-13-52_938-jvmRun1 surefire-20250926121352987_1tmp surefire_0-20250926121352987_2tmp"/>
     <property name="http.nonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="jdk.debug" value="release"/>
     <property name="surefire.test.class.path" value="/Users/di/tb-cicd/cicd-common/target/test-classes:/Users/di/tb-cicd/cicd-common/target/classes:/Users/di/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.15.2/jackson-databind-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.15.2/jackson-annotations-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.15.2/jackson-core-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.15.2/jackson-dataformat-yaml-2.15.2.jar:/Users/di/.m2/repository/org/slf4j/slf4j-api/2.0.7/slf4j-api-2.0.7.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.0/junit-jupiter-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.0/junit-jupiter-api-5.10.0.jar:/Users/di/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-commons/1.10.0/junit-platform-commons-1.10.0.jar:/Users/di/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.0/junit-jupiter-params-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.0/junit-jupiter-engine-5.10.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-engine/1.10.0/junit-platform-engine-1.10.0.jar:/Users/di/.m2/repository/org/assertj/assertj-core/3.24.2/assertj-core-3.24.2.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy/1.12.21/byte-buddy-1.12.21.jar:"/>
@@ -30,7 +30,7 @@
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="apple.awt.application.name" value="ForkedBooter"/>
-    <property name="surefire.real.class.path" value="/Users/di/tb-cicd/cicd-common/target/surefire/surefirebooter-20250926110403764_3.jar"/>
+    <property name="surefire.real.class.path" value="/Users/di/tb-cicd/cicd-common/target/surefire/surefirebooter-20250926121352987_3.jar"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="ftp.nonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="java.runtime.version" value="21.0.2+13-LTS-58"/>
@@ -58,74 +58,40 @@
     <property name="socksNonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="java.class.version" value="65.0"/>
   </properties>
-  <testcase name="job_SettersAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.304">
+  <testcase name="parseYaml_WithInvalidYaml_ShouldReturnFailure" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.371">
     <system-err><![CDATA[SLF4J: No SLF4J providers were found.
 SLF4J: Defaulting to no-operation (NOP) logger implementation
 SLF4J: See https://www.slf4j.org/codes.html#noProviders for further details.
 ]]></system-err>
   </testcase>
-  <testcase name="validationResult_GetSummary_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.003"/>
-  <testcase name="parseFile_WithInvalidYaml_ShouldReturnError" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.088"/>
-  <testcase name="validationResult_GetFormattedErrors_ShouldFormatCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.002"/>
-  <testcase name="stage_SettersAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="stage_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.004"/>
-  <testcase name="service_WithComplexConfiguration_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="artifacts_WithEmptyLists_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="job_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.005"/>
-  <testcase name="artifacts_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="parseResult_GetResultOrThrow_WithSuccess_ShouldReturnResult" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="parseResult_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.002"/>
-  <testcase name="validationError_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="pipelineConfiguration_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.002"/>
-  <testcase name="artifacts_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="artifacts_WithNullValues_ShouldHandleGracefully" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationResult_HasErrors_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="service_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="parseResult_GetResultOrThrow_WithFailure_ShouldThrowException" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.002"/>
-  <testcase name="validationResult_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.004"/>
-  <testcase name="parseContent_WithValidYaml_ShouldReturnSuccess" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.007"/>
-  <testcase name="artifacts_EqualsWithDifferentFieldValues_ShouldReturnFalse" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationError_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="service_WithNullValues_ShouldHandleGracefully" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="pipelineConfiguration_WithNullValues_ShouldHandleGracefully" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="validationError_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="parseContent_WithInvalidYaml_ShouldReturnError" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.007"/>
-  <testcase name="parseResult_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="service_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="job_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationResult_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="artifacts_WithComplexConfiguration_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="stage_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="parseResult_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="parseResult_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="service_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.002"/>
-  <testcase name="parseFile_WithNonExistentFile_ShouldReturnError" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="pipelineConfiguration_WithComplexConfiguration_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="artifacts_SettersAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="artifacts_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="stage_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="job_EqualsWithDifferentFieldValues_ShouldReturnFalse" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="service_SettersAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="pipelineConfiguration_SettersAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="parseFile_WithEmptyFile_ShouldReturnError" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.003"/>
-  <testcase name="validationError_GetFormattedMessage_ShouldFormatCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="service_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationResult_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationResult_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="job_WithNullValues_ShouldHandleGracefully" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="artifacts_ToString_ShouldContainRelevantInformation" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="parseResult_WithNullResult_ShouldIndicateFailure" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="stage_IsEmpty_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="pipelineConfiguration_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationResult_AddError_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="job_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="job_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="parseFile_WithValidYaml_ShouldReturnSuccess" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.006"/>
-  <testcase name="pipelineConfiguration_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="stage_HashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
-  <testcase name="parseFile_WithComplexValidYaml_ShouldReturnSuccess" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.011"/>
-  <testcase name="pipelineConfiguration_Equals_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationResult_AddMultipleErrors_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="validationError_Constructor_ShouldInitializeFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
-  <testcase name="job_WithComplexConfiguration_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="artifacts_AdditionalSetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.004"/>
+  <testcase name="service_ToString_ShouldContainFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.005"/>
+  <testcase name="stage_ConstructorAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.007"/>
+  <testcase name="artifacts_EqualsAndHashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.002"/>
+  <testcase name="job_ConstructorAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.004"/>
+  <testcase name="parseResult_WithSuccess_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="parseResult_GetResultOrThrow_ShouldThrowExceptionForFailure" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.002"/>
+  <testcase name="pipelineConfiguration_ConstructorAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
+  <testcase name="service_AdditionalSetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
+  <testcase name="parseFile_WithNonExistentFile_ShouldReturnFailure" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="service_EqualsAndHashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="pipelineConfiguration_EqualsAndHashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="parseResult_GetResultOrThrow_ShouldReturnResultForSuccess" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="parseResult_WithFailure_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="pipelineConfiguration_ToString_ShouldContainFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.006"/>
+  <testcase name="service_ConstructorAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="job_ServicesMethods_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="job_ArtifactsMethods_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="job_ToString_ShouldContainFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="job_AdditionalSetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
+  <testcase name="stage_ToString_ShouldContainFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
+  <testcase name="parseFile_WithValidFile_ShouldReturnSuccess" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.011"/>
+  <testcase name="stage_AdditionalSetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="job_EqualsAndHashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
+  <testcase name="stage_EqualsAndHashCode_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
+  <testcase name="yamlParser_WithCustomObjectMapper_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.007"/>
+  <testcase name="artifacts_ConstructorAndGetters_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.001"/>
+  <testcase name="parseYaml_WithValidYaml_ShouldReturnSuccess" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.006"/>
+  <testcase name="artifacts_ToString_ShouldContainFields" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
+  <testcase name="service_DefaultConstructor_ShouldWorkCorrectly" classname="com.company.cicd.common.yaml.YamlParserTest" time="0.0"/>
 </testsuite>

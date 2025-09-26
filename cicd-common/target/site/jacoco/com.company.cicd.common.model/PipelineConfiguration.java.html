@@ -34,7 +34,7 @@ public class PipelineConfiguration {
      * @param stages the list of stages in the pipeline
      */
 <span class="fc" id="L36">    public PipelineConfiguration(List&lt;Stage&gt; stages) {</span>
-<span class="fc bfc" id="L37" title="All 2 branches covered.">        this.stages = stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
+<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        this.stages = stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
 <span class="fc" id="L38">    }</span>
     
     /**
@@ -43,7 +43,7 @@ public class PipelineConfiguration {
      * @return the stages list
      */
     public List&lt;Stage&gt; getStages() {
-<span class="fc bfc" id="L46" title="All 2 branches covered.">        return stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
+<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        return stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
     }
     
     /**
@@ -61,7 +61,7 @@ public class PipelineConfiguration {
      * @return the variables map
      */
     public Map&lt;String, String&gt; getVariables() {
-<span class="fc bfc" id="L64" title="All 2 branches covered.">        return variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        return variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
     }
     
     /**
@@ -70,7 +70,7 @@ public class PipelineConfiguration {
      * @param variables the variables map
      */
     public void setVariables(Map&lt;String, String&gt; variables) {
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        this.variables = variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        this.variables = variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
 <span class="fc" id="L74">    }</span>
     
     /**
@@ -79,7 +79,7 @@ public class PipelineConfiguration {
      * @return the default configuration map
      */
     public Map&lt;String, Object&gt; getDefaultConfig() {
-<span class="fc bfc" id="L82" title="All 2 branches covered.">        return defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
+<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        return defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
     }
     
     /**
@@ -88,16 +88,16 @@ public class PipelineConfiguration {
      * @param defaultConfig the default configuration map
      */
     public void setDefaultConfig(Map&lt;String, Object&gt; defaultConfig) {
-<span class="fc bfc" id="L91" title="All 2 branches covered.">        this.defaultConfig = defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
+<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        this.defaultConfig = defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
 <span class="fc" id="L92">    }</span>
     
     @Override
     public boolean equals(Object o) {
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (this == o) return true;</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (this == o) return true;</span>
 <span class="fc bfc" id="L97" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) return false;</span>
 <span class="fc" id="L98">        PipelineConfiguration that = (PipelineConfiguration) o;</span>
 <span class="fc bfc" id="L99" title="All 2 branches covered.">        return Objects.equals(stages, that.stages) &amp;&amp;</span>
-<span class="fc bfc" id="L100" title="All 2 branches covered.">               Objects.equals(variables, that.variables) &amp;&amp;</span>
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">               Objects.equals(variables, that.variables) &amp;&amp;</span>
 <span class="pc bpc" id="L101" title="1 of 2 branches missed.">               Objects.equals(defaultConfig, that.defaultConfig);</span>
     }
     

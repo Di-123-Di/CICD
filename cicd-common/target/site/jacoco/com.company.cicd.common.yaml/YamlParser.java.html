@@ -1,201 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>YamlParser.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CI/CD Common</a> &gt; <a href="index.source.html" class="el_package">com.company.cicd.common.yaml</a> &gt; <span class="el_source">YamlParser.java</span></div><h1>YamlParser.java</h1><pre class="source lang-java linenums">package com.company.cicd.common.yaml;
 
 import com.company.cicd.common.model.PipelineConfiguration;
-import com.company.cicd.common.validation.ValidationResult;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 
 /**
- * Utility class for parsing YAML configuration files.
- * Handles YAML parsing and provides error reporting with line/column information.
+ * Utility class for parsing YAML files into PipelineConfiguration objects.
+ * Uses Jackson YAML for parsing with proper error handling.
  */
 public class YamlParser {
     
-<span class="fc" id="L22">    private static final Logger logger = LoggerFactory.getLogger(YamlParser.class);</span>
+<span class="fc" id="L19">    private static final Logger logger = LoggerFactory.getLogger(YamlParser.class);</span>
     
     private final ObjectMapper yamlMapper;
     
     /**
      * Default constructor.
      */
-<span class="fc" id="L29">    public YamlParser() {</span>
-<span class="fc" id="L30">        this.yamlMapper = new ObjectMapper(new YAMLFactory());</span>
-<span class="fc" id="L31">    }</span>
+<span class="fc" id="L26">    public YamlParser() {</span>
+<span class="fc" id="L27">        this.yamlMapper = new ObjectMapper(new YAMLFactory());</span>
+<span class="fc" id="L28">    }</span>
     
     /**
-     * Parses a YAML file and returns a PipelineConfiguration object.
+     * Constructor for dependency injection (useful for testing).
+     *
+     * @param yamlMapper the ObjectMapper to use
+     */
+<span class="fc" id="L35">    public YamlParser(ObjectMapper yamlMapper) {</span>
+<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (yamlMapper != null) {</span>
+<span class="fc" id="L37">            this.yamlMapper = yamlMapper;</span>
+        } else {
+<span class="nc" id="L39">            this.yamlMapper = new ObjectMapper(new YAMLFactory());</span>
+        }
+<span class="fc" id="L41">    }</span>
+    
+    /**
+     * Parses a YAML file into a PipelineConfiguration object.
      *
      * @param filePath the path to the YAML file
-     * @return a ParseResult containing the parsed configuration or errors
+     * @return ParseResult containing the parsed configuration or failure information
      */
     public ParseResult&lt;PipelineConfiguration&gt; parseFile(String filePath) {
-<span class="fc" id="L40">        ValidationResult validationResult = new ValidationResult(filePath);</span>
-        
         try {
-<span class="fc" id="L43">            File file = new File(filePath);</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">            if (!file.exists()) {</span>
-<span class="fc" id="L45">                validationResult.addError(0, 0, &quot;File does not exist: &quot; + filePath, </span>
-                                        com.company.cicd.common.validation.ErrorType.FILE_ERROR);
-<span class="fc" id="L47">                return new ParseResult&lt;&gt;(null, validationResult);</span>
-            }
-            
-<span class="pc bpc" id="L50" title="1 of 2 branches missed.">            if (!file.canRead()) {</span>
-<span class="nc" id="L51">                validationResult.addError(0, 0, &quot;Cannot read file: &quot; + filePath, </span>
-                                        com.company.cicd.common.validation.ErrorType.FILE_ERROR);
-<span class="nc" id="L53">                return new ParseResult&lt;&gt;(null, validationResult);</span>
-            }
-            
-            // Read file content for line tracking
-<span class="fc" id="L57">            List&lt;String&gt; lines = Files.readAllLines(Path.of(filePath));</span>
-            
-            // Parse YAML
-<span class="fc" id="L60">            PipelineConfiguration config = yamlMapper.readValue(file, PipelineConfiguration.class);</span>
-            
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">            if (config == null) {</span>
-<span class="nc" id="L63">                validationResult.addError(0, 0, &quot;Failed to parse YAML file&quot;, </span>
-                                        com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-<span class="nc" id="L65">                return new ParseResult&lt;&gt;(null, validationResult);</span>
-            }
-            
-<span class="fc" id="L68">            logger.debug(&quot;Successfully parsed YAML file: {}&quot;, filePath);</span>
-<span class="fc" id="L69">            return new ParseResult&lt;&gt;(config, validationResult);</span>
-            
-<span class="fc" id="L71">        } catch (IOException e) {</span>
-<span class="fc" id="L72">            logger.error(&quot;Error parsing YAML file: {}&quot;, filePath, e);</span>
-            
-            // Try to extract line information from the error message
-<span class="fc" id="L75">            int lineNumber = extractLineNumber(e.getMessage());</span>
-<span class="fc" id="L76">            int columnNumber = extractColumnNumber(e.getMessage());</span>
-            
-<span class="fc" id="L78">            String errorMessage = &quot;Failed to parse YAML file: &quot; + e.getMessage();</span>
-<span class="fc" id="L79">            validationResult.addError(lineNumber, columnNumber, errorMessage, </span>
-                                    com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-            
-<span class="fc" id="L82">            return new ParseResult&lt;&gt;(null, validationResult);</span>
+<span class="fc" id="L51">            Path path = Path.of(filePath);</span>
+<span class="fc" id="L52">            String yamlContent = Files.readString(path);</span>
+<span class="fc" id="L53">            return parseYaml(yamlContent);</span>
+<span class="fc" id="L54">        } catch (IOException e) {</span>
+<span class="fc" id="L55">            logger.error(&quot;Failed to read file: {}&quot;, filePath, e);</span>
+<span class="fc" id="L56">            return new ParseResult&lt;&gt;();</span>
         }
     }
     
     /**
-     * Parses YAML content from a string.
+     * Parses YAML content into a PipelineConfiguration object.
      *
      * @param yamlContent the YAML content as a string
-     * @param filePath the file path for error reporting (can be a virtual path)
-     * @return a ParseResult containing the parsed configuration or errors
+     * @return ParseResult containing the parsed configuration or failure information
      */
-    public ParseResult&lt;PipelineConfiguration&gt; parseContent(String yamlContent, String filePath) {
-<span class="fc" id="L94">        ValidationResult validationResult = new ValidationResult(filePath);</span>
-        
+    public ParseResult&lt;PipelineConfiguration&gt; parseYaml(String yamlContent) {
         try {
-<span class="fc" id="L97">            PipelineConfiguration config = yamlMapper.readValue(yamlContent, PipelineConfiguration.class);</span>
-            
-<span class="pc bpc" id="L99" title="1 of 2 branches missed.">            if (config == null) {</span>
-<span class="nc" id="L100">                validationResult.addError(0, 0, &quot;Failed to parse YAML content&quot;, </span>
-                                        com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-<span class="nc" id="L102">                return new ParseResult&lt;&gt;(null, validationResult);</span>
-            }
-            
-<span class="fc" id="L105">            logger.debug(&quot;Successfully parsed YAML content for file: {}&quot;, filePath);</span>
-<span class="fc" id="L106">            return new ParseResult&lt;&gt;(config, validationResult);</span>
-            
-<span class="fc" id="L108">        } catch (IOException e) {</span>
-<span class="fc" id="L109">            logger.error(&quot;Error parsing YAML content for file: {}&quot;, filePath, e);</span>
-            
-            // Try to extract line information from the error message
-<span class="fc" id="L112">            int lineNumber = extractLineNumber(e.getMessage());</span>
-<span class="fc" id="L113">            int columnNumber = extractColumnNumber(e.getMessage());</span>
-            
-<span class="fc" id="L115">            String errorMessage = &quot;Failed to parse YAML content: &quot; + e.getMessage();</span>
-<span class="fc" id="L116">            validationResult.addError(lineNumber, columnNumber, errorMessage, </span>
-                                    com.company.cicd.common.validation.ErrorType.PARSE_ERROR);
-            
-<span class="fc" id="L119">            return new ParseResult&lt;&gt;(null, validationResult);</span>
+<span class="fc" id="L68">            PipelineConfiguration config = yamlMapper.readValue(yamlContent, PipelineConfiguration.class);</span>
+<span class="fc" id="L69">            logger.debug(&quot;Successfully parsed YAML content&quot;);</span>
+<span class="fc" id="L70">            return new ParseResult&lt;&gt;(config);</span>
+<span class="fc" id="L71">        } catch (Exception e) {</span>
+<span class="fc" id="L72">            logger.error(&quot;Failed to parse YAML content&quot;, e);</span>
+<span class="fc" id="L73">            return new ParseResult&lt;&gt;();</span>
         }
-    }
-    
-    /**
-     * Extracts line number from error message if available.
-     *
-     * @param errorMessage the error message
-     * @return the line number, or 0 if not found
-     */
-    private int extractLineNumber(String errorMessage) {
-<span class="pc bpc" id="L130" title="1 of 2 branches missed.">        if (errorMessage == null) {</span>
-<span class="nc" id="L131">            return 0;</span>
-        }
-        
-        // Look for patterns like &quot;line 5&quot; or &quot;at line 5&quot;
-<span class="fc" id="L135">        String[] patterns = {&quot;line &quot;, &quot;at line &quot;, &quot;line:&quot;};</span>
-<span class="pc bpc" id="L136" title="1 of 2 branches missed.">        for (String pattern : patterns) {</span>
-<span class="fc" id="L137">            int index = errorMessage.toLowerCase().indexOf(pattern);</span>
-<span class="fc bfc" id="L138" title="All 2 branches covered.">            if (index != -1) {</span>
-                try {
-<span class="fc" id="L140">                    String numberPart = errorMessage.substring(index + pattern.length()).trim();</span>
-                    // Extract just the number part
-<span class="fc" id="L142">                    StringBuilder number = new StringBuilder();</span>
-<span class="pc bpc" id="L143" title="1 of 2 branches missed.">                    for (char c : numberPart.toCharArray()) {</span>
-<span class="fc bfc" id="L144" title="All 2 branches covered.">                        if (Character.isDigit(c)) {</span>
-<span class="fc" id="L145">                            number.append(c);</span>
-                        } else {
-                            break;
-                        }
-                    }
-<span class="pc bpc" id="L150" title="1 of 2 branches missed.">                    if (number.length() &gt; 0) {</span>
-<span class="fc" id="L151">                        return Integer.parseInt(number.toString());</span>
-                    }
-<span class="nc" id="L153">                } catch (NumberFormatException e) {</span>
-                    // Ignore and continue
-<span class="nc" id="L155">                }</span>
-            }
-        }
-        
-<span class="nc" id="L159">        return 0;</span>
-    }
-    
-    /**
-     * Extracts column number from error message if available.
-     *
-     * @param errorMessage the error message
-     * @return the column number, or 0 if not found
-     */
-    private int extractColumnNumber(String errorMessage) {
-<span class="pc bpc" id="L169" title="1 of 2 branches missed.">        if (errorMessage == null) {</span>
-<span class="nc" id="L170">            return 0;</span>
-        }
-        
-        // Look for patterns like &quot;column 10&quot; or &quot;at column 10&quot;
-<span class="fc" id="L174">        String[] patterns = {&quot;column &quot;, &quot;at column &quot;, &quot;column:&quot;};</span>
-<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        for (String pattern : patterns) {</span>
-<span class="fc" id="L176">            int index = errorMessage.toLowerCase().indexOf(pattern);</span>
-<span class="fc bfc" id="L177" title="All 2 branches covered.">            if (index != -1) {</span>
-                try {
-<span class="fc" id="L179">                    String numberPart = errorMessage.substring(index + pattern.length()).trim();</span>
-                    // Extract just the number part
-<span class="fc" id="L181">                    StringBuilder number = new StringBuilder();</span>
-<span class="pc bpc" id="L182" title="1 of 2 branches missed.">                    for (char c : numberPart.toCharArray()) {</span>
-<span class="fc bfc" id="L183" title="All 2 branches covered.">                        if (Character.isDigit(c)) {</span>
-<span class="fc" id="L184">                            number.append(c);</span>
-                        } else {
-                            break;
-                        }
-                    }
-<span class="pc bpc" id="L189" title="1 of 2 branches missed.">                    if (number.length() &gt; 0) {</span>
-<span class="fc" id="L190">                        return Integer.parseInt(number.toString());</span>
-                    }
-<span class="nc" id="L192">                } catch (NumberFormatException e) {</span>
-                    // Ignore and continue
-<span class="nc" id="L194">                }</span>
-            }
-        }
-        
-<span class="nc" id="L198">        return 0;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

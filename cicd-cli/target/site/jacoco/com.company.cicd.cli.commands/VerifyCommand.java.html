@@ -2,7 +2,6 @@
 
 import com.company.cicd.cli.validation.PipelineValidator;
 import com.company.cicd.common.model.PipelineConfiguration;
-import com.company.cicd.common.validation.ValidationResult;
 import com.company.cicd.common.yaml.ParseResult;
 import com.company.cicd.common.yaml.YamlParser;
 import org.fusesource.jansi.Ansi;
@@ -19,30 +18,30 @@ import java.nio.file.Paths;
  * This command validates the structure and content of pipeline configuration files.
  */
 @Command(
-    name = &quot;verify&quot;,
-    description = &quot;Verify and validate a YAML pipeline configuration file&quot;,
-    mixinStandardHelpOptions = true
+        name = &quot;verify&quot;,
+        description = &quot;Verify and validate a YAML pipeline configuration file&quot;,
+        mixinStandardHelpOptions = true
 )
 public class VerifyCommand implements Runnable {
     
     @Parameters(
-        index = &quot;0&quot;,
-        description = &quot;Path to the YAML configuration file to verify (relative to repository root)&quot;,
-        defaultValue = &quot;.pipeline/pipeline.yaml&quot;
+            index = &quot;0&quot;,
+            description = &quot;Path to the YAML configuration file to verify (relative to repository root)&quot;,
+            defaultValue = &quot;.pipeline/pipeline.yaml&quot;
     )
     String filePath;
     
-    @Option(
-        names = {&quot;-v&quot;, &quot;--verbose&quot;},
-        description = &quot;Enable verbose output&quot;
+<span class="pc" id="L34">    @Option(</span>
+            names = {&quot;-v&quot;, &quot;--verbose&quot;},
+            description = &quot;Enable verbose output&quot;
     )
-<span class="fc" id="L39">    boolean verbose = false;</span>
+    boolean verbose = false;
     
-    @Option(
-        names = {&quot;--no-color&quot;},
-        description = &quot;Disable colored output&quot;
+<span class="pc" id="L40">    @Option(</span>
+            names = {&quot;--no-color&quot;},
+            description = &quot;Disable colored output&quot;
     )
-<span class="fc" id="L45">    boolean noColor = false;</span>
+    boolean noColor = false;
     
     private final YamlParser yamlParser;
     private final PipelineValidator validator;
@@ -50,10 +49,10 @@ public class VerifyCommand implements Runnable {
     /**
      * Default constructor.
      */
-<span class="fc" id="L53">    public VerifyCommand() {</span>
-<span class="fc" id="L54">        this.yamlParser = new YamlParser();</span>
-<span class="fc" id="L55">        this.validator = new PipelineValidator();</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L52">    public VerifyCommand() {</span>
+<span class="fc" id="L53">        this.yamlParser = new YamlParser();</span>
+<span class="fc" id="L54">        this.validator = new PipelineValidator();</span>
+<span class="fc" id="L55">    }</span>
     
     /**
      * Constructor for dependency injection (useful for testing).
@@ -61,16 +60,16 @@ public class VerifyCommand implements Runnable {
      * @param yamlParser the YAML parser to use
      * @param validator the pipeline validator to use
      */
-<span class="fc" id="L64">    public VerifyCommand(YamlParser yamlParser, PipelineValidator validator) {</span>
-<span class="fc" id="L65">        this.yamlParser = yamlParser;</span>
-<span class="fc" id="L66">        this.validator = validator;</span>
-<span class="fc" id="L67">    }</span>
+<span class="nc" id="L63">    public VerifyCommand(YamlParser yamlParser, PipelineValidator validator) {</span>
+<span class="nc" id="L64">        this.yamlParser = yamlParser;</span>
+<span class="nc" id="L65">        this.validator = validator;</span>
+<span class="nc" id="L66">    }</span>
     
     @Override
     public void run() {
-<span class="nc" id="L71">        int exitCode = execute();</span>
-<span class="nc" id="L72">        System.exit(exitCode);</span>
-<span class="nc" id="L73">    }</span>
+<span class="nc" id="L70">        int exitCode = execute();</span>
+<span class="nc" id="L71">        System.exit(exitCode);</span>
+<span class="nc" id="L72">    }</span>
     
     /**
      * Executes the verification logic and returns the exit code.
@@ -80,48 +79,48 @@ public class VerifyCommand implements Runnable {
      */
     public int execute() {
         // Initialize ANSI console for colored output
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (!noColor) {</span>
-<span class="fc" id="L84">            AnsiConsole.systemInstall();</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (!noColor) {</span>
+<span class="fc" id="L83">            AnsiConsole.systemInstall();</span>
         }
         
         try {
             // Resolve the file path relative to current working directory
-<span class="fc" id="L89">            Path resolvedPath = resolveFilePath(filePath);</span>
+<span class="fc" id="L88">            Path resolvedPath = resolveFilePath(filePath);</span>
             
-<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (verbose) {</span>
-<span class="fc" id="L92">                printVerboseInfo(&quot;Verifying pipeline configuration file: &quot; + resolvedPath);</span>
+<span class="fc bfc" id="L90" title="All 2 branches covered.">            if (verbose) {</span>
+<span class="fc" id="L91">                printVerboseInfo(&quot;Verifying pipeline configuration file: &quot; + resolvedPath);</span>
             }
             
             // Parse the YAML file
-<span class="fc" id="L96">            ParseResult&lt;PipelineConfiguration&gt; parseResult = yamlParser.parseFile(resolvedPath.toString());</span>
+<span class="fc" id="L95">            ParseResult&lt;PipelineConfiguration&gt; parseResult = yamlParser.parseFile(resolvedPath.toString());</span>
             
-<span class="fc bfc" id="L98" title="All 2 branches covered.">            if (parseResult.isFailure()) {</span>
-<span class="fc" id="L99">                printParseErrors(parseResult.getValidationResult());</span>
-<span class="fc" id="L100">                return 1;</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (parseResult.isFailure()) {</span>
+<span class="fc" id="L98">                System.err.println(colorize(&quot;Error: Failed to parse YAML file&quot;, Ansi.Color.RED));</span>
+<span class="fc" id="L99">                return 1;</span>
             }
             
             // Validate the parsed configuration
-<span class="fc" id="L104">            PipelineConfiguration config = parseResult.getResult();</span>
-<span class="fc" id="L105">            ValidationResult validationResult = validator.validate(config, resolvedPath.toString());</span>
+<span class="fc" id="L103">            PipelineConfiguration config = parseResult.getResult();</span>
+<span class="fc" id="L104">            boolean isValid = validator.validate(config);</span>
             
             // Print results
-<span class="fc bfc" id="L108" title="All 2 branches covered.">            if (validationResult.isValid()) {</span>
-<span class="fc" id="L109">                printSuccess(validationResult);</span>
-<span class="fc" id="L110">                return 0;</span>
+<span class="fc bfc" id="L107" title="All 2 branches covered.">            if (isValid) {</span>
+<span class="fc" id="L108">                printSuccess();</span>
+<span class="fc" id="L109">                return 0;</span>
             } else {
-<span class="fc" id="L112">                printValidationErrors(validationResult);</span>
-<span class="fc" id="L113">                return 1;</span>
+<span class="fc" id="L111">                System.err.println(colorize(&quot;Error: Pipeline configuration validation failed&quot;, Ansi.Color.RED));</span>
+<span class="fc" id="L112">                return 1;</span>
             }
             
-<span class="fc" id="L116">        } catch (Exception e) {</span>
-<span class="fc" id="L117">            printError(&quot;Unexpected error occurred: &quot; + e.getMessage());</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">            if (verbose) {</span>
-<span class="fc" id="L119">                e.printStackTrace();</span>
+<span class="fc" id="L115">        } catch (Exception e) {</span>
+<span class="fc" id="L116">            System.err.println(colorize(&quot;Error: Unexpected error occurred: &quot; + e.getMessage(), Ansi.Color.RED));</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">            if (verbose) {</span>
+<span class="nc" id="L118">                e.printStackTrace();</span>
             }
-<span class="fc" id="L121">            return 1;</span>
+<span class="fc" id="L120">            return 1;</span>
         } finally {
-<span class="fc bfc" id="L123" title="All 2 branches covered.">            if (!noColor) {</span>
-<span class="fc" id="L124">                AnsiConsole.systemUninstall();</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (!noColor) {</span>
+<span class="fc" id="L123">                AnsiConsole.systemUninstall();</span>
             }
         }
     }
@@ -129,78 +128,33 @@ public class VerifyCommand implements Runnable {
     /**
      * Resolves the file path relative to the current working directory.
      *
-     * @param filePath the file path to resolve
+     * @param path the file path to resolve
      * @return the resolved path
      */
     private Path resolveFilePath(String path) {
-<span class="fc" id="L136">        Path currentDir = Paths.get(System.getProperty(&quot;user.dir&quot;));</span>
-<span class="fc" id="L137">        Path resolvedPath = currentDir.resolve(path).normalize();</span>
+<span class="fc" id="L135">        Path currentDir = Paths.get(System.getProperty(&quot;user.dir&quot;));</span>
+<span class="fc" id="L136">        Path resolvedPath = currentDir.resolve(path).normalize();</span>
         
         // Check if the file exists
-<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (!resolvedPath.toFile().exists()) {</span>
-<span class="fc" id="L141">            throw new IllegalArgumentException(&quot;File does not exist: &quot; + resolvedPath);</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (!resolvedPath.toFile().exists()) {</span>
+<span class="fc" id="L140">            throw new IllegalArgumentException(&quot;File does not exist: &quot; + resolvedPath);</span>
         }
         
-<span class="fc" id="L144">        return resolvedPath;</span>
+<span class="fc" id="L143">        return resolvedPath;</span>
     }
     
     /**
-     * Prints parse errors to the console.
-     *
-     * @param validationResult the validation result containing parse errors
-     */
-    protected void printParseErrors(ValidationResult validationResult) {
-<span class="fc" id="L153">        System.err.println(colorize(&quot;Error: Failed to parse YAML file&quot;, Ansi.Color.RED));</span>
-<span class="fc" id="L154">        System.err.println();</span>
-        
-<span class="fc bfc" id="L156" title="All 2 branches covered.">        for (String errorMessage : validationResult.getFormattedErrors()) {</span>
-<span class="fc" id="L157">            System.err.println(colorize(errorMessage, Ansi.Color.RED));</span>
-        }
-<span class="fc" id="L159">    }</span>
-    
-    /**
-     * Prints validation errors to the console.
-     *
-     * @param validationResult the validation result containing validation errors
-     */
-    protected void printValidationErrors(ValidationResult validationResult) {
-<span class="fc" id="L167">        System.err.println(colorize(&quot;Error: Pipeline configuration validation failed&quot;, Ansi.Color.RED));</span>
-<span class="fc" id="L168">        System.err.println();</span>
-        
-<span class="fc bfc" id="L170" title="All 2 branches covered.">        for (String errorMessage : validationResult.getFormattedErrors()) {</span>
-<span class="fc" id="L171">            System.err.println(colorize(errorMessage, Ansi.Color.RED));</span>
-        }
-        
-<span class="fc" id="L174">        System.err.println();</span>
-<span class="fc" id="L175">        System.err.println(colorize(&quot;Validation failed with &quot; + validationResult.getErrorCount() + &quot; error(s)&quot;, </span>
-<span class="fc" id="L176">                                  Ansi.Color.YELLOW));</span>
-<span class="fc" id="L177">    }</span>
-    
-    /**
      * Prints success message to the console.
-     *
-     * @param validationResult the validation result (for summary)
      */
-    protected void printSuccess(ValidationResult validationResult) {
-<span class="fc" id="L185">        System.out.println(colorize(&quot;✓ Pipeline configuration is valid&quot;, Ansi.Color.GREEN));</span>
+    protected void printSuccess() {
+<span class="fc" id="L150">        System.out.println(colorize(&quot;✓ Pipeline configuration is valid&quot;, Ansi.Color.GREEN));</span>
         
-<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (verbose) {</span>
-<span class="fc" id="L188">            System.out.println();</span>
-<span class="fc" id="L189">            System.out.println(&quot;Validation Summary:&quot;);</span>
-<span class="fc" id="L190">            System.out.println(&quot;  File: &quot; + validationResult.getFilePath());</span>
-<span class="fc" id="L191">            System.out.println(&quot;  Status: Valid&quot;);</span>
-<span class="fc" id="L192">            System.out.println(&quot;  Errors: 0&quot;);</span>
+<span class="fc bfc" id="L152" title="All 2 branches covered.">        if (verbose) {</span>
+<span class="fc" id="L153">            System.out.println();</span>
+<span class="fc" id="L154">            System.out.println(&quot;Validation Summary:&quot;);</span>
+<span class="fc" id="L155">            System.out.println(&quot;  Status: Valid&quot;);</span>
         }
-<span class="fc" id="L194">    }</span>
-    
-    /**
-     * Prints an error message to the console.
-     *
-     * @param message the error message
-     */
-    protected void printError(String message) {
-<span class="fc" id="L202">        System.err.println(colorize(&quot;Error: &quot; + message, Ansi.Color.RED));</span>
-<span class="fc" id="L203">    }</span>
+<span class="fc" id="L157">    }</span>
     
     /**
      * Prints verbose information to stdout.
@@ -208,8 +162,8 @@ public class VerifyCommand implements Runnable {
      * @param message the message to print
      */
     protected void printVerboseInfo(String message) {
-<span class="fc" id="L211">        System.out.println(message);</span>
-<span class="fc" id="L212">    }</span>
+<span class="fc" id="L165">        System.out.println(message);</span>
+<span class="fc" id="L166">    }</span>
     
     /**
      * Colorizes text if color output is enabled.
@@ -219,10 +173,10 @@ public class VerifyCommand implements Runnable {
      * @return the colorized text
      */
     public String colorize(String text, Ansi.Color color) {
-<span class="fc bfc" id="L222" title="All 2 branches covered.">        if (noColor) {</span>
-<span class="fc" id="L223">            return text;</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        if (noColor) {</span>
+<span class="fc" id="L177">            return text;</span>
         }
-<span class="fc" id="L225">        return Ansi.ansi().fg(color).a(text).reset().toString();</span>
+<span class="fc" id="L179">        return Ansi.ansi().fg(color).a(text).reset().toString();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>
