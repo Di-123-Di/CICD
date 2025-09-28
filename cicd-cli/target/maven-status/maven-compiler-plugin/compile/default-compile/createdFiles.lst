@@ -1,0 +1,3 @@
+com/company/cicd/cli/CicdCliApplication.class
+com/company/cicd/cli/commands/VerifyCommand.class
+com/company/cicd/cli/validation/PipelineValidator.class

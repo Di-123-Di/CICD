@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Job.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CI/CD Common</a> &gt; <a href="index.source.html" class="el_package">com.company.cicd.common.model</a> &gt; <span class="el_source">Job.java</span></div><h1>Job.java</h1><pre class="source lang-java linenums">package com.company.cicd.common.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Represents a job in the pipeline configuration.
+ * A job defines the work to be done and its dependencies.
+ */
+public class Job {
+    
+    @JsonProperty(&quot;name&quot;)
+    private String name;
+    
+    @JsonProperty(&quot;stage&quot;)
+    private String stage;
+    
+    @JsonProperty(&quot;script&quot;)
+    private List&lt;String&gt; script;
+    
+    @JsonProperty(&quot;needs&quot;)
+    private List&lt;String&gt; needs;
+    
+    @JsonProperty(&quot;when&quot;)
+    private String when;
+    
+    @JsonProperty(&quot;only&quot;)
+    private List&lt;String&gt; only;
+    
+    @JsonProperty(&quot;except&quot;)
+    private List&lt;String&gt; except;
+    
+    @JsonProperty(&quot;variables&quot;)
+    private Map&lt;String, String&gt; variables;
+    
+    @JsonProperty(&quot;artifacts&quot;)
+    private Artifacts artifacts;
+    
+    @JsonProperty(&quot;services&quot;)
+    private List&lt;Service&gt; services;
+    
+    @JsonProperty(&quot;image&quot;)
+    private String image;
+    
+    @JsonProperty(&quot;before_script&quot;)
+    private List&lt;String&gt; beforeScript;
+    
+    @JsonProperty(&quot;after_script&quot;)
+    private List&lt;String&gt; afterScript;
+    
+    /**
+     * Default constructor for Jackson deserialization.
+     */
+<span class="fc" id="L58">    public Job() {</span>
+<span class="fc" id="L59">    }</span>
+    
+    /**
+     * Constructor for creating a job.
+     *
+     * @param name the name of the job
+     * @param stage the stage this job belongs to
+     * @param script the script commands to execute
+     */
+<span class="fc" id="L68">    public Job(String name, String stage, List&lt;String&gt; script) {</span>
+<span class="fc" id="L69">        this.name = name;</span>
+<span class="fc" id="L70">        this.stage = stage;</span>
+<span class="fc bfc" id="L71" title="All 2 branches covered.">        if (script != null) {</span>
+<span class="fc" id="L72">            this.script = new ArrayList&lt;&gt;(script);</span>
+        } else {
+<span class="fc" id="L74">            this.script = null;</span>
+        }
+<span class="fc" id="L76">    }</span>
+    
+    /**
+     * Gets the name of the job.
+     *
+     * @return the job name
+     */
+    public String getName() {
+<span class="fc" id="L84">        return name;</span>
+    }
+    
+    /**
+     * Sets the name of the job.
+     *
+     * @param name the job name
+     */
+    public void setName(String name) {
+<span class="fc" id="L93">        this.name = name;</span>
+<span class="fc" id="L94">    }</span>
+    
+    /**
+     * Gets the stage this job belongs to.
+     *
+     * @return the stage name
+     */
+    public String getStage() {
+<span class="fc" id="L102">        return stage;</span>
+    }
+    
+    /**
+     * Sets the stage this job belongs to.
+     *
+     * @param stage the stage name
+     */
+    public void setStage(String stage) {
+<span class="fc" id="L111">        this.stage = stage;</span>
+<span class="fc" id="L112">    }</span>
+    
+    /**
+     * Gets the script commands to execute.
+     *
+     * @return the script list
+     */
+    public List&lt;String&gt; getScript() {
+<span class="fc bfc" id="L120" title="All 2 branches covered.">        if (script != null) {</span>
+<span class="fc" id="L121">            return new ArrayList&lt;&gt;(script);</span>
+        } else {
+<span class="fc" id="L123">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the script commands to execute.
+     *
+     * @param script the script list
+     */
+    public void setScript(List&lt;String&gt; script) {
+<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (script != null) {</span>
+<span class="fc" id="L134">            this.script = new ArrayList&lt;&gt;(script);</span>
+        } else {
+<span class="fc" id="L136">            this.script = null;</span>
+        }
+<span class="fc" id="L138">    }</span>
+    
+    /**
+     * Gets the list of job dependencies (jobs that must complete before this job).
+     *
+     * @return the needs list
+     */
+    public List&lt;String&gt; getNeeds() {
+<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (needs != null) {</span>
+<span class="fc" id="L147">            return new ArrayList&lt;&gt;(needs);</span>
+        } else {
+<span class="fc" id="L149">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of job dependencies.
+     *
+     * @param needs the needs list
+     */
+    public void setNeeds(List&lt;String&gt; needs) {
+<span class="fc bfc" id="L159" title="All 2 branches covered.">        if (needs != null) {</span>
+<span class="fc" id="L160">            this.needs = new ArrayList&lt;&gt;(needs);</span>
+        } else {
+<span class="fc" id="L162">            this.needs = null;</span>
+        }
+<span class="fc" id="L164">    }</span>
+    
+    /**
+     * Gets the condition for when this job should run.
+     *
+     * @return the when condition
+     */
+    public String getWhen() {
+<span class="fc" id="L172">        return when;</span>
+    }
+    
+    /**
+     * Sets the condition for when this job should run.
+     *
+     * @param when the when condition
+     */
+    public void setWhen(String when) {
+<span class="fc" id="L181">        this.when = when;</span>
+<span class="fc" id="L182">    }</span>
+    
+    /**
+     * Gets the list of branches/refs this job should run on.
+     *
+     * @return the only list
+     */
+    public List&lt;String&gt; getOnly() {
+<span class="fc bfc" id="L190" title="All 2 branches covered.">        if (only != null) {</span>
+<span class="fc" id="L191">            return new ArrayList&lt;&gt;(only);</span>
+        } else {
+<span class="fc" id="L193">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of branches/refs this job should run on.
+     *
+     * @param only the only list
+     */
+    public void setOnly(List&lt;String&gt; only) {
+<span class="fc bfc" id="L203" title="All 2 branches covered.">        if (only != null) {</span>
+<span class="fc" id="L204">            this.only = new ArrayList&lt;&gt;(only);</span>
+        } else {
+<span class="fc" id="L206">            this.only = null;</span>
+        }
+<span class="fc" id="L208">    }</span>
+    
+    /**
+     * Gets the list of branches/refs this job should not run on.
+     *
+     * @return the except list
+     */
+    public List&lt;String&gt; getExcept() {
+<span class="fc bfc" id="L216" title="All 2 branches covered.">        if (except != null) {</span>
+<span class="fc" id="L217">            return new ArrayList&lt;&gt;(except);</span>
+        } else {
+<span class="fc" id="L219">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of branches/refs this job should not run on.
+     *
+     * @param except the except list
+     */
+    public void setExcept(List&lt;String&gt; except) {
+<span class="fc bfc" id="L229" title="All 2 branches covered.">        if (except != null) {</span>
+<span class="fc" id="L230">            this.except = new ArrayList&lt;&gt;(except);</span>
+        } else {
+<span class="fc" id="L232">            this.except = null;</span>
+        }
+<span class="fc" id="L234">    }</span>
+    
+    /**
+     * Gets the job-specific variables.
+     *
+     * @return the variables map
+     */
+    public Map&lt;String, String&gt; getVariables() {
+<span class="fc bfc" id="L242" title="All 2 branches covered.">        if (variables != null) {</span>
+<span class="fc" id="L243">            return new HashMap&lt;&gt;(variables);</span>
+        } else {
+<span class="fc" id="L245">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the job-specific variables.
+     *
+     * @param variables the variables map
+     */
+    public void setVariables(Map&lt;String, String&gt; variables) {
+<span class="fc bfc" id="L255" title="All 2 branches covered.">        if (variables != null) {</span>
+<span class="fc" id="L256">            this.variables = new HashMap&lt;&gt;(variables);</span>
+        } else {
+<span class="fc" id="L258">            this.variables = null;</span>
+        }
+<span class="fc" id="L260">    }</span>
+    
+    /**
+     * Gets the artifacts configuration for this job.
+     *
+     * @return the artifacts configuration
+     */
+    public Artifacts getArtifacts() {
+<span class="pc bpc" id="L268" title="1 of 2 branches missed.">        if (artifacts == null) {</span>
+<span class="nc" id="L269">            return null;</span>
+        }
+        // Create a defensive copy of the Artifacts object
+<span class="fc" id="L272">        Artifacts copy = new Artifacts();</span>
+<span class="fc" id="L273">        copy.setPaths(artifacts.getPaths());</span>
+<span class="fc" id="L274">        copy.setExclude(artifacts.getExclude());</span>
+<span class="fc" id="L275">        copy.setExpireIn(artifacts.getExpireIn());</span>
+<span class="fc" id="L276">        copy.setName(artifacts.getName());</span>
+<span class="fc" id="L277">        return copy;</span>
+    }
+    
+    /**
+     * Sets the artifacts configuration for this job.
+     *
+     * @param artifacts the artifacts configuration
+     */
+    public void setArtifacts(Artifacts artifacts) {
+<span class="pc bpc" id="L286" title="1 of 2 branches missed.">        if (artifacts == null) {</span>
+<span class="nc" id="L287">            this.artifacts = null;</span>
+        } else {
+            // Create a defensive copy of the Artifacts object
+<span class="fc" id="L290">            Artifacts copy = new Artifacts();</span>
+<span class="fc" id="L291">            copy.setPaths(artifacts.getPaths());</span>
+<span class="fc" id="L292">            copy.setExclude(artifacts.getExclude());</span>
+<span class="fc" id="L293">            copy.setExpireIn(artifacts.getExpireIn());</span>
+<span class="fc" id="L294">            copy.setName(artifacts.getName());</span>
+<span class="fc" id="L295">            this.artifacts = copy;</span>
+        }
+<span class="fc" id="L297">    }</span>
+    
+    /**
+     * Gets the list of services required by this job.
+     *
+     * @return the services list
+     */
+    public List&lt;Service&gt; getServices() {
+<span class="fc bfc" id="L305" title="All 2 branches covered.">        if (services != null) {</span>
+<span class="fc" id="L306">            return new ArrayList&lt;&gt;(services);</span>
+        } else {
+<span class="fc" id="L308">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of services required by this job.
+     *
+     * @param services the services list
+     */
+    public void setServices(List&lt;Service&gt; services) {
+<span class="fc bfc" id="L318" title="All 2 branches covered.">        if (services != null) {</span>
+<span class="fc" id="L319">            this.services = new ArrayList&lt;&gt;(services);</span>
+        } else {
+<span class="fc" id="L321">            this.services = null;</span>
+        }
+<span class="fc" id="L323">    }</span>
+    
+    /**
+     * Gets the Docker image to use for this job.
+     *
+     * @return the image name
+     */
+    public String getImage() {
+<span class="fc" id="L331">        return image;</span>
+    }
+    
+    /**
+     * Sets the Docker image to use for this job.
+     *
+     * @param image the image name
+     */
+    public void setImage(String image) {
+<span class="fc" id="L340">        this.image = image;</span>
+<span class="fc" id="L341">    }</span>
+    
+    /**
+     * Gets the before_script commands.
+     *
+     * @return the before_script list
+     */
+    public List&lt;String&gt; getBeforeScript() {
+<span class="fc bfc" id="L349" title="All 2 branches covered.">        if (beforeScript != null) {</span>
+<span class="fc" id="L350">            return new ArrayList&lt;&gt;(beforeScript);</span>
+        } else {
+<span class="fc" id="L352">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the before_script commands.
+     *
+     * @param beforeScript the before_script list
+     */
+    public void setBeforeScript(List&lt;String&gt; beforeScript) {
+<span class="fc bfc" id="L362" title="All 2 branches covered.">        if (beforeScript != null) {</span>
+<span class="fc" id="L363">            this.beforeScript = new ArrayList&lt;&gt;(beforeScript);</span>
+        } else {
+<span class="fc" id="L365">            this.beforeScript = null;</span>
+        }
+<span class="fc" id="L367">    }</span>
+    
+    /**
+     * Gets the after_script commands.
+     *
+     * @return the after_script list
+     */
+    public List&lt;String&gt; getAfterScript() {
+<span class="fc bfc" id="L375" title="All 2 branches covered.">        if (afterScript != null) {</span>
+<span class="fc" id="L376">            return new ArrayList&lt;&gt;(afterScript);</span>
+        } else {
+<span class="fc" id="L378">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the after_script commands.
+     *
+     * @param afterScript the after_script list
+     */
+    public void setAfterScript(List&lt;String&gt; afterScript) {
+<span class="fc bfc" id="L388" title="All 2 branches covered.">        if (afterScript != null) {</span>
+<span class="fc" id="L389">            this.afterScript = new ArrayList&lt;&gt;(afterScript);</span>
+        } else {
+<span class="fc" id="L391">            this.afterScript = null;</span>
+        }
+<span class="fc" id="L393">    }</span>
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="pc bpc" id="L397" title="1 of 2 branches missed.">        if (this == o) {</span>
+<span class="nc" id="L398">            return true;</span>
+        }
+<span class="fc bfc" id="L400" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) {</span>
+<span class="fc" id="L401">            return false;</span>
+        }
+<span class="fc" id="L403">        Job job = (Job) o;</span>
+<span class="fc bfc" id="L404" title="All 2 branches covered.">        return Objects.equals(name, job.name) &amp;&amp;</span>
+<span class="pc bpc" id="L405" title="1 of 2 branches missed.">               Objects.equals(stage, job.stage) &amp;&amp;</span>
+<span class="pc bpc" id="L406" title="1 of 2 branches missed.">               Objects.equals(script, job.script) &amp;&amp;</span>
+<span class="pc bpc" id="L407" title="1 of 2 branches missed.">               Objects.equals(needs, job.needs) &amp;&amp;</span>
+<span class="pc bpc" id="L408" title="1 of 2 branches missed.">               Objects.equals(when, job.when) &amp;&amp;</span>
+<span class="pc bpc" id="L409" title="1 of 2 branches missed.">               Objects.equals(only, job.only) &amp;&amp;</span>
+<span class="pc bpc" id="L410" title="1 of 2 branches missed.">               Objects.equals(except, job.except) &amp;&amp;</span>
+<span class="pc bpc" id="L411" title="1 of 2 branches missed.">               Objects.equals(variables, job.variables) &amp;&amp;</span>
+<span class="pc bpc" id="L412" title="1 of 2 branches missed.">               Objects.equals(artifacts, job.artifacts) &amp;&amp;</span>
+<span class="pc bpc" id="L413" title="1 of 2 branches missed.">               Objects.equals(services, job.services) &amp;&amp;</span>
+<span class="pc bpc" id="L414" title="1 of 2 branches missed.">               Objects.equals(image, job.image) &amp;&amp;</span>
+<span class="pc bpc" id="L415" title="1 of 2 branches missed.">               Objects.equals(beforeScript, job.beforeScript) &amp;&amp;</span>
+<span class="pc bpc" id="L416" title="1 of 2 branches missed.">               Objects.equals(afterScript, job.afterScript);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="fc" id="L421">        return Objects.hash(name, stage, script, needs, when, only, except, </span>
+                           variables, artifacts, services, image, beforeScript, afterScript);
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L427">        return &quot;Job{&quot; +</span>
+               &quot;name='&quot; + name + '\'' +
+               &quot;, stage='&quot; + stage + '\'' +
+               &quot;, script=&quot; + script +
+               &quot;, needs=&quot; + needs +
+               &quot;, when='&quot; + when + '\'' +
+               &quot;, only=&quot; + only +
+               &quot;, except=&quot; + except +
+               &quot;, variables=&quot; + variables +
+               &quot;, artifacts=&quot; + artifacts +
+               &quot;, services=&quot; + services +
+               &quot;, image='&quot; + image + '\'' +
+               &quot;, beforeScript=&quot; + beforeScript +
+               &quot;, afterScript=&quot; + afterScript +
+               '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

@@ -1,2 +1,250 @@
-# TB-CICD Project
-Team B CI/CD System Implementation
+# CI/CD Pipeline Configuration Validator
+
+A Java-based command-line tool for validating YAML pipeline configuration files. This tool implements comprehensive validation rules for CI/CD pipeline configurations, including stage validation, job dependency checking, and circular dependency detection.
+
+## Features
+
+- **YAML Parsing**: Robust YAML file parsing with detailed error reporting
+- **Stage Validation**: 
+  - Ensures at least one stage is defined
+  - Validates stage name uniqueness
+  - Detects empty stages
+- **Job Validation**:
+  - Validates job name uniqueness across all stages
+  - Checks job dependency references
+  - Detects circular dependencies using graph algorithms
+- **Error Reporting**: Structured error messages with file, line, and column information
+- **CLI Interface**: User-friendly command-line interface with colored output and verbose mode
+
+## Requirements
+
+- Java 21 or higher
+- Maven 3.9+ (for building from source)
+
+## Quick Start
+
+### Using the Pre-built JAR
+
+1. Download the latest release JAR file
+2. Run the validator:
+
+```bash
+# Validate a pipeline configuration file
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml
+
+# Enable verbose output
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml -v
+
+# Disable colored output
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml --no-color
+```
+
+### Building from Source
+
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd tb-cicd
+```
+
+2. Build the project:
+```bash
+./mvnw clean package
+```
+
+3. Run the validator:
+```bash
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml
+```
+
+## Usage
+
+### Basic Validation
+
+```bash
+# Validate with default file (.pipeline/pipeline.yaml)
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify
+
+# Validate specific file
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/my-pipeline.yaml
+```
+
+### Command Options
+
+- `-v, --verbose`: Enable verbose output with additional information
+- `--no-color`: Disable colored output
+- `-h, --help`: Show help message
+- `-V, --version`: Show version information
+
+### Example Output
+
+**Valid Configuration:**
+```
+✓ Pipeline configuration is valid
+```
+
+**Invalid Configuration:**
+```
+Error: Pipeline configuration validation failed
+
+.pipelines/pipeline.yaml:2:0: Duplicate stage name: build
+.pipelines/pipeline.yaml:3:0: Stage 'empty-stage' is empty (no jobs defined)
+.pipelines/pipeline.yaml:2:0: Duplicate job name: compile
+.pipelines/pipeline.yaml:0:0: Job 'test' references non-existent job: nonexistent-job
+.pipelines/pipeline.yaml:0:0: Cycle detected in 'needs' requirements. job2 -> job1 -> compile -> job2
+
+Validation failed with 5 error(s)
+```
+
+## Validation Rules
+
+### Stage Validation
+1. **At least one stage**: The pipeline must contain at least one stage
+2. **Unique stage names**: All stage names must be unique
+3. **No empty stages**: Stages must contain at least one job
+
+### Job Validation
+1. **Unique job names**: All job names must be unique across all stages
+2. **Valid dependencies**: All job dependencies (needs) must reference existing jobs
+3. **No circular dependencies**: Job dependencies must not form cycles
+
+## YAML Configuration Format
+
+The validator supports YAML configuration files with the following structure:
+
+```yaml
+stages:
+  - name: build
+    jobs:
+      - name: compile
+        stage: build
+        script:
+          - mvn compile
+      - name: package
+        stage: build
+        script:
+          - mvn package
+        needs:
+          - compile
+        artifacts:
+          paths:
+            - target/*.jar
+          expire_in: 1 week
+
+  - name: test
+    jobs:
+      - name: unit-test
+        stage: test
+        script:
+          - mvn test
+        needs:
+          - package
+        services:
+          - name: postgres
+            image: postgres:13
+            variables:
+              POSTGRES_DB: testdb
+
+  - name: deploy
+    jobs:
+      - name: deploy-staging
+        stage: deploy
+        script:
+          - mvn deploy
+        needs:
+          - unit-test
+        only:
+          - develop
+
+variables:
+  MAVEN_OPTS: -Xmx512m
+  JAVA_VERSION: 21
+```
+
+## Project Structure
+
+```
+cicd-system/
+├── cicd-common/          # Shared utilities and data models
+│   ├── src/main/java/
+│   │   └── com/company/cicd/common/
+│   │       ├── model/           # YAML data models
+│   │       ├── validation/      # Validation error classes
+│   │       └── yaml/           # YAML parsing utilities
+│   └── pom.xml
+├── cicd-cli/             # Command-line interface
+│   ├── src/main/java/
+│   │   └── com/company/cicd/cli/
+│   │       ├── commands/        # CLI commands
+│   │       └── validation/      # Pipeline validation logic
+│   └── pom.xml
+├── .pipelines/           # Example pipeline configurations
+│   ├── valid-pipeline.yaml
+│   └── invalid-pipeline.yaml
+└── pom.xml              # Parent POM
+```
+
+## Development
+
+### Running Tests
+
+```bash
+# Run all tests
+./mvnw test
+
+# Run tests with coverage
+./mvnw test jacoco:report
+
+# Run only unit tests
+./mvnw test -Dtest="*Test"
+```
+
+### Code Quality
+
+The project includes several code quality tools:
+
+- **Checkstyle**: Code style enforcement
+- **SpotBugs**: Static analysis for bug detection
+- **JaCoCo**: Code coverage reporting
+- **JUnit 5**: Unit testing framework
+
+### Building
+
+```bash
+# Clean and compile
+./mvnw clean compile
+
+# Package (skip tests)
+./mvnw package -DskipTests
+
+# Full build with tests
+./mvnw clean package
+```
+
+## Technology Stack
+
+- **Java 21**: Programming language
+- **Maven**: Build tool and dependency management
+- **Picocli**: CLI framework
+- **Jackson**: YAML/JSON processing
+- **JGraphT**: Graph algorithms for cycle detection
+- **JUnit 5**: Testing framework
+- **AssertJ**: Fluent assertions
+- **Mockito**: Mocking framework
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests for new functionality
+5. Ensure all tests pass
+6. Submit a pull request
+
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Support
+
+For issues and questions, please create an issue in the repository or contact the development team.

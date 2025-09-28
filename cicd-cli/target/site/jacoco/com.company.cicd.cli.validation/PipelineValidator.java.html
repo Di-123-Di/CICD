@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PipelineValidator.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CI/CD CLI</a> &gt; <a href="index.source.html" class="el_package">com.company.cicd.cli.validation</a> &gt; <span class="el_source">PipelineValidator.java</span></div><h1>PipelineValidator.java</h1><pre class="source lang-java linenums">package com.company.cicd.cli.validation;
+
+import com.company.cicd.common.model.Job;
+import com.company.cicd.common.model.PipelineConfiguration;
+import com.company.cicd.common.model.Stage;
+import org.jgrapht.Graph;
+import org.jgrapht.alg.cycle.CycleDetector;
+import org.jgrapht.graph.DefaultDirectedGraph;
+import org.jgrapht.graph.DefaultEdge;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Main validator for pipeline configuration files.
+ * Implements all validation rules as specified in the requirements.
+ */
+<span class="fc" id="L23">public class PipelineValidator {</span>
+    
+<span class="fc" id="L25">    private static final Logger logger = LoggerFactory.getLogger(PipelineValidator.class);</span>
+    
+    /**
+     * Validates a pipeline configuration.
+     *
+     * @param config the pipeline configuration to validate
+     * @return true if valid, false otherwise
+     */
+    public boolean validate(PipelineConfiguration config) {
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        if (config == null) {</span>
+<span class="fc" id="L35">            logger.debug(&quot;Pipeline configuration is null&quot;);</span>
+<span class="fc" id="L36">            return false;</span>
+        }
+        
+<span class="fc" id="L39">        logger.debug(&quot;Starting validation of pipeline configuration&quot;);</span>
+        
+        // Validate stages
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (!validateStages(config)) {</span>
+<span class="fc" id="L43">            return false;</span>
+        }
+        
+        // Validate jobs
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (!validateJobs(config)) {</span>
+<span class="fc" id="L48">            return false;</span>
+        }
+        
+        // Validate job references
+<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (!validateJobReferences(config)) {</span>
+<span class="fc" id="L53">            return false;</span>
+        }
+        
+        // Validate circular dependencies
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (!validateCircularDependencies(config)) {</span>
+<span class="fc" id="L58">            return false;</span>
+        }
+        
+<span class="fc" id="L61">        logger.debug(&quot;Validation completed successfully&quot;);</span>
+<span class="fc" id="L62">        return true;</span>
+    }
+    
+    /**
+     * Validates stage-level rules.
+     */
+    private boolean validateStages(PipelineConfiguration config) {
+<span class="fc" id="L69">        List&lt;Stage&gt; stages = config.getStages();</span>
+        
+<span class="fc bfc" id="L71" title="All 4 branches covered.">        if (stages == null || stages.isEmpty()) {</span>
+<span class="fc" id="L72">            logger.debug(&quot;At least 1 stage must be defined&quot;);</span>
+<span class="fc" id="L73">            return false;</span>
+        }
+        
+        // Check for null stages
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (int i = 0; i &lt; stages.size(); i++) {</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">            if (stages.get(i) == null) {</span>
+<span class="fc" id="L79">                logger.debug(&quot;Stage at index {} is null&quot;, i);</span>
+<span class="fc" id="L80">                return false;</span>
+            }
+        }
+        
+        // Check for duplicate stage names
+<span class="fc" id="L85">        Set&lt;String&gt; stageNames = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        for (Stage stage : stages) {</span>
+<span class="pc bpc" id="L87" title="1 of 2 branches missed.">            if (stage.getName() != null) {</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">                if (!stageNames.add(stage.getName())) {</span>
+<span class="fc" id="L89">                    logger.debug(&quot;Duplicate stage name: {}&quot;, stage.getName());</span>
+<span class="fc" id="L90">                    return false;</span>
+                }
+            }
+<span class="fc" id="L93">        }</span>
+        
+        // Check for empty stages
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        for (Stage stage : stages) {</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (stage.isEmpty()) {</span>
+<span class="fc" id="L98">                logger.debug(&quot;Stage '{}' is empty&quot;, stage.getName());</span>
+<span class="fc" id="L99">                return false;</span>
+            }
+<span class="fc" id="L101">        }</span>
+        
+<span class="fc" id="L103">        return true;</span>
+    }
+    
+    /**
+     * Validates job-level rules.
+     */
+    private boolean validateJobs(PipelineConfiguration config) {
+<span class="fc" id="L110">        List&lt;Stage&gt; stages = config.getStages();</span>
+<span class="fc" id="L111">        Set&lt;String&gt; allJobNames = new HashSet&lt;&gt;();</span>
+        
+<span class="fc bfc" id="L113" title="All 2 branches covered.">        for (Stage stage : stages) {</span>
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">            if (stage.getJobs() != null) {</span>
+                // Check for null jobs
+<span class="fc bfc" id="L116" title="All 2 branches covered.">                for (int i = 0; i &lt; stage.getJobs().size(); i++) {</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">                    if (stage.getJobs().get(i) == null) {</span>
+<span class="fc" id="L118">                        logger.debug(&quot;Job at index {} in stage '{}' is null&quot;, i, stage.getName());</span>
+<span class="fc" id="L119">                        return false;</span>
+                    }
+                }
+                
+                // Check for duplicate job names
+<span class="fc bfc" id="L124" title="All 2 branches covered.">                for (Job job : stage.getJobs()) {</span>
+<span class="pc bpc" id="L125" title="1 of 2 branches missed.">                    if (job.getName() != null) {</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">                        if (!allJobNames.add(job.getName())) {</span>
+<span class="fc" id="L127">                            logger.debug(&quot;Duplicate job name: {}&quot;, job.getName());</span>
+<span class="fc" id="L128">                            return false;</span>
+                        }
+                    }
+<span class="fc" id="L131">                }</span>
+            }
+<span class="fc" id="L133">        }</span>
+        
+<span class="fc" id="L135">        return true;</span>
+    }
+    
+    /**
+     * Validates job references in 'needs' field.
+     */
+    private boolean validateJobReferences(PipelineConfiguration config) {
+<span class="fc" id="L142">        Set&lt;String&gt; allJobNames = getAllJobNames(config);</span>
+        
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        for (Stage stage : config.getStages()) {</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">            if (stage.getJobs() != null) {</span>
+<span class="fc bfc" id="L146" title="All 2 branches covered.">                for (Job job : stage.getJobs()) {</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">                    if (job.getNeeds() != null) {</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">                        for (String neededJob : job.getNeeds()) {</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">                            if (!allJobNames.contains(neededJob)) {</span>
+<span class="fc" id="L150">                                logger.debug(&quot;Job '{}' references non-existent job: {}&quot;, job.getName(), neededJob);</span>
+<span class="fc" id="L151">                                return false;</span>
+                            }
+<span class="fc" id="L153">                        }</span>
+                    }
+<span class="fc" id="L155">                }</span>
+            }
+<span class="fc" id="L157">        }</span>
+        
+<span class="fc" id="L159">        return true;</span>
+    }
+    
+    /**
+     * Validates circular dependencies in job 'needs' field.
+     */
+    private boolean validateCircularDependencies(PipelineConfiguration config) {
+<span class="fc" id="L166">        Graph&lt;String, DefaultEdge&gt; dependencyGraph = new DefaultDirectedGraph&lt;&gt;(DefaultEdge.class);</span>
+        
+        // Add all jobs as vertices
+<span class="fc" id="L169">        Set&lt;String&gt; allJobNames = getAllJobNames(config);</span>
+<span class="fc bfc" id="L170" title="All 2 branches covered.">        for (String jobName : allJobNames) {</span>
+<span class="fc" id="L171">            dependencyGraph.addVertex(jobName);</span>
+<span class="fc" id="L172">        }</span>
+        
+        // Add edges for dependencies
+<span class="fc bfc" id="L175" title="All 2 branches covered.">        for (Stage stage : config.getStages()) {</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">            if (stage.getJobs() != null) {</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">                for (Job job : stage.getJobs()) {</span>
+<span class="fc bfc" id="L178" title="All 2 branches covered.">                    if (job.getNeeds() != null) {</span>
+<span class="fc bfc" id="L179" title="All 2 branches covered.">                        for (String neededJob : job.getNeeds()) {</span>
+<span class="fc" id="L180">                            dependencyGraph.addEdge(neededJob, job.getName());</span>
+<span class="fc" id="L181">                        }</span>
+                    }
+<span class="fc" id="L183">                }</span>
+            }
+<span class="fc" id="L185">        }</span>
+        
+        // Check for cycles
+<span class="fc" id="L188">        CycleDetector&lt;String, DefaultEdge&gt; cycleDetector = new CycleDetector&lt;&gt;(dependencyGraph);</span>
+<span class="fc bfc" id="L189" title="All 2 branches covered.">        if (cycleDetector.detectCycles()) {</span>
+<span class="fc" id="L190">            Set&lt;String&gt; cycleVertices = cycleDetector.findCycles();</span>
+<span class="fc" id="L191">            logger.warn(&quot;Circular dependency detected: {}&quot;, cycleVertices);</span>
+<span class="fc" id="L192">            return false;</span>
+        }
+        
+<span class="fc" id="L195">        return true;</span>
+    }
+    
+    /**
+     * Gets all job names from the configuration.
+     */
+    private Set&lt;String&gt; getAllJobNames(PipelineConfiguration config) {
+<span class="fc" id="L202">        Set&lt;String&gt; jobNames = new HashSet&lt;&gt;();</span>
+        
+<span class="fc bfc" id="L204" title="All 2 branches covered.">        for (Stage stage : config.getStages()) {</span>
+<span class="pc bpc" id="L205" title="1 of 2 branches missed.">            if (stage.getJobs() != null) {</span>
+<span class="fc bfc" id="L206" title="All 2 branches covered.">                for (Job job : stage.getJobs()) {</span>
+<span class="pc bpc" id="L207" title="1 of 2 branches missed.">                    if (job.getName() != null) {</span>
+<span class="fc" id="L208">                        jobNames.add(job.getName());</span>
+                    }
+<span class="fc" id="L210">                }</span>
+            }
+<span class="fc" id="L212">        }</span>
+        
+<span class="fc" id="L214">        return jobNames;</span>
+    }
+    
+    /**
+     * Gets all stage names from the configuration.
+     */
+    private Set&lt;String&gt; getAllStageNames(PipelineConfiguration config) {
+<span class="nc" id="L221">        return config.getStages().stream()</span>
+<span class="nc" id="L222">                .map(Stage::getName)</span>
+<span class="nc" id="L223">                .filter(Objects::nonNull)</span>
+<span class="nc" id="L224">                .collect(Collectors.toSet());</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

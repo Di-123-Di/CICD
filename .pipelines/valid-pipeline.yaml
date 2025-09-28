@@ -1,0 +1,67 @@
+stages:
+  - name: build
+    jobs:
+      - name: compile
+        stage: build
+        script:
+          - mvn compile
+        variables:
+          MAVEN_OPTS: -Xmx1024m
+      - name: package
+        stage: build
+        script:
+          - mvn package
+        needs:
+          - compile
+        artifacts:
+          paths:
+            - target/*.jar
+          expire_in: 1 week
+
+  - name: test
+    jobs:
+      - name: unit-test
+        stage: test
+        script:
+          - mvn test
+        needs:
+          - package
+        services:
+          - name: postgres
+            image: postgres:13
+            variables:
+              POSTGRES_DB: testdb
+      - name: integration-test
+        stage: test
+        script:
+          - mvn verify
+        needs:
+          - package
+        services:
+          - name: redis
+            image: redis:7
+
+  - name: deploy
+    jobs:
+      - name: deploy-staging
+        stage: deploy
+        script:
+          - mvn deploy
+        needs:
+          - unit-test
+          - integration-test
+        only:
+          - develop
+      - name: deploy-production
+        stage: deploy
+        script:
+          - mvn deploy -P production
+        needs:
+          - unit-test
+          - integration-test
+        only:
+          - main
+
+variables:
+  MAVEN_OPTS: -Xmx512m
+  JAVA_VERSION: 21

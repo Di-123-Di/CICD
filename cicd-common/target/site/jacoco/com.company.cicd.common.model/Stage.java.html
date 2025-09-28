@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Stage.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CI/CD Common</a> &gt; <a href="index.source.html" class="el_package">com.company.cicd.common.model</a> &gt; <span class="el_source">Stage.java</span></div><h1>Stage.java</h1><pre class="source lang-java linenums">package com.company.cicd.common.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Represents a stage in the pipeline configuration.
+ * A stage contains a list of jobs that can run in parallel.
+ */
+public class Stage {
+    
+    @JsonProperty(&quot;name&quot;)
+    private String name;
+    
+    @JsonProperty(&quot;jobs&quot;)
+    private List&lt;Job&gt; jobs;
+    
+    @JsonProperty(&quot;when&quot;)
+    private String when;
+    
+    @JsonProperty(&quot;only&quot;)
+    private List&lt;String&gt; only;
+    
+    @JsonProperty(&quot;except&quot;)
+    private List&lt;String&gt; except;
+    
+    /**
+     * Default constructor for Jackson deserialization.
+     */
+<span class="fc" id="L32">    public Stage() {</span>
+<span class="fc" id="L33">    }</span>
+    
+    /**
+     * Constructor for creating a stage.
+     *
+     * @param name the name of the stage
+     * @param jobs the list of jobs in this stage
+     */
+<span class="fc" id="L41">    public Stage(String name, List&lt;Job&gt; jobs) {</span>
+<span class="fc" id="L42">        this.name = name;</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (jobs != null) {</span>
+<span class="fc" id="L44">            this.jobs = new ArrayList&lt;&gt;(jobs);</span>
+        } else {
+<span class="fc" id="L46">            this.jobs = null;</span>
+        }
+<span class="fc" id="L48">    }</span>
+    
+    /**
+     * Gets the name of the stage.
+     *
+     * @return the stage name
+     */
+    public String getName() {
+<span class="fc" id="L56">        return name;</span>
+    }
+    
+    /**
+     * Sets the name of the stage.
+     *
+     * @param name the stage name
+     */
+    public void setName(String name) {
+<span class="fc" id="L65">        this.name = name;</span>
+<span class="fc" id="L66">    }</span>
+    
+    /**
+     * Gets the list of jobs in this stage.
+     *
+     * @return the jobs list
+     */
+    public List&lt;Job&gt; getJobs() {
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (jobs != null) {</span>
+<span class="fc" id="L75">            return new ArrayList&lt;&gt;(jobs);</span>
+        } else {
+<span class="fc" id="L77">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of jobs in this stage.
+     *
+     * @param jobs the jobs list
+     */
+    public void setJobs(List&lt;Job&gt; jobs) {
+<span class="fc bfc" id="L87" title="All 2 branches covered.">        if (jobs != null) {</span>
+<span class="fc" id="L88">            this.jobs = new ArrayList&lt;&gt;(jobs);</span>
+        } else {
+<span class="fc" id="L90">            this.jobs = null;</span>
+        }
+<span class="fc" id="L92">    }</span>
+    
+    /**
+     * Gets the condition for when this stage should run.
+     *
+     * @return the when condition
+     */
+    public String getWhen() {
+<span class="fc" id="L100">        return when;</span>
+    }
+    
+    /**
+     * Sets the condition for when this stage should run.
+     *
+     * @param when the when condition
+     */
+    public void setWhen(String when) {
+<span class="fc" id="L109">        this.when = when;</span>
+<span class="fc" id="L110">    }</span>
+    
+    /**
+     * Gets the list of branches/refs this stage should run on.
+     *
+     * @return the only list
+     */
+    public List&lt;String&gt; getOnly() {
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (only != null) {</span>
+<span class="fc" id="L119">            return new ArrayList&lt;&gt;(only);</span>
+        } else {
+<span class="fc" id="L121">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of branches/refs this stage should run on.
+     *
+     * @param only the only list
+     */
+    public void setOnly(List&lt;String&gt; only) {
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (only != null) {</span>
+<span class="fc" id="L132">            this.only = new ArrayList&lt;&gt;(only);</span>
+        } else {
+<span class="fc" id="L134">            this.only = null;</span>
+        }
+<span class="fc" id="L136">    }</span>
+    
+    /**
+     * Gets the list of branches/refs this stage should not run on.
+     *
+     * @return the except list
+     */
+    public List&lt;String&gt; getExcept() {
+<span class="fc bfc" id="L144" title="All 2 branches covered.">        if (except != null) {</span>
+<span class="fc" id="L145">            return new ArrayList&lt;&gt;(except);</span>
+        } else {
+<span class="fc" id="L147">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of branches/refs this stage should not run on.
+     *
+     * @param except the except list
+     */
+    public void setExcept(List&lt;String&gt; except) {
+<span class="fc bfc" id="L157" title="All 2 branches covered.">        if (except != null) {</span>
+<span class="fc" id="L158">            this.except = new ArrayList&lt;&gt;(except);</span>
+        } else {
+<span class="fc" id="L160">            this.except = null;</span>
+        }
+<span class="fc" id="L162">    }</span>
+    
+    /**
+     * Checks if this stage is empty (has no jobs).
+     *
+     * @return true if the stage has no jobs or null jobs list
+     */
+    public boolean isEmpty() {
+<span class="pc bpc" id="L170" title="2 of 4 branches missed.">        return jobs == null || jobs.isEmpty();</span>
+    }
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">        if (this == o) {</span>
+<span class="nc" id="L176">            return true;</span>
+        }
+<span class="fc bfc" id="L178" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) {</span>
+<span class="fc" id="L179">            return false;</span>
+        }
+<span class="fc" id="L181">        Stage stage = (Stage) o;</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        return Objects.equals(name, stage.name) &amp;&amp;</span>
+<span class="pc bpc" id="L183" title="1 of 2 branches missed.">               Objects.equals(jobs, stage.jobs) &amp;&amp;</span>
+<span class="pc bpc" id="L184" title="1 of 2 branches missed.">               Objects.equals(when, stage.when) &amp;&amp;</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">               Objects.equals(only, stage.only) &amp;&amp;</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">               Objects.equals(except, stage.except);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="fc" id="L191">        return Objects.hash(name, jobs, when, only, except);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L196">        return &quot;Stage{&quot; +</span>
+               &quot;name='&quot; + name + '\'' +
+               &quot;, jobs=&quot; + jobs +
+               &quot;, when='&quot; + when + '\'' +
+               &quot;, only=&quot; + only +
+               &quot;, except=&quot; + except +
+               '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Artifacts.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">CI/CD Common</a> &gt; <a href="index.source.html" class="el_package">com.company.cicd.common.model</a> &gt; <span class="el_source">Artifacts.java</span></div><h1>Artifacts.java</h1><pre class="source lang-java linenums">package com.company.cicd.common.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Represents the artifacts configuration for a job.
+ * Artifacts are files that are created during job execution and can be used by other jobs.
+ */
+public class Artifacts {
+    
+    @JsonProperty(&quot;paths&quot;)
+    private List&lt;String&gt; paths;
+    
+    @JsonProperty(&quot;exclude&quot;)
+    private List&lt;String&gt; exclude;
+    
+    @JsonProperty(&quot;expire_in&quot;)
+    private String expireIn;
+    
+    @JsonProperty(&quot;name&quot;)
+    private String name;
+    
+    @JsonProperty(&quot;untracked&quot;)
+    private Boolean untracked;
+    
+    @JsonProperty(&quot;when&quot;)
+    private String when;
+    
+    /**
+     * Default constructor for Jackson deserialization.
+     */
+<span class="fc" id="L35">    public Artifacts() {</span>
+<span class="fc" id="L36">    }</span>
+    
+    /**
+     * Constructor for creating artifacts configuration.
+     *
+     * @param paths the list of file paths to include as artifacts
+     */
+<span class="fc" id="L43">    public Artifacts(List&lt;String&gt; paths) {</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (paths != null) {</span>
+<span class="fc" id="L45">            this.paths = new ArrayList&lt;&gt;(paths);</span>
+        } else {
+<span class="fc" id="L47">            this.paths = null;</span>
+        }
+<span class="fc" id="L49">    }</span>
+    
+    /**
+     * Gets the list of file paths to include as artifacts.
+     *
+     * @return the paths list
+     */
+    public List&lt;String&gt; getPaths() {
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (paths != null) {</span>
+<span class="fc" id="L58">            return new ArrayList&lt;&gt;(paths);</span>
+        } else {
+<span class="fc" id="L60">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of file paths to include as artifacts.
+     *
+     * @param paths the paths list
+     */
+    public void setPaths(List&lt;String&gt; paths) {
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (paths != null) {</span>
+<span class="fc" id="L71">            this.paths = new ArrayList&lt;&gt;(paths);</span>
+        } else {
+<span class="fc" id="L73">            this.paths = null;</span>
+        }
+<span class="fc" id="L75">    }</span>
+    
+    /**
+     * Gets the list of file paths to exclude from artifacts.
+     *
+     * @return the exclude list
+     */
+    public List&lt;String&gt; getExclude() {
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (exclude != null) {</span>
+<span class="fc" id="L84">            return new ArrayList&lt;&gt;(exclude);</span>
+        } else {
+<span class="fc" id="L86">            return null;</span>
+        }
+    }
+    
+    /**
+     * Sets the list of file paths to exclude from artifacts.
+     *
+     * @param exclude the exclude list
+     */
+    public void setExclude(List&lt;String&gt; exclude) {
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (exclude != null) {</span>
+<span class="fc" id="L97">            this.exclude = new ArrayList&lt;&gt;(exclude);</span>
+        } else {
+<span class="fc" id="L99">            this.exclude = null;</span>
+        }
+<span class="fc" id="L101">    }</span>
+    
+    /**
+     * Gets the expiration time for artifacts.
+     *
+     * @return the expire_in value
+     */
+    public String getExpireIn() {
+<span class="fc" id="L109">        return expireIn;</span>
+    }
+    
+    /**
+     * Sets the expiration time for artifacts.
+     *
+     * @param expireIn the expire_in value
+     */
+    public void setExpireIn(String expireIn) {
+<span class="fc" id="L118">        this.expireIn = expireIn;</span>
+<span class="fc" id="L119">    }</span>
+    
+    /**
+     * Gets the name for the artifacts archive.
+     *
+     * @return the name
+     */
+    public String getName() {
+<span class="fc" id="L127">        return name;</span>
+    }
+    
+    /**
+     * Sets the name for the artifacts archive.
+     *
+     * @param name the name
+     */
+    public void setName(String name) {
+<span class="fc" id="L136">        this.name = name;</span>
+<span class="fc" id="L137">    }</span>
+    
+    /**
+     * Gets whether untracked files should be included in artifacts.
+     *
+     * @return true if untracked files should be included
+     */
+    public Boolean getUntracked() {
+<span class="fc" id="L145">        return untracked;</span>
+    }
+    
+    /**
+     * Sets whether untracked files should be included in artifacts.
+     *
+     * @param untracked true if untracked files should be included
+     */
+    public void setUntracked(Boolean untracked) {
+<span class="fc" id="L154">        this.untracked = untracked;</span>
+<span class="fc" id="L155">    }</span>
+    
+    /**
+     * Gets the condition for when artifacts should be created.
+     *
+     * @return the when condition
+     */
+    public String getWhen() {
+<span class="fc" id="L163">        return when;</span>
+    }
+    
+    /**
+     * Sets the condition for when artifacts should be created.
+     *
+     * @param when the when condition
+     */
+    public void setWhen(String when) {
+<span class="fc" id="L172">        this.when = when;</span>
+<span class="fc" id="L173">    }</span>
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">        if (this == o) {</span>
+<span class="nc" id="L178">            return true;</span>
+        }
+<span class="fc bfc" id="L180" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) {</span>
+<span class="fc" id="L181">            return false;</span>
+        }
+<span class="fc" id="L183">        Artifacts artifacts = (Artifacts) o;</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        return Objects.equals(paths, artifacts.paths) &amp;&amp;</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">               Objects.equals(exclude, artifacts.exclude) &amp;&amp;</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">               Objects.equals(expireIn, artifacts.expireIn) &amp;&amp;</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">               Objects.equals(name, artifacts.name) &amp;&amp;</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">               Objects.equals(untracked, artifacts.untracked) &amp;&amp;</span>
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">               Objects.equals(when, artifacts.when);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="fc" id="L194">        return Objects.hash(paths, exclude, expireIn, name, untracked, when);</span>
+    }
+    
+    @Override
+    public String toString() {
+<span class="fc" id="L199">        return &quot;Artifacts{&quot; +</span>
+               &quot;paths=&quot; + paths +
+               &quot;, exclude=&quot; + exclude +
+               &quot;, expireIn='&quot; + expireIn + '\'' +
+               &quot;, name='&quot; + name + '\'' +
+               &quot;, untracked=&quot; + untracked +
+               &quot;, when='&quot; + when + '\'' +
+               '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.10.202304240956</span></div></body></html>
