@@ -1,4 +1,4 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
 CI/CD CLI,com.company.cicd.cli.validation,PipelineValidator,11,396,7,69,4,95,8,39,1,8
-CI/CD CLI,com.company.cicd.cli,CicdCliApplication,15,100,10,8,8,30,9,13,1,12
-CI/CD CLI,com.company.cicd.cli.commands,VerifyCommand,23,161,1,17,8,44,3,14,2,6
+CI/CD CLI,com.company.cicd.cli,CicdCliApplication,5,80,7,11,3,23,7,9,0,7
+CI/CD CLI,com.company.cicd.cli.commands,VerifyCommand,5,233,7,27,3,62,7,19,0,9

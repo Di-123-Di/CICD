@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.014" tests="12" errors="0" skipped="0" failures="0">
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report-3.0.xsd" version="3.0" name="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.015" tests="12" errors="0" skipped="0" failures="0">
   <properties>
     <property name="java.specification.version" value="21"/>
     <property name="sun.jnu.encoding" value="UTF-8"/>
-    <property name="java.class.path" value="/Users/di/tb-cicd/cicd-cli/target/test-classes:/Users/di/tb-cicd/cicd-cli/target/classes:/Users/di/tb-cicd/cicd-common/target/cicd-common-1.0.0-SNAPSHOT.jar:/Users/di/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.15.2/jackson-databind-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.15.2/jackson-annotations-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.15.2/jackson-core-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.15.2/jackson-dataformat-yaml-2.15.2.jar:/Users/di/.m2/repository/org/slf4j/slf4j-api/2.0.7/slf4j-api-2.0.7.jar:/Users/di/.m2/repository/info/picocli/picocli/4.7.5/picocli-4.7.5.jar:/Users/di/.m2/repository/org/eclipse/jgit/org.eclipse.jgit/6.7.0.202309050840-r/org.eclipse.jgit-6.7.0.202309050840-r.jar:/Users/di/.m2/repository/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.jar:/Users/di/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/Users/di/.m2/repository/org/jgrapht/jgrapht-core/1.5.2/jgrapht-core-1.5.2.jar:/Users/di/.m2/repository/org/jheaps/jheaps/0.14/jheaps-0.14.jar:/Users/di/.m2/repository/org/apfloat/apfloat/1.10.1/apfloat-1.10.1.jar:/Users/di/.m2/repository/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.jar:/Users/di/.m2/repository/ch/qos/logback/logback-classic/1.4.11/logback-classic-1.4.11.jar:/Users/di/.m2/repository/ch/qos/logback/logback-core/1.4.11/logback-core-1.4.11.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.0/junit-jupiter-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.0/junit-jupiter-api-5.10.0.jar:/Users/di/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-commons/1.10.0/junit-platform-commons-1.10.0.jar:/Users/di/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.0/junit-jupiter-params-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.0/junit-jupiter-engine-5.10.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-engine/1.10.0/junit-platform-engine-1.10.0.jar:/Users/di/.m2/repository/org/mockito/mockito-core/5.5.0/mockito-core-5.5.0.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy/1.14.6/byte-buddy-1.14.6.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.6/byte-buddy-agent-1.14.6.jar:/Users/di/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/Users/di/.m2/repository/org/mockito/mockito-junit-jupiter/5.5.0/mockito-junit-jupiter-5.5.0.jar:/Users/di/.m2/repository/org/assertj/assertj-core/3.24.2/assertj-core-3.24.2.jar:"/>
+    <property name="java.class.path" value="/Users/di/tb-cicd/cicd-cli/target/test-classes:/Users/di/tb-cicd/cicd-cli/target/classes:/Users/di/.m2/repository/com/company/cicd/cicd-common/1.0.0-SNAPSHOT/cicd-common-1.0.0-SNAPSHOT.jar:/Users/di/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.15.2/jackson-databind-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.15.2/jackson-annotations-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.15.2/jackson-core-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.15.2/jackson-dataformat-yaml-2.15.2.jar:/Users/di/.m2/repository/org/slf4j/slf4j-api/2.0.7/slf4j-api-2.0.7.jar:/Users/di/.m2/repository/info/picocli/picocli/4.7.5/picocli-4.7.5.jar:/Users/di/.m2/repository/org/eclipse/jgit/org.eclipse.jgit/6.7.0.202309050840-r/org.eclipse.jgit-6.7.0.202309050840-r.jar:/Users/di/.m2/repository/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.jar:/Users/di/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/Users/di/.m2/repository/org/jgrapht/jgrapht-core/1.5.2/jgrapht-core-1.5.2.jar:/Users/di/.m2/repository/org/jheaps/jheaps/0.14/jheaps-0.14.jar:/Users/di/.m2/repository/org/apfloat/apfloat/1.10.1/apfloat-1.10.1.jar:/Users/di/.m2/repository/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.jar:/Users/di/.m2/repository/ch/qos/logback/logback-classic/1.4.11/logback-classic-1.4.11.jar:/Users/di/.m2/repository/ch/qos/logback/logback-core/1.4.11/logback-core-1.4.11.jar:/Users/di/.m2/repository/com/github/spotbugs/spotbugs-annotations/4.7.3/spotbugs-annotations-4.7.3.jar:/Users/di/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.0/junit-jupiter-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.0/junit-jupiter-api-5.10.0.jar:/Users/di/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-commons/1.10.0/junit-platform-commons-1.10.0.jar:/Users/di/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.0/junit-jupiter-params-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.0/junit-jupiter-engine-5.10.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-engine/1.10.0/junit-platform-engine-1.10.0.jar:/Users/di/.m2/repository/org/mockito/mockito-core/5.5.0/mockito-core-5.5.0.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy/1.14.6/byte-buddy-1.14.6.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.6/byte-buddy-agent-1.14.6.jar:/Users/di/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/Users/di/.m2/repository/org/mockito/mockito-junit-jupiter/5.5.0/mockito-junit-jupiter-5.5.0.jar:/Users/di/.m2/repository/org/assertj/assertj-core/3.24.2/assertj-core-3.24.2.jar:"/>
     <property name="java.vm.vendor" value="Oracle Corporation"/>
     <property name="sun.arch.data.model" value="64"/>
     <property name="java.vendor.url" value="https://java.oracle.com/"/>
@@ -13,10 +13,10 @@
     <property name="sun.java.launcher" value="SUN_STANDARD"/>
     <property name="user.country" value="US"/>
     <property name="sun.boot.library.path" value="/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home/lib"/>
-    <property name="sun.java.command" value="/Users/di/tb-cicd/cicd-cli/target/surefire/surefirebooter-20250926121354450_7.jar /Users/di/tb-cicd/cicd-cli/target/surefire 2025-09-26T12-13-52_938-jvmRun1 surefire-20250926121354450_5tmp surefire_1-20250926121354450_6tmp"/>
+    <property name="sun.java.command" value="/Users/di/tb-cicd/cicd-cli/target/surefire/surefirebooter-20250927213307839_3.jar /Users/di/tb-cicd/cicd-cli/target/surefire 2025-09-27T21-33-07_787-jvmRun1 surefire-20250927213307839_1tmp surefire_0-20250927213307839_2tmp"/>
     <property name="http.nonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="jdk.debug" value="release"/>
-    <property name="surefire.test.class.path" value="/Users/di/tb-cicd/cicd-cli/target/test-classes:/Users/di/tb-cicd/cicd-cli/target/classes:/Users/di/tb-cicd/cicd-common/target/cicd-common-1.0.0-SNAPSHOT.jar:/Users/di/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.15.2/jackson-databind-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.15.2/jackson-annotations-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.15.2/jackson-core-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.15.2/jackson-dataformat-yaml-2.15.2.jar:/Users/di/.m2/repository/org/slf4j/slf4j-api/2.0.7/slf4j-api-2.0.7.jar:/Users/di/.m2/repository/info/picocli/picocli/4.7.5/picocli-4.7.5.jar:/Users/di/.m2/repository/org/eclipse/jgit/org.eclipse.jgit/6.7.0.202309050840-r/org.eclipse.jgit-6.7.0.202309050840-r.jar:/Users/di/.m2/repository/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.jar:/Users/di/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/Users/di/.m2/repository/org/jgrapht/jgrapht-core/1.5.2/jgrapht-core-1.5.2.jar:/Users/di/.m2/repository/org/jheaps/jheaps/0.14/jheaps-0.14.jar:/Users/di/.m2/repository/org/apfloat/apfloat/1.10.1/apfloat-1.10.1.jar:/Users/di/.m2/repository/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.jar:/Users/di/.m2/repository/ch/qos/logback/logback-classic/1.4.11/logback-classic-1.4.11.jar:/Users/di/.m2/repository/ch/qos/logback/logback-core/1.4.11/logback-core-1.4.11.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.0/junit-jupiter-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.0/junit-jupiter-api-5.10.0.jar:/Users/di/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-commons/1.10.0/junit-platform-commons-1.10.0.jar:/Users/di/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.0/junit-jupiter-params-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.0/junit-jupiter-engine-5.10.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-engine/1.10.0/junit-platform-engine-1.10.0.jar:/Users/di/.m2/repository/org/mockito/mockito-core/5.5.0/mockito-core-5.5.0.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy/1.14.6/byte-buddy-1.14.6.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.6/byte-buddy-agent-1.14.6.jar:/Users/di/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/Users/di/.m2/repository/org/mockito/mockito-junit-jupiter/5.5.0/mockito-junit-jupiter-5.5.0.jar:/Users/di/.m2/repository/org/assertj/assertj-core/3.24.2/assertj-core-3.24.2.jar:"/>
+    <property name="surefire.test.class.path" value="/Users/di/tb-cicd/cicd-cli/target/test-classes:/Users/di/tb-cicd/cicd-cli/target/classes:/Users/di/.m2/repository/com/company/cicd/cicd-common/1.0.0-SNAPSHOT/cicd-common-1.0.0-SNAPSHOT.jar:/Users/di/.m2/repository/org/yaml/snakeyaml/2.2/snakeyaml-2.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-databind/2.15.2/jackson-databind-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-annotations/2.15.2/jackson-annotations-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/core/jackson-core/2.15.2/jackson-core-2.15.2.jar:/Users/di/.m2/repository/com/fasterxml/jackson/dataformat/jackson-dataformat-yaml/2.15.2/jackson-dataformat-yaml-2.15.2.jar:/Users/di/.m2/repository/org/slf4j/slf4j-api/2.0.7/slf4j-api-2.0.7.jar:/Users/di/.m2/repository/info/picocli/picocli/4.7.5/picocli-4.7.5.jar:/Users/di/.m2/repository/org/eclipse/jgit/org.eclipse.jgit/6.7.0.202309050840-r/org.eclipse.jgit-6.7.0.202309050840-r.jar:/Users/di/.m2/repository/com/googlecode/javaewah/JavaEWAH/1.2.3/JavaEWAH-1.2.3.jar:/Users/di/.m2/repository/commons-codec/commons-codec/1.16.0/commons-codec-1.16.0.jar:/Users/di/.m2/repository/org/jgrapht/jgrapht-core/1.5.2/jgrapht-core-1.5.2.jar:/Users/di/.m2/repository/org/jheaps/jheaps/0.14/jheaps-0.14.jar:/Users/di/.m2/repository/org/apfloat/apfloat/1.10.1/apfloat-1.10.1.jar:/Users/di/.m2/repository/org/fusesource/jansi/jansi/2.4.1/jansi-2.4.1.jar:/Users/di/.m2/repository/ch/qos/logback/logback-classic/1.4.11/logback-classic-1.4.11.jar:/Users/di/.m2/repository/ch/qos/logback/logback-core/1.4.11/logback-core-1.4.11.jar:/Users/di/.m2/repository/com/github/spotbugs/spotbugs-annotations/4.7.3/spotbugs-annotations-4.7.3.jar:/Users/di/.m2/repository/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter/5.10.0/junit-jupiter-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-api/5.10.0/junit-jupiter-api-5.10.0.jar:/Users/di/.m2/repository/org/opentest4j/opentest4j/1.3.0/opentest4j-1.3.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-commons/1.10.0/junit-platform-commons-1.10.0.jar:/Users/di/.m2/repository/org/apiguardian/apiguardian-api/1.1.2/apiguardian-api-1.1.2.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-params/5.10.0/junit-jupiter-params-5.10.0.jar:/Users/di/.m2/repository/org/junit/jupiter/junit-jupiter-engine/5.10.0/junit-jupiter-engine-5.10.0.jar:/Users/di/.m2/repository/org/junit/platform/junit-platform-engine/1.10.0/junit-platform-engine-1.10.0.jar:/Users/di/.m2/repository/org/mockito/mockito-core/5.5.0/mockito-core-5.5.0.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy/1.14.6/byte-buddy-1.14.6.jar:/Users/di/.m2/repository/net/bytebuddy/byte-buddy-agent/1.14.6/byte-buddy-agent-1.14.6.jar:/Users/di/.m2/repository/org/objenesis/objenesis/3.3/objenesis-3.3.jar:/Users/di/.m2/repository/org/mockito/mockito-junit-jupiter/5.5.0/mockito-junit-jupiter-5.5.0.jar:/Users/di/.m2/repository/org/assertj/assertj-core/3.24.2/assertj-core-3.24.2.jar:"/>
     <property name="sun.cpu.endian" value="little"/>
     <property name="user.home" value="/Users/di"/>
     <property name="user.language" value="en"/>
@@ -30,7 +30,7 @@
     <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
     <property name="java.specification.name" value="Java Platform API Specification"/>
     <property name="apple.awt.application.name" value="ForkedBooter"/>
-    <property name="surefire.real.class.path" value="/Users/di/tb-cicd/cicd-cli/target/surefire/surefirebooter-20250926121354450_7.jar"/>
+    <property name="surefire.real.class.path" value="/Users/di/tb-cicd/cicd-cli/target/surefire/surefirebooter-20250927213307839_3.jar"/>
     <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
     <property name="ftp.nonProxyHosts" value="local|*.local|169.254/16|*.169.254/16"/>
     <property name="java.runtime.version" value="21.0.2+13-LTS-58"/>
@@ -59,62 +59,62 @@
     <property name="java.class.version" value="65.0"/>
   </properties>
   <testcase name="validate_WithNoStages_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
-    <system-out><![CDATA[12:13:56.177 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.177 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- At least 1 stage must be defined
+    <system-out><![CDATA[21:33:09.394 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.395 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- At least 1 stage must be defined
 ]]></system-out>
   </testcase>
-  <testcase name="validate_WithCircularDependency_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.004">
-    <system-out><![CDATA[12:13:56.178 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.181 [main] WARN com.company.cicd.cli.validation.PipelineValidator -- Circular dependency detected: [job2, job1]
+  <testcase name="validate_WithCircularDependency_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.006">
+    <system-out><![CDATA[21:33:09.395 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.400 [main] WARN com.company.cicd.cli.validation.PipelineValidator -- Circular dependency detected: [job2, job1]
 ]]></system-out>
   </testcase>
-  <testcase name="validate_WithEmptyStagesList_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
-    <system-out><![CDATA[12:13:56.183 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.183 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- At least 1 stage must be defined
+  <testcase name="validate_WithEmptyStagesList_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
+    <system-out><![CDATA[21:33:09.402 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.402 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- At least 1 stage must be defined
 ]]></system-out>
   </testcase>
-  <testcase name="validate_WithNullStage_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
-    <system-out><![CDATA[12:13:56.184 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.184 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Stage at index 0 is null
+  <testcase name="validate_WithNullStage_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
+    <system-out><![CDATA[21:33:09.402 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.402 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Stage at index 0 is null
 ]]></system-out>
   </testcase>
   <testcase name="validate_WithNullJob_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
-    <system-out><![CDATA[12:13:56.184 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.184 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Job at index 0 in stage 'build' is null
+    <system-out><![CDATA[21:33:09.403 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.403 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Job at index 0 in stage 'build' is null
 ]]></system-out>
   </testcase>
-  <testcase name="validate_WithValidConfiguration_ShouldReturnTrue" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
-    <system-out><![CDATA[12:13:56.185 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.185 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Validation completed successfully
+  <testcase name="validate_WithValidConfiguration_ShouldReturnTrue" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
+    <system-out><![CDATA[21:33:09.404 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.404 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Validation completed successfully
 ]]></system-out>
   </testcase>
-  <testcase name="validate_WithDuplicateJobNames_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
-    <system-out><![CDATA[12:13:56.186 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.186 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Duplicate job name: test
+  <testcase name="validate_WithDuplicateJobNames_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
+    <system-out><![CDATA[21:33:09.404 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.404 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Duplicate job name: test
 ]]></system-out>
   </testcase>
   <testcase name="validate_WithInvalidJobReference_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
-    <system-out><![CDATA[12:13:56.186 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.186 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Job 'test' references non-existent job: nonexistent-job
+    <system-out><![CDATA[21:33:09.405 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.405 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Job 'test' references non-existent job: nonexistent-job
 ]]></system-out>
   </testcase>
-  <testcase name="validate_WithComplexValidConfiguration_ShouldReturnTrue" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
-    <system-out><![CDATA[12:13:56.187 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.187 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Validation completed successfully
+  <testcase name="validate_WithComplexValidConfiguration_ShouldReturnTrue" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
+    <system-out><![CDATA[21:33:09.405 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.405 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Validation completed successfully
 ]]></system-out>
   </testcase>
   <testcase name="validate_WithNullConfig_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
-    <system-out><![CDATA[12:13:56.188 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Pipeline configuration is null
+    <system-out><![CDATA[21:33:09.406 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Pipeline configuration is null
 ]]></system-out>
   </testcase>
   <testcase name="validate_WithDuplicateStageNames_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
-    <system-out><![CDATA[12:13:56.188 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.189 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Duplicate stage name: build
+    <system-out><![CDATA[21:33:09.407 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.407 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Duplicate stage name: build
 ]]></system-out>
   </testcase>
-  <testcase name="validate_WithEmptyStage_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.0">
-    <system-out><![CDATA[12:13:56.189 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
-12:13:56.189 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Stage 'build' is empty
+  <testcase name="validate_WithEmptyStage_ShouldReturnFalse" classname="com.company.cicd.cli.validation.PipelineValidatorTest" time="0.001">
+    <system-out><![CDATA[21:33:09.408 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration
+21:33:09.408 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Stage 'build' is empty
 ]]></system-out>
   </testcase>
 </testsuite>

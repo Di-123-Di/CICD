@@ -11,12 +11,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -570,5 +567,348 @@ class YamlParserTest {
         
         // Then
         assertThat(value).isEqualTo("success");
+    }
+
+    // Additional tests to improve branch coverage for Job class
+    @Test
+    void job_ConstructorWithNullScript_ShouldHandleNull() {
+        // Given & When
+        Job job = new Job("test-job", "test", null);
+        
+        // Then
+        assertThat(job.getScript()).isNull();
+    }
+
+    @Test
+    void job_ConstructorWithEmptyScript_ShouldHandleEmpty() {
+        // Given & When
+        Job job = new Job("test-job", "test", Arrays.asList());
+        
+        // Then
+        assertThat(job.getScript()).isNotNull();
+        assertThat(job.getScript()).isEmpty();
+    }
+
+    @Test
+    void job_SetScriptWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setScript(null);
+        
+        // Then
+        assertThat(job.getScript()).isNull();
+    }
+
+    @Test
+    void job_SetNeedsWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setNeeds(null);
+        
+        // Then
+        assertThat(job.getNeeds()).isNull();
+    }
+
+    @Test
+    void job_SetOnlyWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setOnly(null);
+        
+        // Then
+        assertThat(job.getOnly()).isNull();
+    }
+
+    @Test
+    void job_SetExceptWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setExcept(null);
+        
+        // Then
+        assertThat(job.getExcept()).isNull();
+    }
+
+    @Test
+    void job_SetVariablesWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setVariables(null);
+        
+        // Then
+        assertThat(job.getVariables()).isNull();
+    }
+
+    @Test
+    void job_SetServicesWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setServices(null);
+        
+        // Then
+        assertThat(job.getServices()).isNull();
+    }
+
+    @Test
+    void job_SetBeforeScriptWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setBeforeScript(null);
+        
+        // Then
+        assertThat(job.getBeforeScript()).isNull();
+    }
+
+    @Test
+    void job_SetAfterScriptWithNull_ShouldHandleNull() {
+        // Given
+        Job job = new Job("test-job", "test", Arrays.asList("echo 'test'"));
+        
+        // When
+        job.setAfterScript(null);
+        
+        // Then
+        assertThat(job.getAfterScript()).isNull();
+    }
+
+    // Additional tests to improve branch coverage for Stage class
+    @Test
+    void stage_ConstructorWithNullJobs_ShouldHandleNull() {
+        // Given & When
+        Stage stage = new Stage("test-stage", null);
+        
+        // Then
+        assertThat(stage.getJobs()).isNull();
+    }
+
+    @Test
+    void stage_SetJobsWithNull_ShouldHandleNull() {
+        // Given
+        Stage stage = new Stage("test-stage", Arrays.asList(new Job("job1", "test", Arrays.asList("echo 'test'"))));
+        
+        // When
+        stage.setJobs(null);
+        
+        // Then
+        assertThat(stage.getJobs()).isNull();
+    }
+
+    @Test
+    void stage_SetOnlyWithNull_ShouldHandleNull() {
+        // Given
+        Stage stage = new Stage("test-stage", Arrays.asList(new Job("job1", "test", Arrays.asList("echo 'test'"))));
+        
+        // When
+        stage.setOnly(null);
+        
+        // Then
+        assertThat(stage.getOnly()).isNull();
+    }
+
+    @Test
+    void stage_SetExceptWithNull_ShouldHandleNull() {
+        // Given
+        Stage stage = new Stage("test-stage", Arrays.asList(new Job("job1", "test", Arrays.asList("echo 'test'"))));
+        
+        // When
+        stage.setExcept(null);
+        
+        // Then
+        assertThat(stage.getExcept()).isNull();
+    }
+
+    // Additional tests to improve branch coverage for PipelineConfiguration class
+    @Test
+    void pipelineConfiguration_ConstructorWithNullStages_ShouldHandleNull() {
+        // Given & When
+        PipelineConfiguration config = new PipelineConfiguration(null);
+        
+        // Then
+        assertThat(config.getStages()).isNull();
+    }
+
+    @Test
+    void pipelineConfiguration_SetStagesWithNull_ShouldHandleNull() {
+        // Given
+        PipelineConfiguration config = new PipelineConfiguration(Arrays.asList(new Stage("test", Arrays.asList())));
+        
+        // When
+        config.setStages(null);
+        
+        // Then
+        assertThat(config.getStages()).isNull();
+    }
+
+    @Test
+    void pipelineConfiguration_SetVariablesWithNull_ShouldHandleNull() {
+        // Given
+        PipelineConfiguration config = new PipelineConfiguration();
+        
+        // When
+        config.setVariables(null);
+        
+        // Then
+        assertThat(config.getVariables()).isNull();
+    }
+
+    @Test
+    void pipelineConfiguration_SetDefaultConfigWithNull_ShouldHandleNull() {
+        // Given
+        PipelineConfiguration config = new PipelineConfiguration();
+        
+        // When
+        config.setDefaultConfig(null);
+        
+        // Then
+        assertThat(config.getDefaultConfig()).isNull();
+    }
+
+    // Additional tests to improve branch coverage for Artifacts class
+    @Test
+    void artifacts_ConstructorWithNullPaths_ShouldHandleNull() {
+        // Given & When
+        Artifacts artifacts = new Artifacts(null);
+        
+        // Then
+        assertThat(artifacts.getPaths()).isNull();
+    }
+
+    @Test
+    void artifacts_SetPathsWithNull_ShouldHandleNull() {
+        // Given
+        Artifacts artifacts = new Artifacts(Arrays.asList("target/*.jar"));
+        
+        // When
+        artifacts.setPaths(null);
+        
+        // Then
+        assertThat(artifacts.getPaths()).isNull();
+    }
+
+    @Test
+    void artifacts_SetExcludeWithNull_ShouldHandleNull() {
+        // Given
+        Artifacts artifacts = new Artifacts(Arrays.asList("target/*.jar"));
+        
+        // When
+        artifacts.setExclude(null);
+        
+        // Then
+        assertThat(artifacts.getExclude()).isNull();
+    }
+
+    // Additional tests to improve branch coverage for Service class
+    @Test
+    void service_ConstructorWithNullVariables_ShouldHandleNull() {
+        // Given & When
+        Service service = new Service("db", "mysql:latest");
+        service.setAlias("database");
+        service.setCommand("start");
+        service.setPorts("5432:5432");
+        service.setVariables(null);
+        
+        // Then
+        assertThat(service.getVariables()).isNull();
+    }
+
+    @Test
+    void service_SetVariablesWithNull_ShouldHandleNull() {
+        // Given
+        Service service = new Service("db", "mysql:latest");
+        service.setVariables(new HashMap<>());
+        
+        // When
+        service.setVariables(null);
+        
+        // Then
+        assertThat(service.getVariables()).isNull();
+    }
+
+    // Additional tests to improve branch coverage for ParseResult class
+    @Test
+    void parseResult_ToStringWithNullResult_ShouldReturnCorrectString() {
+        // Given
+        ParseResult<String> parseResult = new ParseResult<>(null);
+        
+        // When
+        String result = parseResult.toString();
+        
+        // Then
+        assertThat(result).contains("ParseResult");
+        assertThat(result).contains("result=null");
+    }
+
+    @Test
+    void parseResult_ToStringWithNonNullResult_ShouldReturnCorrectString() {
+        // Given
+        ParseResult<String> parseResult = new ParseResult<>("test");
+        
+        // When
+        String result = parseResult.toString();
+        
+        // Then
+        assertThat(result).contains("ParseResult");
+        assertThat(result).contains("result=test");
+    }
+
+    @Test
+    void parseResult_GetResultOrThrowWithNullResult_ShouldThrowException() {
+        // Given
+        ParseResult<String> parseResult = new ParseResult<>();
+        
+        // When & Then
+        assertThatThrownBy(() -> parseResult.getResultOrThrow())
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Parsing failed");
+    }
+
+    @Test
+    void parseResult_GetResultOrThrowWithNonNullResult_ShouldReturnResult() {
+        // Given
+        ParseResult<String> parseResult = new ParseResult<>("test");
+        
+        // When
+        String result = parseResult.getResultOrThrow();
+        
+        // Then
+        assertThat(result).isEqualTo("test");
+    }
+
+    // Additional tests to improve branch coverage for YamlParser class
+    @Test
+    void yamlParser_ConstructorWithNullObjectMapper_ShouldHandleNull() {
+        // When
+        YamlParser parser = new YamlParser(null);
+        
+        // Then
+        assertThat(parser).isNotNull();
+        // The parser should still work with a null ObjectMapper (it will create a new one internally)
+    }
+
+    @Test
+    void yamlParser_ConstructorWithCustomObjectMapper_ShouldUseProvidedMapper() {
+        // Given
+        ObjectMapper customMapper = new ObjectMapper();
+        
+        // When
+        YamlParser parser = new YamlParser(customMapper);
+        
+        // Then
+        assertThat(parser).isNotNull();
+        // The parser should use the provided ObjectMapper
     }
 }

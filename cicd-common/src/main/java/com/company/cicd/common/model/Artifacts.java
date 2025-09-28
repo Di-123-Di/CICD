@@ -41,7 +41,11 @@ public class Artifacts {
      * @param paths the list of file paths to include as artifacts
      */
     public Artifacts(List<String> paths) {
-        this.paths = paths != null ? new ArrayList<>(paths) : null;
+        if (paths != null) {
+            this.paths = new ArrayList<>(paths);
+        } else {
+            this.paths = null;
+        }
     }
     
     /**
@@ -50,7 +54,11 @@ public class Artifacts {
      * @return the paths list
      */
     public List<String> getPaths() {
-        return paths != null ? new ArrayList<>(paths) : null;
+        if (paths != null) {
+            return new ArrayList<>(paths);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -59,7 +67,11 @@ public class Artifacts {
      * @param paths the paths list
      */
     public void setPaths(List<String> paths) {
-        this.paths = paths != null ? new ArrayList<>(paths) : null;
+        if (paths != null) {
+            this.paths = new ArrayList<>(paths);
+        } else {
+            this.paths = null;
+        }
     }
     
     /**
@@ -68,7 +80,11 @@ public class Artifacts {
      * @return the exclude list
      */
     public List<String> getExclude() {
-        return exclude != null ? new ArrayList<>(exclude) : null;
+        if (exclude != null) {
+            return new ArrayList<>(exclude);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -77,7 +93,11 @@ public class Artifacts {
      * @param exclude the exclude list
      */
     public void setExclude(List<String> exclude) {
-        this.exclude = exclude != null ? new ArrayList<>(exclude) : null;
+        if (exclude != null) {
+            this.exclude = new ArrayList<>(exclude);
+        } else {
+            this.exclude = null;
+        }
     }
     
     /**
@@ -154,8 +174,12 @@ public class Artifacts {
     
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Artifacts artifacts = (Artifacts) o;
         return Objects.equals(paths, artifacts.paths) &&
                Objects.equals(exclude, artifacts.exclude) &&

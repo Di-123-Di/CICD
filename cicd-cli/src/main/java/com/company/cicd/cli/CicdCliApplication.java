@@ -5,7 +5,7 @@ import picocli.CommandLine;
 import picocli.CommandLine.Command;
 
 /**
- * Main CLI application for the CI/CD pipeline validation system.
+ * Main CLI application for the CI/CD pipeline validation system.w
  * This is the entry point for the command-line interface.
  */
 @Command(
@@ -39,92 +39,6 @@ public class CicdCliApplication {
         System.exit(exitCode);
     }
     
-    /**
-     * Main method for testing purposes that doesn't call System.exit().
-     * This allows us to test the main method logic without terminating the JVM.
-     *
-     * @param args command line arguments
-     * @return the exit code that would be used by System.exit()
-     */
-    public static int mainForTesting(String[] args) {
-        int exitCode = executeCommandLine(args);
-        return exitCode;
-    }
-    
-    /**
-     * Main method for testing purposes that simulates production behavior.
-     * This allows us to test the main method logic without terminating the JVM.
-     *
-     * @param args command line arguments
-     * @return the exit code that would be used by System.exit()
-     */
-    public static int mainForTestingProduction(String[] args) {
-        int exitCode = executeCommandLine(args);
-        
-        // Simulate production behavior without actually calling System.exit()
-        // This allows us to test the main method logic
-        return exitCode;
-    }
-    
-    /**
-     * Main method for testing purposes that simulates production behavior.
-     * This allows us to test the main method logic without terminating the JVM.
-     *
-     * @param args command line arguments
-     * @return the exit code that would be used by System.exit()
-     */
-    public static int mainForTestingProduction2(String[] args) {
-        int exitCode = executeCommandLine(args);
-        
-        // Simulate production behavior without actually calling System.exit()
-        // This allows us to test the main method logic
-        return exitCode;
-    }
-    
-    /**
-     * Main method for testing purposes that simulates production behavior.
-     * This allows us to test the main method logic without terminating the JVM.
-     *
-     * @param args command line arguments
-     * @return the exit code that would be used by System.exit()
-     */
-    public static int mainForTestingProduction3(String[] args) {
-        int exitCode = executeCommandLine(args);
-        
-        // Simulate production behavior without actually calling System.exit()
-        // This allows us to test the main method logic
-        return exitCode;
-    }
-    
-    /**
-     * Main method for testing purposes that simulates production behavior.
-     * This allows us to test the main method logic without terminating the JVM.
-     *
-     * @param args command line arguments
-     * @return the exit code that would be used by System.exit()
-     */
-    public static int mainForTestingProduction4(String[] args) {
-        int exitCode = executeCommandLine(args);
-        
-        // Simulate production behavior without actually calling System.exit()
-        // This allows us to test the main method logic
-        return exitCode;
-    }
-    
-    /**
-     * Main method for testing purposes that simulates production behavior.
-     * This allows us to test the main method logic without terminating the JVM.
-     *
-     * @param args command line arguments
-     * @return the exit code that would be used by System.exit()
-     */
-    public static int mainForTestingProduction5(String[] args) {
-        int exitCode = executeCommandLine(args);
-        
-        // Simulate production behavior without actually calling System.exit()
-        // This allows us to test the main method logic
-        return exitCode;
-    }
     
     /**
      * Sets test mode for coverage testing.

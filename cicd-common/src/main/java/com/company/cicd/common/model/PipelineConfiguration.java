@@ -34,7 +34,11 @@ public class PipelineConfiguration {
      * @param stages the list of stages in the pipeline
      */
     public PipelineConfiguration(List<Stage> stages) {
-        this.stages = stages != null ? new ArrayList<>(stages) : null;
+        if (stages != null) {
+            this.stages = new ArrayList<>(stages);
+        } else {
+            this.stages = null;
+        }
     }
     
     /**
@@ -43,7 +47,11 @@ public class PipelineConfiguration {
      * @return the stages list
      */
     public List<Stage> getStages() {
-        return stages != null ? new ArrayList<>(stages) : null;
+        if (stages != null) {
+            return new ArrayList<>(stages);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -52,7 +60,11 @@ public class PipelineConfiguration {
      * @param stages the stages list
      */
     public void setStages(List<Stage> stages) {
-        this.stages = stages != null ? new ArrayList<>(stages) : null;
+        if (stages != null) {
+            this.stages = new ArrayList<>(stages);
+        } else {
+            this.stages = null;
+        }
     }
     
     /**
@@ -61,7 +73,11 @@ public class PipelineConfiguration {
      * @return the variables map
      */
     public Map<String, String> getVariables() {
-        return variables != null ? new HashMap<>(variables) : null;
+        if (variables != null) {
+            return new HashMap<>(variables);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -70,7 +86,11 @@ public class PipelineConfiguration {
      * @param variables the variables map
      */
     public void setVariables(Map<String, String> variables) {
-        this.variables = variables != null ? new HashMap<>(variables) : null;
+        if (variables != null) {
+            this.variables = new HashMap<>(variables);
+        } else {
+            this.variables = null;
+        }
     }
     
     /**
@@ -79,7 +99,11 @@ public class PipelineConfiguration {
      * @return the default configuration map
      */
     public Map<String, Object> getDefaultConfig() {
-        return defaultConfig != null ? new HashMap<>(defaultConfig) : null;
+        if (defaultConfig != null) {
+            return new HashMap<>(defaultConfig);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -88,13 +112,21 @@ public class PipelineConfiguration {
      * @param defaultConfig the default configuration map
      */
     public void setDefaultConfig(Map<String, Object> defaultConfig) {
-        this.defaultConfig = defaultConfig != null ? new HashMap<>(defaultConfig) : null;
+        if (defaultConfig != null) {
+            this.defaultConfig = new HashMap<>(defaultConfig);
+        } else {
+            this.defaultConfig = null;
+        }
     }
     
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         PipelineConfiguration that = (PipelineConfiguration) o;
         return Objects.equals(stages, that.stages) &&
                Objects.equals(variables, that.variables) &&

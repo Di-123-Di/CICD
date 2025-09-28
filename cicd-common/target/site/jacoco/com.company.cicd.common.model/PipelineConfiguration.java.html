@@ -34,8 +34,12 @@ public class PipelineConfiguration {
      * @param stages the list of stages in the pipeline
      */
 <span class="fc" id="L36">    public PipelineConfiguration(List&lt;Stage&gt; stages) {</span>
-<span class="pc bpc" id="L37" title="1 of 2 branches missed.">        this.stages = stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
-<span class="fc" id="L38">    }</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (stages != null) {</span>
+<span class="fc" id="L38">            this.stages = new ArrayList&lt;&gt;(stages);</span>
+        } else {
+<span class="fc" id="L40">            this.stages = null;</span>
+        }
+<span class="fc" id="L42">    }</span>
     
     /**
      * Gets the list of stages in the pipeline.
@@ -43,7 +47,11 @@ public class PipelineConfiguration {
      * @return the stages list
      */
     public List&lt;Stage&gt; getStages() {
-<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        return stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
+<span class="fc bfc" id="L50" title="All 2 branches covered.">        if (stages != null) {</span>
+<span class="fc" id="L51">            return new ArrayList&lt;&gt;(stages);</span>
+        } else {
+<span class="fc" id="L53">            return null;</span>
+        }
     }
     
     /**
@@ -52,8 +60,12 @@ public class PipelineConfiguration {
      * @param stages the stages list
      */
     public void setStages(List&lt;Stage&gt; stages) {
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        this.stages = stages != null ? new ArrayList&lt;&gt;(stages) : null;</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        if (stages != null) {</span>
+<span class="fc" id="L64">            this.stages = new ArrayList&lt;&gt;(stages);</span>
+        } else {
+<span class="fc" id="L66">            this.stages = null;</span>
+        }
+<span class="fc" id="L68">    }</span>
     
     /**
      * Gets the global variables for the pipeline.
@@ -61,7 +73,11 @@ public class PipelineConfiguration {
      * @return the variables map
      */
     public Map&lt;String, String&gt; getVariables() {
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        return variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (variables != null) {</span>
+<span class="fc" id="L77">            return new HashMap&lt;&gt;(variables);</span>
+        } else {
+<span class="fc" id="L79">            return null;</span>
+        }
     }
     
     /**
@@ -70,8 +86,12 @@ public class PipelineConfiguration {
      * @param variables the variables map
      */
     public void setVariables(Map&lt;String, String&gt; variables) {
-<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        this.variables = variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
-<span class="fc" id="L74">    }</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (variables != null) {</span>
+<span class="fc" id="L90">            this.variables = new HashMap&lt;&gt;(variables);</span>
+        } else {
+<span class="fc" id="L92">            this.variables = null;</span>
+        }
+<span class="fc" id="L94">    }</span>
     
     /**
      * Gets the default configuration values.
@@ -79,7 +99,11 @@ public class PipelineConfiguration {
      * @return the default configuration map
      */
     public Map&lt;String, Object&gt; getDefaultConfig() {
-<span class="pc bpc" id="L82" title="1 of 2 branches missed.">        return defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (defaultConfig != null) {</span>
+<span class="fc" id="L103">            return new HashMap&lt;&gt;(defaultConfig);</span>
+        } else {
+<span class="fc" id="L105">            return null;</span>
+        }
     }
     
     /**
@@ -88,27 +112,35 @@ public class PipelineConfiguration {
      * @param defaultConfig the default configuration map
      */
     public void setDefaultConfig(Map&lt;String, Object&gt; defaultConfig) {
-<span class="pc bpc" id="L91" title="1 of 2 branches missed.">        this.defaultConfig = defaultConfig != null ? new HashMap&lt;&gt;(defaultConfig) : null;</span>
-<span class="fc" id="L92">    }</span>
+<span class="fc bfc" id="L115" title="All 2 branches covered.">        if (defaultConfig != null) {</span>
+<span class="fc" id="L116">            this.defaultConfig = new HashMap&lt;&gt;(defaultConfig);</span>
+        } else {
+<span class="fc" id="L118">            this.defaultConfig = null;</span>
+        }
+<span class="fc" id="L120">    }</span>
     
     @Override
     public boolean equals(Object o) {
-<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (this == o) return true;</span>
-<span class="fc bfc" id="L97" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) return false;</span>
-<span class="fc" id="L98">        PipelineConfiguration that = (PipelineConfiguration) o;</span>
-<span class="fc bfc" id="L99" title="All 2 branches covered.">        return Objects.equals(stages, that.stages) &amp;&amp;</span>
-<span class="pc bpc" id="L100" title="1 of 2 branches missed.">               Objects.equals(variables, that.variables) &amp;&amp;</span>
-<span class="pc bpc" id="L101" title="1 of 2 branches missed.">               Objects.equals(defaultConfig, that.defaultConfig);</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (this == o) {</span>
+<span class="nc" id="L125">            return true;</span>
+        }
+<span class="fc bfc" id="L127" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) {</span>
+<span class="fc" id="L128">            return false;</span>
+        }
+<span class="fc" id="L130">        PipelineConfiguration that = (PipelineConfiguration) o;</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">        return Objects.equals(stages, that.stages) &amp;&amp;</span>
+<span class="pc bpc" id="L132" title="1 of 2 branches missed.">               Objects.equals(variables, that.variables) &amp;&amp;</span>
+<span class="pc bpc" id="L133" title="1 of 2 branches missed.">               Objects.equals(defaultConfig, that.defaultConfig);</span>
     }
     
     @Override
     public int hashCode() {
-<span class="fc" id="L106">        return Objects.hash(stages, variables, defaultConfig);</span>
+<span class="fc" id="L138">        return Objects.hash(stages, variables, defaultConfig);</span>
     }
     
     @Override
     public String toString() {
-<span class="fc" id="L111">        return &quot;PipelineConfiguration{&quot; +</span>
+<span class="fc" id="L143">        return &quot;PipelineConfiguration{&quot; +</span>
                &quot;stages=&quot; + stages +
                &quot;, variables=&quot; + variables +
                &quot;, defaultConfig=&quot; + defaultConfig +

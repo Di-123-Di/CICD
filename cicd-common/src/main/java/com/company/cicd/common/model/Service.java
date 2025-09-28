@@ -124,7 +124,11 @@ public class Service {
      * @return the variables map
      */
     public Map<String, String> getVariables() {
-        return variables != null ? new HashMap<>(variables) : null;
+        if (variables != null) {
+            return new HashMap<>(variables);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -133,7 +137,11 @@ public class Service {
      * @param variables the variables map
      */
     public void setVariables(Map<String, String> variables) {
-        this.variables = variables != null ? new HashMap<>(variables) : null;
+        if (variables != null) {
+            this.variables = new HashMap<>(variables);
+        } else {
+            this.variables = null;
+        }
     }
     
     /**
@@ -156,8 +164,12 @@ public class Service {
     
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Service service = (Service) o;
         return Objects.equals(name, service.name) &&
                Objects.equals(alias, service.alias) &&

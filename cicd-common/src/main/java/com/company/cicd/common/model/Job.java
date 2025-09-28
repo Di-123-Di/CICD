@@ -68,7 +68,11 @@ public class Job {
     public Job(String name, String stage, List<String> script) {
         this.name = name;
         this.stage = stage;
-        this.script = script != null ? new ArrayList<>(script) : null;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
     }
     
     /**
@@ -113,7 +117,11 @@ public class Job {
      * @return the script list
      */
     public List<String> getScript() {
-        return script != null ? new ArrayList<>(script) : null;
+        if (script != null) {
+            return new ArrayList<>(script);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -122,7 +130,11 @@ public class Job {
      * @param script the script list
      */
     public void setScript(List<String> script) {
-        this.script = script != null ? new ArrayList<>(script) : null;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
     }
     
     /**
@@ -131,7 +143,11 @@ public class Job {
      * @return the needs list
      */
     public List<String> getNeeds() {
-        return needs != null ? new ArrayList<>(needs) : null;
+        if (needs != null) {
+            return new ArrayList<>(needs);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -140,7 +156,11 @@ public class Job {
      * @param needs the needs list
      */
     public void setNeeds(List<String> needs) {
-        this.needs = needs != null ? new ArrayList<>(needs) : null;
+        if (needs != null) {
+            this.needs = new ArrayList<>(needs);
+        } else {
+            this.needs = null;
+        }
     }
     
     /**
@@ -167,7 +187,11 @@ public class Job {
      * @return the only list
      */
     public List<String> getOnly() {
-        return only != null ? new ArrayList<>(only) : null;
+        if (only != null) {
+            return new ArrayList<>(only);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -176,7 +200,11 @@ public class Job {
      * @param only the only list
      */
     public void setOnly(List<String> only) {
-        this.only = only != null ? new ArrayList<>(only) : null;
+        if (only != null) {
+            this.only = new ArrayList<>(only);
+        } else {
+            this.only = null;
+        }
     }
     
     /**
@@ -185,7 +213,11 @@ public class Job {
      * @return the except list
      */
     public List<String> getExcept() {
-        return except != null ? new ArrayList<>(except) : null;
+        if (except != null) {
+            return new ArrayList<>(except);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -194,7 +226,11 @@ public class Job {
      * @param except the except list
      */
     public void setExcept(List<String> except) {
-        this.except = except != null ? new ArrayList<>(except) : null;
+        if (except != null) {
+            this.except = new ArrayList<>(except);
+        } else {
+            this.except = null;
+        }
     }
     
     /**
@@ -203,7 +239,11 @@ public class Job {
      * @return the variables map
      */
     public Map<String, String> getVariables() {
-        return variables != null ? new HashMap<>(variables) : null;
+        if (variables != null) {
+            return new HashMap<>(variables);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -212,7 +252,11 @@ public class Job {
      * @param variables the variables map
      */
     public void setVariables(Map<String, String> variables) {
-        this.variables = variables != null ? new HashMap<>(variables) : null;
+        if (variables != null) {
+            this.variables = new HashMap<>(variables);
+        } else {
+            this.variables = null;
+        }
     }
     
     /**
@@ -258,7 +302,11 @@ public class Job {
      * @return the services list
      */
     public List<Service> getServices() {
-        return services != null ? new ArrayList<>(services) : null;
+        if (services != null) {
+            return new ArrayList<>(services);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -267,7 +315,11 @@ public class Job {
      * @param services the services list
      */
     public void setServices(List<Service> services) {
-        this.services = services != null ? new ArrayList<>(services) : null;
+        if (services != null) {
+            this.services = new ArrayList<>(services);
+        } else {
+            this.services = null;
+        }
     }
     
     /**
@@ -294,7 +346,11 @@ public class Job {
      * @return the before_script list
      */
     public List<String> getBeforeScript() {
-        return beforeScript != null ? new ArrayList<>(beforeScript) : null;
+        if (beforeScript != null) {
+            return new ArrayList<>(beforeScript);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -303,7 +359,11 @@ public class Job {
      * @param beforeScript the before_script list
      */
     public void setBeforeScript(List<String> beforeScript) {
-        this.beforeScript = beforeScript != null ? new ArrayList<>(beforeScript) : null;
+        if (beforeScript != null) {
+            this.beforeScript = new ArrayList<>(beforeScript);
+        } else {
+            this.beforeScript = null;
+        }
     }
     
     /**
@@ -312,7 +372,11 @@ public class Job {
      * @return the after_script list
      */
     public List<String> getAfterScript() {
-        return afterScript != null ? new ArrayList<>(afterScript) : null;
+        if (afterScript != null) {
+            return new ArrayList<>(afterScript);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -321,13 +385,21 @@ public class Job {
      * @param afterScript the after_script list
      */
     public void setAfterScript(List<String> afterScript) {
-        this.afterScript = afterScript != null ? new ArrayList<>(afterScript) : null;
+        if (afterScript != null) {
+            this.afterScript = new ArrayList<>(afterScript);
+        } else {
+            this.afterScript = null;
+        }
     }
     
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Job job = (Job) o;
         return Objects.equals(name, job.name) &&
                Objects.equals(stage, job.stage) &&

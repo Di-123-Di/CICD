@@ -40,7 +40,11 @@ public class Stage {
      */
     public Stage(String name, List<Job> jobs) {
         this.name = name;
-        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            this.jobs = new ArrayList<>(jobs);
+        } else {
+            this.jobs = null;
+        }
     }
     
     /**
@@ -67,7 +71,11 @@ public class Stage {
      * @return the jobs list
      */
     public List<Job> getJobs() {
-        return jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            return new ArrayList<>(jobs);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -76,7 +84,11 @@ public class Stage {
      * @param jobs the jobs list
      */
     public void setJobs(List<Job> jobs) {
-        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            this.jobs = new ArrayList<>(jobs);
+        } else {
+            this.jobs = null;
+        }
     }
     
     /**
@@ -103,7 +115,11 @@ public class Stage {
      * @return the only list
      */
     public List<String> getOnly() {
-        return only != null ? new ArrayList<>(only) : null;
+        if (only != null) {
+            return new ArrayList<>(only);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -112,7 +128,11 @@ public class Stage {
      * @param only the only list
      */
     public void setOnly(List<String> only) {
-        this.only = only != null ? new ArrayList<>(only) : null;
+        if (only != null) {
+            this.only = new ArrayList<>(only);
+        } else {
+            this.only = null;
+        }
     }
     
     /**
@@ -121,7 +141,11 @@ public class Stage {
      * @return the except list
      */
     public List<String> getExcept() {
-        return except != null ? new ArrayList<>(except) : null;
+        if (except != null) {
+            return new ArrayList<>(except);
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -130,7 +154,11 @@ public class Stage {
      * @param except the except list
      */
     public void setExcept(List<String> except) {
-        this.except = except != null ? new ArrayList<>(except) : null;
+        if (except != null) {
+            this.except = new ArrayList<>(except);
+        } else {
+            this.except = null;
+        }
     }
     
     /**
@@ -144,8 +172,12 @@ public class Stage {
     
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         Stage stage = (Stage) o;
         return Objects.equals(name, stage.name) &&
                Objects.equals(jobs, stage.jobs) &&

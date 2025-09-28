@@ -33,12 +33,13 @@ public class YamlParser {
      * @param yamlMapper the ObjectMapper to use
      */
 <span class="fc" id="L35">    public YamlParser(ObjectMapper yamlMapper) {</span>
-<span class="pc bpc" id="L36" title="1 of 2 branches missed.">        if (yamlMapper != null) {</span>
-<span class="fc" id="L37">            this.yamlMapper = yamlMapper;</span>
+<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (yamlMapper != null) {</span>
+            // Create a defensive copy to avoid exposing internal representation
+<span class="fc" id="L38">            this.yamlMapper = yamlMapper.copy();</span>
         } else {
-<span class="nc" id="L39">            this.yamlMapper = new ObjectMapper(new YAMLFactory());</span>
+<span class="fc" id="L40">            this.yamlMapper = new ObjectMapper(new YAMLFactory());</span>
         }
-<span class="fc" id="L41">    }</span>
+<span class="fc" id="L42">    }</span>
     
     /**
      * Parses a YAML file into a PipelineConfiguration object.
@@ -48,12 +49,12 @@ public class YamlParser {
      */
     public ParseResult&lt;PipelineConfiguration&gt; parseFile(String filePath) {
         try {
-<span class="fc" id="L51">            Path path = Path.of(filePath);</span>
-<span class="fc" id="L52">            String yamlContent = Files.readString(path);</span>
-<span class="fc" id="L53">            return parseYaml(yamlContent);</span>
-<span class="fc" id="L54">        } catch (IOException e) {</span>
-<span class="fc" id="L55">            logger.error(&quot;Failed to read file: {}&quot;, filePath, e);</span>
-<span class="fc" id="L56">            return new ParseResult&lt;&gt;();</span>
+<span class="fc" id="L52">            Path path = Path.of(filePath);</span>
+<span class="fc" id="L53">            String yamlContent = Files.readString(path);</span>
+<span class="fc" id="L54">            return parseYaml(yamlContent);</span>
+<span class="fc" id="L55">        } catch (IOException e) {</span>
+<span class="fc" id="L56">            logger.error(&quot;Failed to read file: {}&quot;, filePath, e);</span>
+<span class="fc" id="L57">            return new ParseResult&lt;&gt;();</span>
         }
     }
     
@@ -65,12 +66,12 @@ public class YamlParser {
      */
     public ParseResult&lt;PipelineConfiguration&gt; parseYaml(String yamlContent) {
         try {
-<span class="fc" id="L68">            PipelineConfiguration config = yamlMapper.readValue(yamlContent, PipelineConfiguration.class);</span>
-<span class="fc" id="L69">            logger.debug(&quot;Successfully parsed YAML content&quot;);</span>
-<span class="fc" id="L70">            return new ParseResult&lt;&gt;(config);</span>
-<span class="fc" id="L71">        } catch (Exception e) {</span>
-<span class="fc" id="L72">            logger.error(&quot;Failed to parse YAML content&quot;, e);</span>
-<span class="fc" id="L73">            return new ParseResult&lt;&gt;();</span>
+<span class="fc" id="L69">            PipelineConfiguration config = yamlMapper.readValue(yamlContent, PipelineConfiguration.class);</span>
+<span class="fc" id="L70">            logger.debug(&quot;Successfully parsed YAML content&quot;);</span>
+<span class="fc" id="L71">            return new ParseResult&lt;&gt;(config);</span>
+<span class="fc" id="L72">        } catch (Exception e) {</span>
+<span class="fc" id="L73">            logger.error(&quot;Failed to parse YAML content&quot;, e);</span>
+<span class="fc" id="L74">            return new ParseResult&lt;&gt;();</span>
         }
     }
 }

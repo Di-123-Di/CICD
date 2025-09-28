@@ -124,7 +124,11 @@ public class Service {
      * @return the variables map
      */
     public Map&lt;String, String&gt; getVariables() {
-<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        return variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">        if (variables != null) {</span>
+<span class="fc" id="L128">            return new HashMap&lt;&gt;(variables);</span>
+        } else {
+<span class="fc" id="L130">            return null;</span>
+        }
     }
     
     /**
@@ -133,8 +137,12 @@ public class Service {
      * @param variables the variables map
      */
     public void setVariables(Map&lt;String, String&gt; variables) {
-<span class="pc bpc" id="L136" title="1 of 2 branches missed.">        this.variables = variables != null ? new HashMap&lt;&gt;(variables) : null;</span>
-<span class="fc" id="L137">    }</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (variables != null) {</span>
+<span class="fc" id="L141">            this.variables = new HashMap&lt;&gt;(variables);</span>
+        } else {
+<span class="fc" id="L143">            this.variables = null;</span>
+        }
+<span class="fc" id="L145">    }</span>
     
     /**
      * Gets the port mapping for the service.
@@ -142,7 +150,7 @@ public class Service {
      * @return the ports string
      */
     public String getPorts() {
-<span class="fc" id="L145">        return ports;</span>
+<span class="fc" id="L153">        return ports;</span>
     }
     
     /**
@@ -151,30 +159,34 @@ public class Service {
      * @param ports the ports string
      */
     public void setPorts(String ports) {
-<span class="fc" id="L154">        this.ports = ports;</span>
-<span class="fc" id="L155">    }</span>
+<span class="fc" id="L162">        this.ports = ports;</span>
+<span class="fc" id="L163">    }</span>
     
     @Override
     public boolean equals(Object o) {
-<span class="pc bpc" id="L159" title="1 of 2 branches missed.">        if (this == o) return true;</span>
-<span class="fc bfc" id="L160" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) return false;</span>
-<span class="fc" id="L161">        Service service = (Service) o;</span>
-<span class="fc bfc" id="L162" title="All 2 branches covered.">        return Objects.equals(name, service.name) &amp;&amp;</span>
-<span class="pc bpc" id="L163" title="1 of 2 branches missed.">               Objects.equals(alias, service.alias) &amp;&amp;</span>
-<span class="pc bpc" id="L164" title="1 of 2 branches missed.">               Objects.equals(image, service.image) &amp;&amp;</span>
-<span class="pc bpc" id="L165" title="1 of 2 branches missed.">               Objects.equals(command, service.command) &amp;&amp;</span>
-<span class="pc bpc" id="L166" title="1 of 2 branches missed.">               Objects.equals(variables, service.variables) &amp;&amp;</span>
-<span class="pc bpc" id="L167" title="1 of 2 branches missed.">               Objects.equals(ports, service.ports);</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">        if (this == o) {</span>
+<span class="nc" id="L168">            return true;</span>
+        }
+<span class="fc bfc" id="L170" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) {</span>
+<span class="fc" id="L171">            return false;</span>
+        }
+<span class="fc" id="L173">        Service service = (Service) o;</span>
+<span class="fc bfc" id="L174" title="All 2 branches covered.">        return Objects.equals(name, service.name) &amp;&amp;</span>
+<span class="pc bpc" id="L175" title="1 of 2 branches missed.">               Objects.equals(alias, service.alias) &amp;&amp;</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">               Objects.equals(image, service.image) &amp;&amp;</span>
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">               Objects.equals(command, service.command) &amp;&amp;</span>
+<span class="pc bpc" id="L178" title="1 of 2 branches missed.">               Objects.equals(variables, service.variables) &amp;&amp;</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">               Objects.equals(ports, service.ports);</span>
     }
     
     @Override
     public int hashCode() {
-<span class="fc" id="L172">        return Objects.hash(name, alias, image, command, variables, ports);</span>
+<span class="fc" id="L184">        return Objects.hash(name, alias, image, command, variables, ports);</span>
     }
     
     @Override
     public String toString() {
-<span class="fc" id="L177">        return &quot;Service{&quot; +</span>
+<span class="fc" id="L189">        return &quot;Service{&quot; +</span>
                &quot;name='&quot; + name + '\'' +
                &quot;, alias='&quot; + alias + '\'' +
                &quot;, image='&quot; + image + '\'' +

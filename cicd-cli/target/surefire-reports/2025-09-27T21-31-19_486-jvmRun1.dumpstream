@@ -1,0 +1,2706 @@
+# Created at 2025-09-27T21:31:20.709
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.705 [main] DEBUG com.company.cicd.common.yaml.YamlParser -- Successfully parsed YAML file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit3706221911060227608/pipeline.yaml'.
+
+# Created at 2025-09-27T21:31:20.720
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.707 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration'.
+
+# Created at 2025-09-27T21:31:20.721
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.720 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Validation completed successfully'.
+
+# Created at 2025-09-27T21:31:20.730
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '✓ Pipeline configuration is valid'.
+
+# Created at 2025-09-27T21:31:20.739
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.738 [main] DEBUG com.company.cicd.common.yaml.YamlParser -- Successfully parsed YAML file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit10395440716914662821/empty-stages.yaml'.
+
+# Created at 2025-09-27T21:31:20.739
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.738 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration'.
+
+# Created at 2025-09-27T21:31:20.740
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.738 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- At least 1 stage must be defined'.
+
+# Created at 2025-09-27T21:31:20.921
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.918 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /Users/di/tb-cicd/cicd-cli'.
+
+# Created at 2025-09-27T21:31:20.921
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.io.IOException: Is a directory'.
+
+# Created at 2025-09-27T21:31:20.922
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read0(Native Method)'.
+
+# Created at 2025-09-27T21:31:20.922
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read(UnixFileDispatcherImpl.java:51)'.
+
+# Created at 2025-09-27T21:31:20.922
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:340)'.
+
+# Created at 2025-09-27T21:31:20.922
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:306)'.
+
+# Created at 2025-09-27T21:31:20.922
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:283)'.
+
+# Created at 2025-09-27T21:31:20.922
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.FileChannelImpl.read(FileChannelImpl.java:234)'.
+
+# Created at 2025-09-27T21:31:20.923
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:74)'.
+
+# Created at 2025-09-27T21:31:20.923
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:103)'.
+
+# Created at 2025-09-27T21:31:20.923
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:329)'.
+
+# Created at 2025-09-27T21:31:20.923
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:372)'.
+
+# Created at 2025-09-27T21:31:20.923
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.lockedRead(StreamDecoder.java:215)'.
+
+# Created at 2025-09-27T21:31:20.924
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:169)'.
+
+# Created at 2025-09-27T21:31:20.924
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.InputStreamReader.read(InputStreamReader.java:188)'.
+
+# Created at 2025-09-27T21:31:20.924
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.fill(BufferedReader.java:160)'.
+
+# Created at 2025-09-27T21:31:20.924
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.implReadLine(BufferedReader.java:370)'.
+
+# Created at 2025-09-27T21:31:20.924
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:347)'.
+
+# Created at 2025-09-27T21:31:20.925
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:436)'.
+
+# Created at 2025-09-27T21:31:20.925
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3395)'.
+
+# Created at 2025-09-27T21:31:20.925
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3433)'.
+
+# Created at 2025-09-27T21:31:20.925
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:57)'.
+
+# Created at 2025-09-27T21:31:20.926
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:20.926
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.run(VerifyCommand.java:73)'.
+
+# Created at 2025-09-27T21:31:20.926
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.executeUserObject(CommandLine.java:2026)'.
+
+# Created at 2025-09-27T21:31:20.926
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.access$1500(CommandLine.java:148)'.
+
+# Created at 2025-09-27T21:31:20.927
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.executeUserObjectOfLastSubcommandWithSameParent(CommandLine.java:2461)'.
+
+# Created at 2025-09-27T21:31:20.927
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2453)'.
+
+# Created at 2025-09-27T21:31:20.927
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2415)'.
+
+# Created at 2025-09-27T21:31:20.927
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$AbstractParseResultHandler.execute(CommandLine.java:2273)'.
+
+# Created at 2025-09-27T21:31:20.927
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.execute(CommandLine.java:2417)'.
+
+# Created at 2025-09-27T21:31:20.927
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.execute(CommandLine.java:2170)'.
+
+# Created at 2025-09-27T21:31:20.928
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.executeCommandLine(CicdCliApplication.java:102)'.
+
+# Created at 2025-09-27T21:31:20.928
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.main(CicdCliApplication.java:29)'.
+
+# Created at 2025-09-27T21:31:20.928
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.cicdCliApplication_Main_ShouldTestComprehensiveArguments(CicdCliApplicationTest.java:1010)'.
+
+# Created at 2025-09-27T21:31:20.929
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:20.930
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:20.930
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:20.930
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:20.930
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:20.931
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:20.931
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:20.931
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:20.931
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:20.932
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:20.932
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:20.932
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:20.932
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:20.933
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:20.933
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:20.933
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:20.933
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:20.934
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.941
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:20.941
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:20.942
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:20.942
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:20.942
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.942
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.943
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.943
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.943
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.943
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.944
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.944
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.944
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.944
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.944
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.945
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.947
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.947
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.947
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.947
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.948
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.948
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.948
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.948
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.948
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.949
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.949
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.949
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.949
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.949
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.949
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.950
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:20.950
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:20.950
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:20.950
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:20.950
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:20.951
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:20.951
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:20.951
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:20.951
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:20.951
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:20.952
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:20.952
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:20.952
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:20.952
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:20.952
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:20.952
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:20.953
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:20.953
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:20.953
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:20.953
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:20.954
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.930 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /Users/di/tb-cicd/cicd-cli'.
+
+# Created at 2025-09-27T21:31:20.954
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.io.IOException: Is a directory'.
+
+# Created at 2025-09-27T21:31:20.955
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read0(Native Method)'.
+
+# Created at 2025-09-27T21:31:20.955
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read(UnixFileDispatcherImpl.java:51)'.
+
+# Created at 2025-09-27T21:31:20.955
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:340)'.
+
+# Created at 2025-09-27T21:31:20.955
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:306)'.
+
+# Created at 2025-09-27T21:31:20.955
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:283)'.
+
+# Created at 2025-09-27T21:31:20.955
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.FileChannelImpl.read(FileChannelImpl.java:234)'.
+
+# Created at 2025-09-27T21:31:20.956
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:74)'.
+
+# Created at 2025-09-27T21:31:20.956
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:103)'.
+
+# Created at 2025-09-27T21:31:20.956
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:329)'.
+
+# Created at 2025-09-27T21:31:20.956
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:372)'.
+
+# Created at 2025-09-27T21:31:20.956
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.lockedRead(StreamDecoder.java:215)'.
+
+# Created at 2025-09-27T21:31:20.957
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:169)'.
+
+# Created at 2025-09-27T21:31:20.957
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.InputStreamReader.read(InputStreamReader.java:188)'.
+
+# Created at 2025-09-27T21:31:20.957
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.fill(BufferedReader.java:160)'.
+
+# Created at 2025-09-27T21:31:20.957
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.implReadLine(BufferedReader.java:370)'.
+
+# Created at 2025-09-27T21:31:20.957
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:347)'.
+
+# Created at 2025-09-27T21:31:20.957
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:436)'.
+
+# Created at 2025-09-27T21:31:20.958
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3395)'.
+
+# Created at 2025-09-27T21:31:20.958
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3433)'.
+
+# Created at 2025-09-27T21:31:20.958
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:57)'.
+
+# Created at 2025-09-27T21:31:20.958
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:20.958
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.verifyCommand_Execute_WithEmptyFilePath_ShouldReturnFailure(CicdCliApplicationTest.java:300)'.
+
+# Created at 2025-09-27T21:31:20.958
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:20.958
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:20.959
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:20.959
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:20.959
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:20.960
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:20.960
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:20.960
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:20.960
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:20.960
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:20.961
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:20.961
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:20.961
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:20.961
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:20.961
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:20.962
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:20.962
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:20.962
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.962
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:20.962
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:20.963
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:20.963
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:20.963
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.963
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.963
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.963
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.964
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.964
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.964
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.964
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.964
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.964
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.965
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.965
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.965
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.966
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.966
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.966
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.966
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.966
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.966
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.967
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.967
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.967
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.967
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.967
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.967
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.968
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.968
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.968
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:20.968
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:20.968
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:20.968
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:20.968
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:20.969
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:20.970
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:20.970
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:20.970
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:20.970
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:20.970
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:20.970
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:20.970
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:20.971
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'Verifying pipeline configuration file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit2656580321628943126/invalid.yaml'.
+
+# Created at 2025-09-27T21:31:20.971
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.938 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit2656580321628943126/invalid.yaml'.
+
+# Created at 2025-09-27T21:31:20.971
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field "invalid" (class com.company.cicd.common.model.PipelineConfiguration), not marked as ignorable (3 known properties: "default", "stages", "variables"])'.
+
+# Created at 2025-09-27T21:31:20.971
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream ' at [Source: (File); line: 1, column: 14] (through reference chain: com.company.cicd.common.model.PipelineConfiguration["invalid"])'.
+
+# Created at 2025-09-27T21:31:20.971
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException.from(UnrecognizedPropertyException.java:61)'.
+
+# Created at 2025-09-27T21:31:20.971
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.DeserializationContext.handleUnknownProperty(DeserializationContext.java:1138)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.std.StdDeserializer.handleUnknownProperty(StdDeserializer.java:2224)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializerBase.handleUnknownProperty(BeanDeserializerBase.java:1709)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializerBase.handleUnknownVanilla(BeanDeserializerBase.java:1687)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializer.vanillaDeserialize(BeanDeserializer.java:320)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializer.deserialize(BeanDeserializer.java:177)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.DefaultDeserializationContext.readRootValue(DefaultDeserializationContext.java:323)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.ObjectMapper._readMapAndClose(ObjectMapper.java:4825)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.ObjectMapper.readValue(ObjectMapper.java:3637)'.
+
+# Created at 2025-09-27T21:31:20.972
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:60)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.verifyCommand_Execute_WithInvalidYamlAndVerbose_ShouldPrintError(CicdCliApplicationTest.java:447)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:20.973
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:20.974
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.975
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.976
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.977
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.977
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.977
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.977
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.977
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.977
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.978
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.978
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.978
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.978
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.978
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.978
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.978
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.979
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.979
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.979
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.979
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.979
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:20.980
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:20.981
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:20.988 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /Users/di/tb-cicd/cicd-cli'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.io.IOException: Is a directory'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read0(Native Method)'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read(UnixFileDispatcherImpl.java:51)'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:340)'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:306)'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:283)'.
+
+# Created at 2025-09-27T21:31:20.989
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.FileChannelImpl.read(FileChannelImpl.java:234)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:74)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:103)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:329)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:372)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.lockedRead(StreamDecoder.java:215)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:169)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.InputStreamReader.read(InputStreamReader.java:188)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.fill(BufferedReader.java:160)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.implReadLine(BufferedReader.java:370)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:347)'.
+
+# Created at 2025-09-27T21:31:20.990
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:436)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3395)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3433)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:57)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.run(VerifyCommand.java:73)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.executeUserObject(CommandLine.java:2026)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.access$1500(CommandLine.java:148)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.executeUserObjectOfLastSubcommandWithSameParent(CommandLine.java:2461)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2453)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2415)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$AbstractParseResultHandler.execute(CommandLine.java:2273)'.
+
+# Created at 2025-09-27T21:31:20.991
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.execute(CommandLine.java:2417)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.execute(CommandLine.java:2170)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.executeCommandLine(CicdCliApplication.java:102)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.main(CicdCliApplication.java:29)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.cicdCliApplication_Main_ShouldTestProductionEnvironmentSimulation(CicdCliApplicationTest.java:556)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:20.992
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:20.993
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:20.993
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:20.993
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:20.993
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:20.993
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:20.993
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:20.993
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:20.994
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:20.994
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:20.994
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:20.994
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:20.994
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.995
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.996
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:20.997
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:20.998
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.998
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:20.998
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:20.998
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:20.998
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:20.999
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:21.000
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:21.000
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:21.000
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:21.000
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:21.000
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:21.000
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:21.000
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:21.001
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:21.001
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:21.001
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:21.001
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:21.001
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:21.002
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:21.002
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:21.023
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'Verifying pipeline configuration file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit301149882482944761/pipeline.yaml'.
+
+# Created at 2025-09-27T21:31:21.023
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.022 [main] DEBUG com.company.cicd.common.yaml.YamlParser -- Successfully parsed YAML file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit301149882482944761/pipeline.yaml'.
+
+# Created at 2025-09-27T21:31:21.023
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.022 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Starting validation of pipeline configuration'.
+
+# Created at 2025-09-27T21:31:21.023
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.022 [main] DEBUG com.company.cicd.cli.validation.PipelineValidator -- Validation completed successfully'.
+
+# Created at 2025-09-27T21:31:21.023
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '✓ Pipeline configuration is valid'.
+
+# Created at 2025-09-27T21:31:21.023
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'Validation Summary:'.
+
+# Created at 2025-09-27T21:31:21.024
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '  Status: Valid'.
+
+# Created at 2025-09-27T21:31:21.038
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.038 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /Users/di/tb-cicd/cicd-cli'.
+
+# Created at 2025-09-27T21:31:21.039
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.io.IOException: Is a directory'.
+
+# Created at 2025-09-27T21:31:21.039
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read0(Native Method)'.
+
+# Created at 2025-09-27T21:31:21.039
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read(UnixFileDispatcherImpl.java:51)'.
+
+# Created at 2025-09-27T21:31:21.039
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:340)'.
+
+# Created at 2025-09-27T21:31:21.039
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:306)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:283)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.FileChannelImpl.read(FileChannelImpl.java:234)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:74)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:103)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:329)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:372)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.lockedRead(StreamDecoder.java:215)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:169)'.
+
+# Created at 2025-09-27T21:31:21.040
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.InputStreamReader.read(InputStreamReader.java:188)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.fill(BufferedReader.java:160)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.implReadLine(BufferedReader.java:370)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:347)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:436)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3395)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3433)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:57)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:21.041
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.run(VerifyCommand.java:73)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.executeUserObject(CommandLine.java:2026)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.access$1500(CommandLine.java:148)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.executeUserObjectOfLastSubcommandWithSameParent(CommandLine.java:2461)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2453)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2415)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$AbstractParseResultHandler.execute(CommandLine.java:2273)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.execute(CommandLine.java:2417)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.execute(CommandLine.java:2170)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.executeCommandLine(CicdCliApplication.java:102)'.
+
+# Created at 2025-09-27T21:31:21.042
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.main(CicdCliApplication.java:29)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.cicdCliApplication_Main_ShouldTestSystemExitBranchWithEdgeCases(CicdCliApplicationTest.java:972)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:21.043
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:21.044
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:21.044
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:21.044
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:21.044
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:21.044
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:21.044
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:21.045
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:21.045
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:21.045
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:21.045
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.045
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:21.045
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:21.045
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.046
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.047
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.047
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.047
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.047
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.047
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.048
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.048
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.048
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.048
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.048
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.048
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.049
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.050
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:21.050
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:21.050
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:21.050
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:21.050
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:21.050
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:21.050
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:21.051
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:21.052
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:21.052
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:21.052
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:21.052
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:21.052
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:21.076
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.076 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /Users/di/tb-cicd/cicd-cli'.
+
+# Created at 2025-09-27T21:31:21.077
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.io.IOException: Is a directory'.
+
+# Created at 2025-09-27T21:31:21.077
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read0(Native Method)'.
+
+# Created at 2025-09-27T21:31:21.078
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read(UnixFileDispatcherImpl.java:51)'.
+
+# Created at 2025-09-27T21:31:21.078
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:340)'.
+
+# Created at 2025-09-27T21:31:21.078
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:306)'.
+
+# Created at 2025-09-27T21:31:21.078
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:283)'.
+
+# Created at 2025-09-27T21:31:21.078
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.FileChannelImpl.read(FileChannelImpl.java:234)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:74)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:103)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:329)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:372)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.lockedRead(StreamDecoder.java:215)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:169)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.InputStreamReader.read(InputStreamReader.java:188)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.fill(BufferedReader.java:160)'.
+
+# Created at 2025-09-27T21:31:21.079
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.implReadLine(BufferedReader.java:370)'.
+
+# Created at 2025-09-27T21:31:21.080
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:347)'.
+
+# Created at 2025-09-27T21:31:21.080
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:436)'.
+
+# Created at 2025-09-27T21:31:21.080
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3395)'.
+
+# Created at 2025-09-27T21:31:21.080
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3433)'.
+
+# Created at 2025-09-27T21:31:21.080
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:57)'.
+
+# Created at 2025-09-27T21:31:21.080
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:21.080
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.run(VerifyCommand.java:73)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.executeUserObject(CommandLine.java:2026)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.access$1500(CommandLine.java:148)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.executeUserObjectOfLastSubcommandWithSameParent(CommandLine.java:2461)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2453)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2415)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$AbstractParseResultHandler.execute(CommandLine.java:2273)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.execute(CommandLine.java:2417)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.execute(CommandLine.java:2170)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.executeCommandLine(CicdCliApplication.java:102)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.main(CicdCliApplication.java:29)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.cicdCliApplication_Main_ShouldTestStressTesting(CicdCliApplicationTest.java:841)'.
+
+# Created at 2025-09-27T21:31:21.081
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:21.082
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:21.083
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.084
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.085
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.086
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:21.087
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:21.088
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:21.089
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:21.104
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:21.104
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.103 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /Users/di/tb-cicd/cicd-cli'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.io.IOException: Is a directory'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read0(Native Method)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read(UnixFileDispatcherImpl.java:51)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:340)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:306)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:283)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.FileChannelImpl.read(FileChannelImpl.java:234)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:74)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:103)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:329)'.
+
+# Created at 2025-09-27T21:31:21.105
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:372)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.lockedRead(StreamDecoder.java:215)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:169)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.InputStreamReader.read(InputStreamReader.java:188)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.fill(BufferedReader.java:160)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.implReadLine(BufferedReader.java:370)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:347)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:436)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3395)'.
+
+# Created at 2025-09-27T21:31:21.106
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3433)'.
+
+# Created at 2025-09-27T21:31:21.107
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:57)'.
+
+# Created at 2025-09-27T21:31:21.107
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:21.107
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.run(VerifyCommand.java:73)'.
+
+# Created at 2025-09-27T21:31:21.107
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.executeUserObject(CommandLine.java:2026)'.
+
+# Created at 2025-09-27T21:31:21.108
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.access$1500(CommandLine.java:148)'.
+
+# Created at 2025-09-27T21:31:21.108
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.executeUserObjectOfLastSubcommandWithSameParent(CommandLine.java:2461)'.
+
+# Created at 2025-09-27T21:31:21.108
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2453)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2415)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$AbstractParseResultHandler.execute(CommandLine.java:2273)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.execute(CommandLine.java:2417)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.execute(CommandLine.java:2170)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.executeCommandLine(CicdCliApplication.java:102)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.main(CicdCliApplication.java:29)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.cicdCliApplication_Main_ShouldTestStressTesting(CicdCliApplicationTest.java:841)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:21.109
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:21.110
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:21.110
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:21.110
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:21.110
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:21.110
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:21.110
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:21.111
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:21.111
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:21.111
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:21.111
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:21.111
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:21.112
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:21.112
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:21.112
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:21.112
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:21.113
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.113
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:21.113
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:21.113
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:21.113
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:21.114
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.114
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.114
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.115
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.116
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.116
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.116
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.117
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.118
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.118
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.118
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.118
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:21.118
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:21.128
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:21.128
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:21.128
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:21.128
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:21.128
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:21.129
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:21.130
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:21.130
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:21.130
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:21.135
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.135 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /Users/di/tb-cicd/cicd-cli'.
+
+# Created at 2025-09-27T21:31:21.135
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'java.io.IOException: Is a directory'.
+
+# Created at 2025-09-27T21:31:21.135
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read0(Native Method)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.UnixFileDispatcherImpl.read(UnixFileDispatcherImpl.java:51)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.readIntoNativeBuffer(IOUtil.java:340)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:306)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.IOUtil.read(IOUtil.java:283)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.FileChannelImpl.read(FileChannelImpl.java:234)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:74)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.ch.ChannelInputStream.read(ChannelInputStream.java:103)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.readBytes(StreamDecoder.java:329)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.implRead(StreamDecoder.java:372)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.lockedRead(StreamDecoder.java:215)'.
+
+# Created at 2025-09-27T21:31:21.136
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/sun.nio.cs.StreamDecoder.read(StreamDecoder.java:169)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.InputStreamReader.read(InputStreamReader.java:188)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.fill(BufferedReader.java:160)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.implReadLine(BufferedReader.java:370)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:347)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:436)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3395)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.nio.file.Files.readAllLines(Files.java:3433)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:57)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.run(VerifyCommand.java:73)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.executeUserObject(CommandLine.java:2026)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.access$1500(CommandLine.java:148)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.executeUserObjectOfLastSubcommandWithSameParent(CommandLine.java:2461)'.
+
+# Created at 2025-09-27T21:31:21.137
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2453)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.handle(CommandLine.java:2415)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$AbstractParseResultHandler.execute(CommandLine.java:2273)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine$RunLast.execute(CommandLine.java:2417)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at picocli.CommandLine.execute(CommandLine.java:2170)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.executeCommandLine(CicdCliApplication.java:102)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.CicdCliApplication.main(CicdCliApplication.java:29)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.cicdCliApplication_Main_ShouldTestStressTesting(CicdCliApplicationTest.java:841)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:21.138
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:21.139
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.140
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.141
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:21.142
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:21.143
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:21.144
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:21.144
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:21.144
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:21.144
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:21.144
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:21.144
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+
+# Created at 2025-09-27T21:31:21.165
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '21:31:21.165 [main] ERROR com.company.cicd.common.yaml.YamlParser -- Error parsing YAML file: /var/folders/0v/gxdwwcss3791qznygttj4l680000gn/T/junit5167852561687580223/invalid.yaml'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream 'com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException: Unrecognized field "invalid" (class com.company.cicd.common.model.PipelineConfiguration), not marked as ignorable (3 known properties: "default", "stages", "variables"])'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream ' at [Source: (File); line: 1, column: 14] (through reference chain: com.company.cicd.common.model.PipelineConfiguration["invalid"])'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException.from(UnrecognizedPropertyException.java:61)'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.DeserializationContext.handleUnknownProperty(DeserializationContext.java:1138)'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.std.StdDeserializer.handleUnknownProperty(StdDeserializer.java:2224)'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializerBase.handleUnknownProperty(BeanDeserializerBase.java:1709)'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializerBase.handleUnknownVanilla(BeanDeserializerBase.java:1687)'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializer.vanillaDeserialize(BeanDeserializer.java:320)'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.BeanDeserializer.deserialize(BeanDeserializer.java:177)'.
+
+# Created at 2025-09-27T21:31:21.166
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.deser.DefaultDeserializationContext.readRootValue(DefaultDeserializationContext.java:323)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.ObjectMapper._readMapAndClose(ObjectMapper.java:4825)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.fasterxml.jackson.databind.ObjectMapper.readValue(ObjectMapper.java:3637)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.common.yaml.YamlParser.parseFile(YamlParser.java:60)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.VerifyCommand.execute(VerifyCommand.java:131)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at com.company.cicd.cli.commands.CicdCliApplicationTest.verifyCommand_Execute_WithInvalidYamlFile_ShouldReturnFailure(CicdCliApplicationTest.java:273)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.lang.reflect.Method.invoke(Method.java:580)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)'.
+
+# Created at 2025-09-27T21:31:21.167
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$InterceptedInvocation.proceed(InvocationInterceptorChain.java:106)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.proceed(InvocationInterceptorChain.java:64)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.chainAndInvoke(InvocationInterceptorChain.java:45)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InvocationInterceptorChain.invoke(InvocationInterceptorChain.java:37)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:92)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.invoke(InterceptingExecutableInvoker.java:86)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.lambda$invokeTestMethod$7(TestMethodTestDescriptor.java:218)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.invokeTestMethod(TestMethodTestDescriptor.java:214)'.
+
+# Created at 2025-09-27T21:31:21.168
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:139)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.jupiter.engine.descriptor.TestMethodTestDescriptor.execute(TestMethodTestDescriptor.java:69)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:151)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.169
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.invokeAll(SameThreadHierarchicalTestExecutorService.java:41)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$6(NodeTestTask.java:155)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$8(NodeTestTask.java:141)'.
+
+# Created at 2025-09-27T21:31:21.170
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.Node.around(Node.java:137)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.lambda$executeRecursively$9(NodeTestTask.java:139)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.ThrowableCollector.execute(ThrowableCollector.java:73)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:138)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.NodeTestTask.execute(NodeTestTask.java:95)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.SameThreadHierarchicalTestExecutorService.submit(SameThreadHierarchicalTestExecutorService.java:35)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestExecutor.execute(HierarchicalTestExecutor.java:57)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.engine.support.hierarchical.HierarchicalTestEngine.execute(HierarchicalTestEngine.java:54)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:198)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:169)'.
+
+# Created at 2025-09-27T21:31:21.171
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:93)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.lambda$execute$0(EngineExecutionOrchestrator.java:58)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.withInterceptedStreams(EngineExecutionOrchestrator.java:141)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.EngineExecutionOrchestrator.execute(EngineExecutionOrchestrator.java:57)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:103)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DefaultLauncher.execute(DefaultLauncher.java:85)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.junit.platform.launcher.core.DelegatingLauncher.execute(DelegatingLauncher.java:47)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.LazyLauncher.execute(LazyLauncher.java:56)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.execute(JUnitPlatformProvider.java:184)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:148)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invoke(JUnitPlatformProvider.java:122)'.
+
+# Created at 2025-09-27T21:31:21.172
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)'.
+
+# Created at 2025-09-27T21:31:21.173
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)'.
+
+# Created at 2025-09-27T21:31:21.173
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)'.
+
+# Created at 2025-09-27T21:31:21.173
+Corrupted channel by directly writing to native stream in forked JVM 1. Stream '	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)'.
+

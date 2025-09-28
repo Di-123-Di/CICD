@@ -41,8 +41,12 @@ public class Artifacts {
      * @param paths the list of file paths to include as artifacts
      */
 <span class="fc" id="L43">    public Artifacts(List&lt;String&gt; paths) {</span>
-<span class="pc bpc" id="L44" title="1 of 2 branches missed.">        this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : null;</span>
-<span class="fc" id="L45">    }</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (paths != null) {</span>
+<span class="fc" id="L45">            this.paths = new ArrayList&lt;&gt;(paths);</span>
+        } else {
+<span class="fc" id="L47">            this.paths = null;</span>
+        }
+<span class="fc" id="L49">    }</span>
     
     /**
      * Gets the list of file paths to include as artifacts.
@@ -50,7 +54,11 @@ public class Artifacts {
      * @return the paths list
      */
     public List&lt;String&gt; getPaths() {
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        return paths != null ? new ArrayList&lt;&gt;(paths) : null;</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (paths != null) {</span>
+<span class="fc" id="L58">            return new ArrayList&lt;&gt;(paths);</span>
+        } else {
+<span class="fc" id="L60">            return null;</span>
+        }
     }
     
     /**
@@ -59,8 +67,12 @@ public class Artifacts {
      * @param paths the paths list
      */
     public void setPaths(List&lt;String&gt; paths) {
-<span class="pc bpc" id="L62" title="1 of 2 branches missed.">        this.paths = paths != null ? new ArrayList&lt;&gt;(paths) : null;</span>
-<span class="fc" id="L63">    }</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (paths != null) {</span>
+<span class="fc" id="L71">            this.paths = new ArrayList&lt;&gt;(paths);</span>
+        } else {
+<span class="fc" id="L73">            this.paths = null;</span>
+        }
+<span class="fc" id="L75">    }</span>
     
     /**
      * Gets the list of file paths to exclude from artifacts.
@@ -68,7 +80,11 @@ public class Artifacts {
      * @return the exclude list
      */
     public List&lt;String&gt; getExclude() {
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        return exclude != null ? new ArrayList&lt;&gt;(exclude) : null;</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (exclude != null) {</span>
+<span class="fc" id="L84">            return new ArrayList&lt;&gt;(exclude);</span>
+        } else {
+<span class="fc" id="L86">            return null;</span>
+        }
     }
     
     /**
@@ -77,8 +93,12 @@ public class Artifacts {
      * @param exclude the exclude list
      */
     public void setExclude(List&lt;String&gt; exclude) {
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        this.exclude = exclude != null ? new ArrayList&lt;&gt;(exclude) : null;</span>
-<span class="fc" id="L81">    }</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (exclude != null) {</span>
+<span class="fc" id="L97">            this.exclude = new ArrayList&lt;&gt;(exclude);</span>
+        } else {
+<span class="fc" id="L99">            this.exclude = null;</span>
+        }
+<span class="fc" id="L101">    }</span>
     
     /**
      * Gets the expiration time for artifacts.
@@ -86,7 +106,7 @@ public class Artifacts {
      * @return the expire_in value
      */
     public String getExpireIn() {
-<span class="fc" id="L89">        return expireIn;</span>
+<span class="fc" id="L109">        return expireIn;</span>
     }
     
     /**
@@ -95,8 +115,8 @@ public class Artifacts {
      * @param expireIn the expire_in value
      */
     public void setExpireIn(String expireIn) {
-<span class="fc" id="L98">        this.expireIn = expireIn;</span>
-<span class="fc" id="L99">    }</span>
+<span class="fc" id="L118">        this.expireIn = expireIn;</span>
+<span class="fc" id="L119">    }</span>
     
     /**
      * Gets the name for the artifacts archive.
@@ -104,7 +124,7 @@ public class Artifacts {
      * @return the name
      */
     public String getName() {
-<span class="fc" id="L107">        return name;</span>
+<span class="fc" id="L127">        return name;</span>
     }
     
     /**
@@ -113,8 +133,8 @@ public class Artifacts {
      * @param name the name
      */
     public void setName(String name) {
-<span class="fc" id="L116">        this.name = name;</span>
-<span class="fc" id="L117">    }</span>
+<span class="fc" id="L136">        this.name = name;</span>
+<span class="fc" id="L137">    }</span>
     
     /**
      * Gets whether untracked files should be included in artifacts.
@@ -122,7 +142,7 @@ public class Artifacts {
      * @return true if untracked files should be included
      */
     public Boolean getUntracked() {
-<span class="fc" id="L125">        return untracked;</span>
+<span class="fc" id="L145">        return untracked;</span>
     }
     
     /**
@@ -131,8 +151,8 @@ public class Artifacts {
      * @param untracked true if untracked files should be included
      */
     public void setUntracked(Boolean untracked) {
-<span class="fc" id="L134">        this.untracked = untracked;</span>
-<span class="fc" id="L135">    }</span>
+<span class="fc" id="L154">        this.untracked = untracked;</span>
+<span class="fc" id="L155">    }</span>
     
     /**
      * Gets the condition for when artifacts should be created.
@@ -140,7 +160,7 @@ public class Artifacts {
      * @return the when condition
      */
     public String getWhen() {
-<span class="fc" id="L143">        return when;</span>
+<span class="fc" id="L163">        return when;</span>
     }
     
     /**
@@ -149,30 +169,34 @@ public class Artifacts {
      * @param when the when condition
      */
     public void setWhen(String when) {
-<span class="fc" id="L152">        this.when = when;</span>
-<span class="fc" id="L153">    }</span>
+<span class="fc" id="L172">        this.when = when;</span>
+<span class="fc" id="L173">    }</span>
     
     @Override
     public boolean equals(Object o) {
-<span class="pc bpc" id="L157" title="1 of 2 branches missed.">        if (this == o) return true;</span>
-<span class="fc bfc" id="L158" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) return false;</span>
-<span class="fc" id="L159">        Artifacts artifacts = (Artifacts) o;</span>
-<span class="fc bfc" id="L160" title="All 2 branches covered.">        return Objects.equals(paths, artifacts.paths) &amp;&amp;</span>
-<span class="pc bpc" id="L161" title="1 of 2 branches missed.">               Objects.equals(exclude, artifacts.exclude) &amp;&amp;</span>
-<span class="pc bpc" id="L162" title="1 of 2 branches missed.">               Objects.equals(expireIn, artifacts.expireIn) &amp;&amp;</span>
-<span class="pc bpc" id="L163" title="1 of 2 branches missed.">               Objects.equals(name, artifacts.name) &amp;&amp;</span>
-<span class="pc bpc" id="L164" title="1 of 2 branches missed.">               Objects.equals(untracked, artifacts.untracked) &amp;&amp;</span>
-<span class="pc bpc" id="L165" title="1 of 2 branches missed.">               Objects.equals(when, artifacts.when);</span>
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">        if (this == o) {</span>
+<span class="nc" id="L178">            return true;</span>
+        }
+<span class="fc bfc" id="L180" title="All 4 branches covered.">        if (o == null || getClass() != o.getClass()) {</span>
+<span class="fc" id="L181">            return false;</span>
+        }
+<span class="fc" id="L183">        Artifacts artifacts = (Artifacts) o;</span>
+<span class="fc bfc" id="L184" title="All 2 branches covered.">        return Objects.equals(paths, artifacts.paths) &amp;&amp;</span>
+<span class="pc bpc" id="L185" title="1 of 2 branches missed.">               Objects.equals(exclude, artifacts.exclude) &amp;&amp;</span>
+<span class="pc bpc" id="L186" title="1 of 2 branches missed.">               Objects.equals(expireIn, artifacts.expireIn) &amp;&amp;</span>
+<span class="pc bpc" id="L187" title="1 of 2 branches missed.">               Objects.equals(name, artifacts.name) &amp;&amp;</span>
+<span class="pc bpc" id="L188" title="1 of 2 branches missed.">               Objects.equals(untracked, artifacts.untracked) &amp;&amp;</span>
+<span class="pc bpc" id="L189" title="1 of 2 branches missed.">               Objects.equals(when, artifacts.when);</span>
     }
     
     @Override
     public int hashCode() {
-<span class="fc" id="L170">        return Objects.hash(paths, exclude, expireIn, name, untracked, when);</span>
+<span class="fc" id="L194">        return Objects.hash(paths, exclude, expireIn, name, untracked, when);</span>
     }
     
     @Override
     public String toString() {
-<span class="fc" id="L175">        return &quot;Artifacts{&quot; +</span>
+<span class="fc" id="L199">        return &quot;Artifacts{&quot; +</span>
                &quot;paths=&quot; + paths +
                &quot;, exclude=&quot; + exclude +
                &quot;, expireIn='&quot; + expireIn + '\'' +
