@@ -1,0 +1,7 @@
+stages:
+  - name: Build
+    jobs:
+      - name: build-job
+        needs: [missing-job] # This job does not exist
+        script:
+          - echo "Building..."

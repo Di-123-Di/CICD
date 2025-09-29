@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.Permission;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,19 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CicdCliApplicationTest {
     
-    private SecurityManager originalSecurityManager;
-    
     @BeforeEach
     void setUp() {
-        originalSecurityManager = System.getSecurityManager();
         // Reset test mode before each test
         CicdCliApplication.setTestMode(false);
     }
     
     @AfterEach
     void tearDown() {
-        // Restore original security manager
-        System.setSecurityManager(originalSecurityManager);
         // Reset test mode after each test
         CicdCliApplication.setTestMode(false);
     }
@@ -368,7 +362,7 @@ class CicdCliApplicationTest {
     void verifyCommand_ConstructorWithDependencies_ShouldInitializeFields() {
         // Test the constructor with dependencies
         YamlParser yamlParser = new YamlParser();
-        PipelineValidator validator = new PipelineValidator();
+        PipelineValidator validator = new PipelineValidator("test.yaml");
         VerifyCommand command = new VerifyCommand(yamlParser, validator);
         
         assertThat(command).isNotNull();
@@ -498,30 +492,35 @@ class CicdCliApplicationTest {
      * Test to force hitting the System.exit branch by temporarily modifying isTestEnvironment behavior
      */
     @Test
-    void cicdCliApplication_Main_ShouldTestSystemExitBranchWithReflection() throws Exception {
+    void cicdCliApplication_Main_ShouldTestSystemExitBranchWithReflection() {
         // Use reflection to test the main method structure
-        java.lang.reflect.Method mainMethod = CicdCliApplication.class.getDeclaredMethod("main", String[].class);
-        assertThat(mainMethod).isNotNull();
-        
-        // Test with different argument combinations
-        String[][] testArgs = {
-            {"--help"},
-            {"--version"},
-            {"verify", "--help"},
-            {"invalid-command"},
-            {},
-            null
-        };
-        
-        for (String[] args : testArgs) {
-            try {
-                mainMethod.invoke(null, (Object) args);
-                // If we reach here, test environment was detected
-                assertThat(true).isTrue();
-            } catch (Exception e) {
-                // Any exception is acceptable for coverage testing
-                assertThat(e).isNotNull();
+        try {
+            java.lang.reflect.Method mainMethod = CicdCliApplication.class.getDeclaredMethod("main", String[].class);
+            assertThat(mainMethod).isNotNull();
+            
+            // Test with different argument combinations
+            String[][] testArgs = {
+                {"--help"},
+                {"--version"},
+                {"verify", "--help"},
+                {"invalid-command"},
+                {},
+                null
+            };
+            
+            for (String[] args : testArgs) {
+                try {
+                    mainMethod.invoke(null, (Object) args);
+                    // If we reach here, test environment was detected
+                    assertThat(true).isTrue();
+                } catch (Exception e) {
+                    // Any exception is acceptable for coverage testing
+                    assertThat(e).isNotNull();
+                }
             }
+        } catch (NoSuchMethodException e) {
+            // This should not happen as main method should exist
+            assertThat(e).isNull();
         }
     }
     
@@ -1055,30 +1054,35 @@ class CicdCliApplicationTest {
      * Test main method with reflection to improve coverage
      */
     @Test
-    void cicdCliApplication_Main_ShouldTestWithReflection() throws Exception {
+    void cicdCliApplication_Main_ShouldTestWithReflection() {
         // Use reflection to test the main method
-        java.lang.reflect.Method mainMethod = CicdCliApplication.class.getDeclaredMethod("main", String[].class);
-        assertThat(mainMethod).isNotNull();
-        
-        // Test with different argument combinations
-        String[][] testArgs = {
-            {"--help"},
-            {"--version"},
-            {"verify", "--help"},
-            {"invalid-command"},
-            {},
-            null
-        };
-        
-        for (String[] args : testArgs) {
-            try {
-                mainMethod.invoke(null, (Object) args);
-                // If we reach here, test environment was detected
-                assertThat(true).isTrue();
-            } catch (Exception e) {
-                // Any exception is acceptable for coverage testing
-                assertThat(e).isNotNull();
+        try {
+            java.lang.reflect.Method mainMethod = CicdCliApplication.class.getDeclaredMethod("main", String[].class);
+            assertThat(mainMethod).isNotNull();
+            
+            // Test with different argument combinations
+            String[][] testArgs = {
+                {"--help"},
+                {"--version"},
+                {"verify", "--help"},
+                {"invalid-command"},
+                {},
+                null
+            };
+            
+            for (String[] args : testArgs) {
+                try {
+                    mainMethod.invoke(null, (Object) args);
+                    // If we reach here, test environment was detected
+                    assertThat(true).isTrue();
+                } catch (Exception e) {
+                    // Any exception is acceptable for coverage testing
+                    assertThat(e).isNotNull();
+                }
             }
+        } catch (NoSuchMethodException e) {
+            // This should not happen as main method should exist
+            assertThat(e).isNull();
         }
     }
     

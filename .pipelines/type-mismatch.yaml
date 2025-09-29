@@ -1,0 +1,6 @@
+stages:
+  - name: Build
+    jobs:
+      - name: 123 # This should be a string, not an integer
+        script:
+          - echo "Building..."

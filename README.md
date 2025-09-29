@@ -179,9 +179,40 @@ cicd-system/
 │   │       └── validation/      # Pipeline validation logic
 │   └── pom.xml
 ├── .pipelines/           # Example pipeline configurations
-│   ├── valid-pipeline.yaml
-│   └── invalid-pipeline.yaml
+│   ├── valid-pipeline.yaml      # Complete valid pipeline example
+│   ├── invalid-pipeline.yaml    # Comprehensive error examples
+│   ├── type-mismatch.yaml       # Type mismatch errors
+│   ├── cycle-dependency.yaml    # Circular dependency detection
+│   ├── missing-reference.yaml   # Missing job references
+│   └── duplicate-names.yaml     # Duplicate name validation
 └── pom.xml              # Parent POM
+```
+
+## Example Files
+
+The `.pipelines/` directory contains example YAML files that demonstrate different validation scenarios:
+
+- `valid-pipeline.yaml` - Complete valid pipeline configuration showing proper structure
+- `invalid-pipeline.yaml` - Comprehensive example with multiple types of validation errors
+- `type-mismatch.yaml` - Demonstrates type mismatch errors (e.g., numeric job names)
+- `cycle-dependency.yaml` - Shows circular dependency detection
+- `missing-reference.yaml` - Examples of missing job references
+- `duplicate-names.yaml` - Demonstrates duplicate name validation
+
+You can test the validator with these examples:
+
+```bash
+# Test with a valid pipeline (should pass)
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/valid-pipeline.yaml
+
+# Test with comprehensive error examples
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/invalid-pipeline.yaml
+
+# Test specific error types
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/type-mismatch.yaml
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/cycle-dependency.yaml
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/missing-reference.yaml
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/duplicate-names.yaml
 ```
 
 ## Development

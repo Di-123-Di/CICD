@@ -2,7 +2,8 @@ package com.company.cicd.cli.commands;
 
 import com.company.cicd.cli.validation.PipelineValidator;
 import com.company.cicd.common.model.PipelineConfiguration;
-import com.company.cicd.common.yaml.ParseResult;
+import com.company.cicd.common.validation.ValidationError;
+import com.company.cicd.common.validation.ValidationResult;
 import com.company.cicd.common.yaml.YamlParser;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import org.fusesource.jansi.Ansi;
@@ -52,7 +53,7 @@ public class VerifyCommand implements Runnable {
      */
     public VerifyCommand() {
         this.yamlParser = new YamlParser();
-        this.validator = new PipelineValidator();
+        this.validator = null; // Will be initialized with filename in execute()
     }
     
     /**
@@ -122,29 +123,35 @@ public class VerifyCommand implements Runnable {
         try {
             // Resolve the file path relative to current working directory
             Path resolvedPath = resolveFilePath(filePath);
+            String filename = resolvedPath.toString();
             
             if (verbose) {
                 printVerboseInfo("Verifying pipeline configuration file: " + resolvedPath);
             }
             
-            // Parse the YAML file
-            ParseResult<PipelineConfiguration> parseResult = yamlParser.parseFile(resolvedPath.toString());
+            // Parse the YAML file with location information
+            ValidationResult<PipelineConfiguration> parseResult = yamlParser.parseFileWithLocation(filename);
             
-            if (parseResult.isFailure()) {
-                System.err.println(colorize("Error: Failed to parse YAML file", Ansi.Color.RED));
+            if (parseResult.isInvalid()) {
+                printValidationErrors(parseResult.getErrors());
                 return 1;
             }
             
             // Validate the parsed configuration
-            PipelineConfiguration config = parseResult.getResult();
-            boolean isValid = validator.validate(config);
+            PipelineValidator pipelineValidator;
+            if (this.validator != null) {
+                pipelineValidator = this.validator;
+            } else {
+                pipelineValidator = new PipelineValidator(filename);
+            }
+            ValidationResult<Void> validationResult = pipelineValidator.validate(parseResult.getResult());
             
             // Print results
-            if (isValid) {
+            if (validationResult.isValid()) {
                 printSuccess();
                 return 0;
             } else {
-                System.err.println(colorize("Error: Pipeline configuration validation failed", Ansi.Color.RED));
+                printValidationErrors(validationResult.getErrors());
                 return 1;
             }
             
@@ -177,6 +184,21 @@ public class VerifyCommand implements Runnable {
         }
         
         return resolvedPath;
+    }
+    
+    /**
+     * Prints validation errors to stderr in the required format.
+     *
+     * @param errors the list of validation errors
+     */
+    protected void printValidationErrors(java.util.List<ValidationError> errors) {
+        if (errors == null || errors.isEmpty()) {
+            return;
+        }
+        
+        for (ValidationError error : errors) {
+            System.err.println(error.format());
+        }
     }
     
     /**
