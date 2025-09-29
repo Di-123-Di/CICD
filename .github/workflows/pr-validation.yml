@@ -162,6 +162,8 @@ jobs:
           
       - name: Run OWASP Dependency Check
         run: ./mvnw org.owasp:dependency-check-maven:check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         
       - name: Run SpotBugs Security Analysis
         run: ./mvnw compile spotbugs:spotbugs
