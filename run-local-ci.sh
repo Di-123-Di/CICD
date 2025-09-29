@@ -1,18 +1,18 @@
 #!/bin/bash
 
-# 本地CI脚本 - 模拟GitHub Actions流程
-# 使用方法: ./run-local-ci.sh [pr|main|release]
+# Local CI Script - Simulates GitHub Actions workflow
+# Usage: ./run-local-ci.sh [pr|main|release]
 
 set -e
 
-# 颜色输出
+# Color output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
-# 打印带颜色的消息
+# Print colored messages
 print_step() {
     echo -e "${BLUE}==> $1${NC}"
 }
@@ -29,138 +29,138 @@ print_warning() {
     echo -e "${YELLOW}⚠ $1${NC}"
 }
 
-# 检查Java版本
+# Check Java version
 check_java() {
-    print_step "检查Java版本..."
+    print_step "Checking Java version..."
     if ! java -version 2>&1 | grep -q "21"; then
-        print_error "需要Java 21，当前版本："
+        print_error "Java 21 is required, current version:"
         java -version
         exit 1
     fi
-    print_success "Java版本检查通过"
+    print_success "Java version check passed"
 }
 
-# 代码质量检查
+# Code quality checks
 code_quality_checks() {
-    print_step "运行代码质量检查..."
+    print_step "Running code quality checks..."
     
-    print_step "运行Checkstyle..."
+    print_step "Running Checkstyle..."
     ./mvnw checkstyle:check
-    print_success "Checkstyle检查通过"
+    print_success "Checkstyle check passed"
     
-    print_step "运行SpotBugs..."
+    print_step "Running SpotBugs..."
     ./mvnw spotbugs:check
-    print_success "SpotBugs检查通过"
+    print_success "SpotBugs check passed"
     
-    print_step "编译代码..."
+    print_step "Compiling code..."
     ./mvnw compile
-    print_success "代码编译通过"
+    print_success "Code compilation passed"
 }
 
-# 单元测试
+# Unit tests
 unit_tests() {
-    print_step "运行单元测试..."
+    print_step "Running unit tests..."
     ./mvnw test
-    print_success "单元测试通过"
+    print_success "Unit tests passed"
     
-    print_step "生成测试报告..."
+    print_step "Generating test report..."
     ./mvnw jacoco:report
-    print_success "测试报告生成完成"
+    print_success "Test report generation completed"
 }
 
-# 集成测试（需要数据库）
+# Integration tests (requires database)
 integration_tests() {
-    print_step "运行集成测试..."
-    print_warning "注意：集成测试需要PostgreSQL和Redis服务"
-    print_warning "如果没有运行这些服务，测试可能会失败"
+    print_step "Running integration tests..."
+    print_warning "Note: Integration tests require PostgreSQL and Redis services"
+    print_warning "If these services are not running, tests may fail"
     
-    # 检查是否有Docker
+    # Check if Docker is available
     if command -v docker &> /dev/null; then
-        print_step "启动测试数据库..."
+        print_step "Starting test database..."
         docker run -d --name postgres-test -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=cicd_test -p 5432:5432 postgres:15
         docker run -d --name redis-test -p 6379:6379 redis:7
         
-        # 等待服务启动
+        # Wait for services to start
         sleep 10
         
-        # 设置环境变量
+        # Set environment variables
         export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/cicd_test
         export SPRING_DATASOURCE_USERNAME=postgres
         export SPRING_DATASOURCE_PASSWORD=postgres
         export SPRING_REDIS_HOST=localhost
         export SPRING_REDIS_PORT=6379
         
-        print_step "运行集成测试..."
-        ./mvnw verify -P integration-tests || print_warning "集成测试失败（可能是数据库连接问题）"
+        print_step "Running integration tests..."
+        ./mvnw verify -P integration-tests || print_warning "Integration tests failed (possibly database connection issue)"
         
-        # 清理Docker容器
+        # Clean up Docker containers
         docker stop postgres-test redis-test
         docker rm postgres-test redis-test
     else
-        print_warning "Docker未安装，跳过集成测试"
+        print_warning "Docker not installed, skipping integration tests"
     fi
 }
 
-# 安全扫描
+# Security scan
 security_scan() {
-    print_step "运行安全扫描..."
+    print_step "Running security scan..."
     
-    print_step "OWASP依赖检查..."
-    ./mvnw org.owasp:dependency-check-maven:check || print_warning "依赖检查失败"
+    print_step "OWASP dependency check..."
+    ./mvnw org.owasp:dependency-check-maven:check || print_warning "Dependency check failed"
     
-    print_step "SpotBugs安全分析..."
-    ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs安全分析失败"
+    print_step "SpotBugs security analysis..."
+    ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs security analysis failed"
 }
 
-# 构建产物
+# Build artifacts
 build_artifacts() {
-    print_step "构建产物..."
+    print_step "Building artifacts..."
     ./mvnw clean package
-    print_success "构建完成"
+    print_success "Build completed"
 }
 
-# 主函数
+# Main function
 main() {
     local workflow_type=${1:-"pr"}
     
-    echo "🚀 开始本地CI流程 - $workflow_type"
+    echo "🚀 Starting local CI process - $workflow_type"
     echo "=================================="
     
     check_java
     
     case $workflow_type in
         "pr")
-            print_step "执行PR验证流程..."
+            print_step "Executing PR validation workflow..."
             code_quality_checks
             unit_tests
             integration_tests
             security_scan
             ;;
         "main")
-            print_step "执行主分支验证流程..."
+            print_step "Executing main branch validation workflow..."
             code_quality_checks
             unit_tests
             integration_tests
             build_artifacts
             ;;
         "release")
-            print_step "执行发布流程..."
+            print_step "Executing release workflow..."
             code_quality_checks
             unit_tests
             integration_tests
             security_scan
             build_artifacts
-            print_step "发布流程完成（本地无法完成Maven Central部署）"
+            print_step "Release workflow completed (Maven Central deployment cannot be completed locally)"
             ;;
         *)
-            print_error "未知的工作流类型: $workflow_type"
-            echo "使用方法: $0 [pr|main|release]"
+            print_error "Unknown workflow type: $workflow_type"
+            echo "Usage: $0 [pr|main|release]"
             exit 1
             ;;
     esac
     
-    print_success "🎉 CI流程完成！"
+    print_success "🎉 CI process completed!"
 }
 
-# 运行主函数
+# Run main function
 main "$@"
