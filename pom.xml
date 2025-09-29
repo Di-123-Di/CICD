@@ -172,6 +172,7 @@
                         </execution>
                         <execution>
                             <id>check</id>
+                            <phase>verify</phase>
                             <goals>
                                 <goal>check</goal>
                             </goals>
@@ -220,13 +221,6 @@
                 </plugin>
             </plugins>
         </pluginManagement>
-        
-        <plugins>
-            <plugin>
-                <groupId>org.jacoco</groupId>
-                <artifactId>jacoco-maven-plugin</artifactId>
-            </plugin>
-        </plugins>
     </build>
 
     <!-- No profiles needed since parent has no Java code -->
