@@ -37,16 +37,26 @@ Our CI/CD system consists of three main components:
 
 ### Key Libraries
 - **Picocli 4.7.5**: Modern CLI framework with annotation-based command parsing
-- **SnakeYAML 2.2**: YAML parsing and validation for pipeline configuration
+- **Jackson 2.15.2**: JSON/YAML processing and data binding with location-aware parsing
 - **JGit 6.7.0**: Pure Java Git implementation for repository operations
-- **Jackson 2.15.2**: JSON/YAML processing and data binding
 - **SLF4J 2.0.7** + **Logback 1.4.11**: Logging framework with structured output
 - **JGraphT 1.5.2**: Graph algorithms for dependency cycle detection
 - **Jansi 2.4.1**: ANSI color support for enhanced terminal output
+- **JUnit 5.10+**: Testing framework with comprehensive test coverage
+- **AssertJ 3.24+**: Fluent assertions for readable test code
+- **Mockito 5.5+**: Mocking framework for unit testing
 
 ### Framework
 - **Picocli Framework**: Annotation-driven CLI with subcommands and parameter validation
-- **Bean Validation 3.0**: For YAML schema validation with JSR-303 annotations
+- **Jackson Data Binding**: For YAML parsing with location-aware error reporting
+- **JGraphT Graph Framework**: For dependency cycle detection algorithms
+
+### Error Reporting System
+- **Location-Aware Parsing**: Jackson YAML parser with JsonLocation for precise error positioning
+- **IDE-Friendly Format**: Error messages follow `<filename>:<line>:<column>:<message>` format
+- **Comprehensive Validation**: Type mismatches, circular dependencies, missing references, duplicate names
+- **Structured Error Types**: Categorized error types for programmatic handling
+- **Colorized Output**: Jansi integration for enhanced terminal experience
 
 ---
 
@@ -154,13 +164,30 @@ Our CI/CD system consists of three main components:
 ### Repository Structure
 ```
 cicd-system/                    # Maven multi-module project
-├── cicd-cli/                  # CLI module
-├── cicd-services/             # Backend services module (planned)
-├── cicd-storage/              # Database entities and repositories (planned)
+├── cicd-cli/                  # CLI module with error reporting
+│   ├── src/main/java/
+│   │   └── com/company/cicd/cli/
+│   │       ├── commands/      # CLI commands (VerifyCommand)
+│   │       └── validation/    # Pipeline validation logic
+│   └── src/test/java/         # Comprehensive test suite
 ├── cicd-common/               # Shared utilities and models
+│   ├── src/main/java/
+│   │   └── com/company/cicd/common/
+│   │       ├── model/         # YAML data models
+│   │       ├── validation/    # Validation error classes
+│   │       └── yaml/          # YAML parsing utilities
+│   └── src/test/java/         # Unit tests
 ├── dev-docs/                  # Documentation
-├── integration-tests/         # End-to-end tests (planned)
-└── .pipelines/               # Our own CI/CD configuration
+│   └── reports/
+│       └── tech-stack.md      # Technology stack documentation
+├── .pipelines/               # Example pipeline configurations
+│   ├── valid-pipeline.yaml    # Complete valid pipeline example
+│   ├── invalid-pipeline.yaml  # Comprehensive error examples
+│   ├── type-mismatch.yaml     # Type mismatch errors
+│   ├── cycle-dependency.yaml  # Circular dependency detection
+│   ├── missing-reference.yaml # Missing job references
+│   └── duplicate-names.yaml   # Duplicate name validation
+└── pom.xml                   # Parent POM configuration
 ```
 
 ### Repository Names
@@ -229,54 +256,6 @@ The CI/CD system uses GitHub Actions for automated testing, building, and deploy
 - **Memory Usage**: < 512MB heap for typical operations
 - **YAML Parsing**: Handle files up to 50MB
 
----
-
-## Maven Project Structure
-
-### Parent POM Configuration
-```xml
-<groupId>com.company.cicd</groupId>
-<artifactId>cicd-system</artifactId>
-<version>1.0.0-SNAPSHOT</version>
-<packaging>pom</packaging>
-
-<properties>
-    <maven.compiler.source>21</maven.compiler.source>
-    <maven.compiler.target>21</maven.compiler.target>
-    <spring.boot.version>3.2.0</spring.boot.version>
-    <picocli.version>4.7.5</picocli.version>
-    <jacoco.version>0.8.10</jacoco.version>
-</properties>
-
-<modules>
-    <module>cicd-common</module>
-    <module>cicd-cli</module>
-    <module>cicd-services</module>
-    <module>cicd-storage</module>
-</modules>
-```
-
-### CLI Module (cicd-cli)
-```xml
-<dependencies>
-    <dependency>
-        <groupId>info.picocli</groupId>
-        <artifactId>picocli</artifactId>
-    </dependency>
-    <dependency>
-        <groupId>org.eclipse.jgit</groupId>
-        <artifactId>org.eclipse.jgit</artifactId>
-    </dependency>
-    <dependency>
-        <groupId>org.yaml</groupId>
-        <artifactId>snakeyaml</artifactId>
-    </dependency>
-    <dependency>
-        <groupId>org.jgrapht</groupId>
-        <artifactId>jgrapht-core</artifactId>
-    </dependency>
-</dependencies>
-```
 
 ---
 
@@ -291,7 +270,10 @@ The CI/CD system uses GitHub Actions for automated testing, building, and deploy
 ./mvnw clean verify
 
 # Run CLI locally
-java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/test.yaml
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/valid-pipeline.yaml
+
+# Test error reporting
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/invalid-pipeline.yaml
 
 # Build native image (optional)
 ./mvnw clean package -P native-image
