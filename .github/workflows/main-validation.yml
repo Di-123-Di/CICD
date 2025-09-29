@@ -92,7 +92,7 @@ jobs:
         run: ./mvnw jacoco:report-aggregate
         
       - name: Check coverage threshold
-        run: ./mvnw jacoco:check
+        run: ./mvnw verify
         env:
           JACOCO_LINE_COVERAGE: 0.70
           

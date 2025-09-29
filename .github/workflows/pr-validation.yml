@@ -68,7 +68,7 @@ jobs:
         run: ./mvnw jacoco:report
         
       - name: Check test coverage
-        run: ./mvnw jacoco:check
+        run: ./mvnw verify
         env:
           JACOCO_LINE_COVERAGE: 0.70
           
