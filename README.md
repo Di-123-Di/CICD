@@ -85,15 +85,11 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/valid-pi
 
 **Invalid Configuration:**
 ```
-Error: Pipeline configuration validation failed
-
-.pipelines/pipeline.yaml:2:0: Duplicate stage name: build
-.pipelines/pipeline.yaml:3:0: Stage 'empty-stage' is empty (no jobs defined)
-.pipelines/pipeline.yaml:2:0: Duplicate job name: compile
-.pipelines/pipeline.yaml:0:0: Job 'test' references non-existent job: nonexistent-job
-.pipelines/pipeline.yaml:0:0: Cycle detected in 'needs' requirements. job2 -> job1 -> compile -> job2
-
-Validation failed with 5 error(s)
+.pipelines/invalid-pipeline.yaml:2:1: duplicate stage name `build`
+.pipelines/invalid-pipeline.yaml:3:1: stage `empty-stage` is empty
+.pipelines/invalid-pipeline.yaml:1:2: duplicate job name `compile`
+.pipelines/invalid-pipeline.yaml:2:1: job `test` references non-existent job `nonexistent-job`
+.pipelines/invalid-pipeline.yaml:1:1: cycle detected in `needs` requirements. job2 -> job1 -> job2
 ```
 
 ## Validation Rules
