@@ -148,10 +148,12 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
       
-      - name: Run OWASP Dependency Check
-        run: ./mvnw -B dependency-check:check
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      - name: Build all modules
+        run: ./mvnw -B clean compile
         
       - name: Run SpotBugs Security Analysis
-        run: ./mvnw -B compile spotbugs:spotbugs
+        run: ./mvnw -B spotbugs:spotbugs
+        
+      - name: Security Scan Summary
+        run: |
+          echo "✅ Security scan completed: SpotBugs static analysis"

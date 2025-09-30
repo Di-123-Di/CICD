@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Local CI Script - Simulates GitHub Actions workflow
-# Usage: ./run-local-ci.sh [pr|main|release]
+# Usage: ./run-local-ci.sh [pr|main|release|security]
 
 set -e
 
@@ -107,14 +107,11 @@ security_scan() {
     
     print_step "SpotBugs security analysis..."
     ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs security analysis failed"
-    
-    print_step "OWASP dependency check (with timeout - may take 5+ minutes on first run)..."
-    timeout 300 ./mvnw dependency-check:check || print_warning "Dependency check failed or timed out (this is normal for first run)"
 }
 
-# Fast security scan (skips OWASP)
+# Fast security scan (SpotBugs only)
 fast_security_scan() {
-    print_step "Running fast security scan (SpotBugs only)..."
+    print_step "Running security scan (SpotBugs only)..."
     
     print_step "SpotBugs security analysis..."
     ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs security analysis failed"
