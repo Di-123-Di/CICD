@@ -29,7 +29,7 @@ public class VerifyCommand implements Runnable {
     @Parameters(
             index = "0",
             description = "Path to the YAML configuration file to verify (relative to repository root)",
-            defaultValue = ".pipeline/pipeline.yaml"
+            defaultValue = ".pipelines/pipeline.yaml"
     )
     String filePath;
     

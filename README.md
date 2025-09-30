@@ -62,7 +62,7 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline
 ### Basic Validation
 
 ```bash
-# Validate with default file (.pipeline/pipeline.yaml)
+# Validate with default file (.pipelines/pipeline.yaml)
 java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify
 
 # Validate specific file
