@@ -63,10 +63,10 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline
 
 ```bash
 # Validate with default file (.pipelines/pipeline.yaml)
-java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify
 
 # Validate specific file
-java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/my-pipeline.yaml
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/valid-pipeline.yaml
 ```
 
 ### Command Options

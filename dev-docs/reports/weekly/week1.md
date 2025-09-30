@@ -21,14 +21,14 @@
 
 | Task | Weight | Assigned |
 |------|--------|----------|
-| [CLI] Implement `dryrun` subcommand with picocli | M | @Di-123-Di |
-| [CLI] Build execution order formatter for dryrun output | S | @Di-123-Di |
-| [Git] Integrate JGit for repository detection and validation | M | @Di-123-Di |
-| [Git] Implement current branch/commit information retrieval | S | @Di-123-Di |
-| [CLI] Implement `run` subcommand argument parsing | M | @linmengl28 |
-| [CLI] Implement branch/commit validation and error handling | M | @linmengl28 |
-| [Database] Design PostgreSQL schema for execution history | S | @linmengl28 |
-| [Documentation] Update tech-stack.md and create Week 2 report | S | @linmengl28 |
+| [[CLI] Implement `dryrun` subcommand with picocli](https://github.com/CS7580-SEA-2025/tb-cicd/issues/14) | M | @Di-123-Di |
+| [[CLI] Build execution order formatter for dryrun output](https://github.com/CS7580-SEA-2025/tb-cicd/issues/15) | S | @Di-123-Di |
+| [[Git] Integrate JGit for repository detection and validation](https://github.com/CS7580-SEA-2025/tb-cicd/issues/16) | M | @Di-123-Di |
+| [[Git] Implement current branch/commit information retrieval](https://github.com/CS7580-SEA-2025/tb-cicd/issues/17) | S | @Di-123-Di |
+| [[CLI] Implement `run` subcommand argument parsing](https://github.com/CS7580-SEA-2025/tb-cicd/issues/18) | M | @linmengl28 |
+| [[CLI] Implement branch/commit validation and error handling](https://github.com/CS7580-SEA-2025/tb-cicd/issues/19) | M | @linmengl28 |
+| [[Database] Design PostgreSQL schema for execution history](https://github.com/CS7580-SEA-2025/tb-cicd/issues/20) | S | @linmengl28 |
+| [[Documentation] Update tech-stack.md and create Week 2 report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/21) | S | @linmengl28 |
 
 ## What worked this week?
 
