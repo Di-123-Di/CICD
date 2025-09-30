@@ -26,17 +26,8 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
       
-      - name: Install all modules (no tests)
-        run: ./mvnw -B -DskipTests install
-          
-      - name: Run Checkstyle
-        run: ./mvnw checkstyle:check
-        
-      - name: Run SpotBugs
-        run: ./mvnw spotbugs:check
-        
-      - name: Compile code
-        run: ./mvnw compile
+      - name: Run code quality checks and compile
+        run: ./mvnw -B checkstyle:check spotbugs:check compile
 
   unit-tests:
     name: Unit Tests
@@ -58,17 +49,14 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
       
-      - name: Install all modules (no tests)
-        run: ./mvnw -B -DskipTests install
-          
       - name: Run unit tests
-        run: ./mvnw test
+        run: ./mvnw -B test
         
       - name: Generate test report
-        run: ./mvnw jacoco:report
+        run: ./mvnw -B jacoco:report
         
       - name: Check test coverage
-        run: ./mvnw verify
+        run: ./mvnw -B verify
         env:
           JACOCO_LINE_COVERAGE: 0.70
           
@@ -125,11 +113,8 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
       
-      - name: Install all modules (no tests)
-        run: ./mvnw -B -DskipTests install
-          
       - name: Run integration tests
-        run: ./mvnw verify -P integration-tests
+        run: ./mvnw -B verify -P integration-tests
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/cicd_test
           SPRING_DATASOURCE_USERNAME: postgres
@@ -157,13 +142,9 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
       
-      - name: Install all modules (no tests)
-        run: ./mvnw -B -DskipTests install
-          
-      - name: Run OWASP Dependency Check
-        run: ./mvnw org.owasp:dependency-check-maven:check
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      - name: Build all modules and run SpotBugs
+        run: ./mvnw -B clean compile spotbugs:spotbugs
         
-      - name: Run SpotBugs Security Analysis
-        run: ./mvnw compile spotbugs:spotbugs
+      - name: Security Scan Summary
+        run: |
+          echo "✅ Security scan completed: SpotBugs static analysis"

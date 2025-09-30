@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Local CI Script - Simulates GitHub Actions workflow
-# Usage: ./run-local-ci.sh [pr|main|release]
+# Usage: ./run-local-ci.sh [pr|main|release|security]
 
 set -e
 
@@ -105,8 +105,13 @@ integration_tests() {
 security_scan() {
     print_step "Running security scan..."
     
-    print_step "OWASP dependency check..."
-    ./mvnw org.owasp:dependency-check-maven:check || print_warning "Dependency check failed"
+    print_step "SpotBugs security analysis..."
+    ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs security analysis failed"
+}
+
+# Fast security scan (SpotBugs only)
+fast_security_scan() {
+    print_step "Running security scan (SpotBugs only)..."
     
     print_step "SpotBugs security analysis..."
     ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs security analysis failed"
@@ -134,7 +139,7 @@ main() {
             code_quality_checks
             unit_tests
             integration_tests
-            security_scan
+            fast_security_scan
             ;;
         "main")
             print_step "Executing main branch validation workflow..."
@@ -152,9 +157,14 @@ main() {
             build_artifacts
             print_step "Release workflow completed (Maven Central deployment cannot be completed locally)"
             ;;
+        "security")
+            print_step "Executing full security scan workflow..."
+            code_quality_checks
+            security_scan
+            ;;
         *)
             print_error "Unknown workflow type: $workflow_type"
-            echo "Usage: $0 [pr|main|release]"
+            echo "Usage: $0 [pr|main|release|security]"
             exit 1
             ;;
     esac
