@@ -26,14 +26,8 @@ jobs:
           key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-m2
           
-      - name: Run Checkstyle
-        run: ./mvnw -B checkstyle:check
-        
-      - name: Run SpotBugs
-        run: ./mvnw -B spotbugs:check
-        
-      - name: Compile code
-        run: ./mvnw -B compile
+      - name: Run code quality checks and compile
+        run: ./mvnw -B checkstyle:check spotbugs:check compile
 
   comprehensive-tests:
     name: Comprehensive Tests
