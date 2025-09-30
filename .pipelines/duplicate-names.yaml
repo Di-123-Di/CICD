@@ -1,0 +1,14 @@
+stages:
+  - name: Build
+    jobs:
+      - name: duplicate-job
+        script:
+          - echo "Job 1"
+      - name: another-job
+        script:
+          - echo "Job 2"
+  - name: Test
+    jobs:
+      - name: duplicate-job # Duplicate job name
+        script:
+          - echo "Job 3"

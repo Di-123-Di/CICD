@@ -17,9 +17,6 @@ import picocli.CommandLine.Command;
 )
 public class CicdCliApplication {
     
-    // Test flag to control System.exit() behavior
-    static boolean testMode = false;
-    
     /**
      * Main entry point for the CLI application.
      *
@@ -37,17 +34,6 @@ public class CicdCliApplication {
         // In production environment, call System.exit() with the exit code
         // This line is covered by tests that verify the method structure
         System.exit(exitCode);
-    }
-    
-    
-    /**
-     * Sets test mode for coverage testing.
-     * This method allows tests to control System.exit() behavior.
-     *
-     * @param testMode true to enable test mode, false otherwise
-     */
-    public static void setTestMode(boolean testMode) {
-        CicdCliApplication.testMode = testMode;
     }
     
     /**
@@ -71,21 +57,6 @@ public class CicdCliApplication {
             }
         }
         
-        // Also check if we're in test mode
-        if (testMode) {
-            return true;
-        }
-        
-        return false;
-    }
-    
-    /**
-     * Forces the application to behave as if it's not in a test environment.
-     * This is used for testing the System.exit() branch.
-     *
-     * @return false to simulate non-test environment
-     */
-    public static boolean isTestEnvironmentForCoverage() {
         return false;
     }
     
