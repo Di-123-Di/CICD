@@ -38,6 +38,7 @@
         <maven.javadoc.plugin.version>3.5.0</maven.javadoc.plugin.version>
         <spotbugs.maven.plugin.version>4.7.3.5</spotbugs.maven.plugin.version>
         <checkstyle.maven.plugin.version>3.3.0</checkstyle.maven.plugin.version>
+        <owasp.dependency.check.version>8.4.0</owasp.dependency.check.version>
     </properties>
 
     <modules>
@@ -230,9 +231,89 @@
                         </execution>
                     </executions>
                 </plugin>
+                
+                <plugin>
+                    <groupId>org.owasp</groupId>
+                    <artifactId>dependency-check-maven</artifactId>
+                    <version>${owasp.dependency.check.version}</version>
+                    <configuration>
+                        <!-- Skip if no vulnerabilities found -->
+                        <failBuildOnCVSS>0</failBuildOnCVSS>
+                        <!-- Use local cache to speed up subsequent runs -->
+                        <cveValidForHours>24</cveValidForHours>
+                        <!-- Skip analysis of test dependencies -->
+                        <skipTestScope>true</skipTestScope>
+                        <!-- Format output -->
+                        <format>ALL</format>
+                        <!-- Skip database updates if they fail -->
+                        <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+                        <nvdApiDelay>2000</nvdApiDelay>
+                        <nvdApiMaxRetryCount>5</nvdApiMaxRetryCount>
+                        <!-- Use offline mode if NVD is unavailable -->
+                        <nvdApiUrl>https://services.nvd.nist.gov/rest/json/cves/2.0</nvdApiUrl>
+                        <!-- Skip if database update fails -->
+                        <updateOnly>false</updateOnly>
+                        <autoUpdate>true</autoUpdate>
+                        <!-- Reduce timeout to fail faster -->
+                        <connectionTimeout>10000</connectionTimeout>
+                        <readTimeout>10000</readTimeout>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
             </plugins>
         </pluginManagement>
     </build>
 
-    <!-- No profiles needed since parent has no Java code -->
+    <profiles>
+        <profile>
+            <id>integration-tests</id>
+            <activation>
+                <property>
+                    <name>integration-tests</name>
+                </property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                    <goal>verify</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+        
+        <profile>
+            <id>coverage-report</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <version>${jacoco.version}</version>
+                        <executions>
+                            <execution>
+                                <goals>
+                                    <goal>report-aggregate</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

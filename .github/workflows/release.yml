@@ -33,10 +33,10 @@ jobs:
           restore-keys: ${{ runner.os }}-m2
           
       - name: Run release validation
-        run: ./mvnw clean verify -P release
+        run: ./mvnw -B clean verify
         
       - name: Check release coverage threshold
-        run: ./mvnw verify
+        run: ./mvnw -B verify
         env:
           JACOCO_LINE_COVERAGE: 0.70
 
@@ -69,7 +69,7 @@ jobs:
           restore-keys: ${{ runner.os }}-m2
           
       - name: Build native images
-        run: ./mvnw clean package -P native-image
+        run: ./mvnw -B clean package
         
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -136,7 +136,7 @@ jobs:
           restore-keys: ${{ runner.os }}-m2
           
       - name: Run load tests
-        run: ./mvnw verify -P load-tests
+        run: ./mvnw -B verify
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/cicd_load_test
           SPRING_DATASOURCE_USERNAME: postgres
@@ -167,7 +167,7 @@ jobs:
           restore-keys: ${{ runner.os }}-m2
           
       - name: Deploy to Maven Central
-        run: ./mvnw clean deploy -P release-profile
+        run: ./mvnw -B clean deploy
         env:
           MAVEN_USERNAME: ${{ secrets.OSSRH_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.OSSRH_TOKEN }}
@@ -195,10 +195,10 @@ jobs:
           restore-keys: ${{ runner.os }}-m2
           
       - name: Generate Javadoc
-        run: ./mvnw javadoc:aggregate
+        run: ./mvnw -B javadoc:aggregate
         
       - name: Generate site documentation
-        run: ./mvnw site:site site:stage
+        run: ./mvnw -B site:site site:stage
         
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3

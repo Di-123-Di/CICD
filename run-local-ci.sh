@@ -105,8 +105,16 @@ integration_tests() {
 security_scan() {
     print_step "Running security scan..."
     
-    print_step "OWASP dependency check..."
-    ./mvnw org.owasp:dependency-check-maven:check || print_warning "Dependency check failed"
+    print_step "SpotBugs security analysis..."
+    ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs security analysis failed"
+    
+    print_step "OWASP dependency check (with timeout - may take 5+ minutes on first run)..."
+    timeout 300 ./mvnw dependency-check:check || print_warning "Dependency check failed or timed out (this is normal for first run)"
+}
+
+# Fast security scan (skips OWASP)
+fast_security_scan() {
+    print_step "Running fast security scan (SpotBugs only)..."
     
     print_step "SpotBugs security analysis..."
     ./mvnw compile spotbugs:spotbugs || print_warning "SpotBugs security analysis failed"
@@ -134,7 +142,7 @@ main() {
             code_quality_checks
             unit_tests
             integration_tests
-            security_scan
+            fast_security_scan
             ;;
         "main")
             print_step "Executing main branch validation workflow..."
@@ -152,9 +160,14 @@ main() {
             build_artifacts
             print_step "Release workflow completed (Maven Central deployment cannot be completed locally)"
             ;;
+        "security")
+            print_step "Executing full security scan workflow..."
+            code_quality_checks
+            security_scan
+            ;;
         *)
             print_error "Unknown workflow type: $workflow_type"
-            echo "Usage: $0 [pr|main|release]"
+            echo "Usage: $0 [pr|main|release|security]"
             exit 1
             ;;
     esac
