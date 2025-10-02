@@ -25,7 +25,9 @@ A Java-based command-line tool for validating YAML pipeline configuration files.
 
 ### Using the Pre-built JAR
 
-1. Download the latest release JAR file
+1. Download the JAR file:
+   - **Pre-built**: Download from [releases page](https://github.com/CS7580-SEA-2025/tb-cicd/releases) (v0.0.1+)
+   - **Build yourself**: See "Building from Source" section below
 2. Run the validator:
 
 ```bash

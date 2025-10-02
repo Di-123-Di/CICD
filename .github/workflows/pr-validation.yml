@@ -72,30 +72,6 @@ jobs:
   integration-tests:
     name: Integration Tests
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: cicd_test
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-          
-      redis:
-        image: redis:7
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 6379:6379
-          
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -114,13 +90,7 @@ jobs:
           restore-keys: ${{ runner.os }}-m2
       
       - name: Run integration tests
-        run: ./mvnw -B verify -P integration-tests
-        env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/cicd_test
-          SPRING_DATASOURCE_USERNAME: postgres
-          SPRING_DATASOURCE_PASSWORD: postgres
-          SPRING_REDIS_HOST: localhost
-          SPRING_REDIS_PORT: 6379
+        run: ./mvnw -B verify
 
   security-scan:
     name: Security Scan
