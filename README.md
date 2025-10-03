@@ -21,9 +21,96 @@ A Java-based command-line tool for validating YAML pipeline configuration files.
 - Java 21 or higher
 - Maven 3.9+ (for building from source)
 
+## Installation Options
+
+The CI/CD Pipeline Validator can be used in several ways:
+
+1. **Global Installation (Recommended)**: Install as a system command for easy access from anywhere
+2. **Local Wrapper**: Use the provided wrapper scripts in the project directory
+3. **Direct JAR**: Run the JAR file directly with `java -jar`
+
+Choose the option that best fits your workflow and system setup.
+
 ## Quick Start
 
-### Using the Pre-built JAR
+### Option 1: Install as Global Command (Recommended)
+
+**For macOS/Linux:**
+```bash
+# Clone the repository
+git clone <repository-url>
+cd tb-cicd
+
+# Install globally (macOS - no sudo required)
+./install-macos.sh
+
+# Or install globally (Linux - requires sudo)
+sudo ./install.sh
+```
+
+**For Windows:**
+```bash
+# Clone the repository
+git clone <repository-url>
+cd tb-cicd
+
+# Build the project
+./mvnw clean package
+
+# Add cicd.bat to your PATH or run directly
+cicd.bat verify .pipelines/pipeline.yaml
+```
+
+After installation, you can use the `cicd` command from anywhere:
+```bash
+# Validate a pipeline configuration file
+cicd verify .pipelines/pipeline.yaml
+
+# Enable verbose output
+cicd verify .pipelines/pipeline.yaml -v
+
+# Disable colored output
+cicd verify .pipelines/pipeline.yaml --no-color
+
+# Show help
+cicd --help
+```
+
+### Option 2: Using Local Wrapper Scripts
+
+If you prefer not to install globally, you can use the wrapper scripts directly:
+
+**For Unix/macOS/Linux:**
+```bash
+# Clone the repository
+git clone <repository-url>
+cd tb-cicd
+
+# Build the project
+./mvnw clean package
+
+# Use the wrapper script
+./cicd verify .pipelines/pipeline.yaml
+./cicd verify .pipelines/pipeline.yaml -v
+./cicd --help
+```
+
+**For Windows:**
+```bash
+# Clone the repository
+git clone <repository-url>
+cd tb-cicd
+
+# Build the project
+mvnw.cmd clean package
+
+# Use the wrapper script
+cicd.bat verify .pipelines/pipeline.yaml
+cicd.bat verify .pipelines/pipeline.yaml -v
+cicd.bat --help
+```
+
+### Option 3: Using the Pre-built JAR
 
 1. Download the JAR file:
    - **Pre-built**: Download from [releases page](https://github.com/CS7580-SEA-2025/tb-cicd/releases) (v0.0.1+)
@@ -63,6 +150,16 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline
 
 ### Basic Validation
 
+**If installed globally:**
+```bash
+# Validate with default file (.pipelines/pipeline.yaml)
+cicd verify
+
+# Validate specific file
+cicd verify .pipelines/valid-pipeline.yaml
+```
+
+**If using JAR directly:**
 ```bash
 # Validate with default file (.pipelines/pipeline.yaml)
 java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify
@@ -199,6 +296,22 @@ The `.pipelines/` directory contains example YAML files that demonstrate differe
 
 You can test the validator with these examples:
 
+**If installed globally:**
+```bash
+# Test with a valid pipeline (should pass)
+cicd verify .pipelines/valid-pipeline.yaml
+
+# Test with comprehensive error examples
+cicd verify .pipelines/invalid-pipeline.yaml
+
+# Test specific error types
+cicd verify .pipelines/type-mismatch.yaml
+cicd verify .pipelines/cycle-dependency.yaml
+cicd verify .pipelines/missing-reference.yaml
+cicd verify .pipelines/duplicate-names.yaml
+```
+
+**If using JAR directly:**
 ```bash
 # Test with a valid pipeline (should pass)
 java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/valid-pipeline.yaml

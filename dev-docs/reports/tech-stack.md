@@ -83,20 +83,14 @@ Our CI/CD system consists of three main components:
 
 ### Key Libraries
 - **Spring Boot 3.2+**: Application framework and dependency injection
-- **Spring WebFlux**: Reactive web framework for async pipeline operations
 - **Docker Java 3.3+**: Docker API client for container management
 - **Spring Data JPA 3.2+**: Database abstraction layer
-- **Liquibase 4.24+**: Database migration management
-- **Spring Integration**: Message routing and transformation
-- **Quartz Scheduler 2.3+**: Job scheduling and pipeline orchestration
 - **Testcontainers 1.19+**: Integration testing with real databases
 - **Spring Data Redis**: Redis integration for caching and job queues
 - **Micrometer 1.11+**: Application metrics and monitoring
 
 ### Framework
 - **Spring Boot**: Full-stack framework with auto-configuration
-- **Spring Security**: Authentication and authorization (future enhancement)
-- **Spring WebFlux**: Reactive programming model for high-performance operations
 
 ---
 
@@ -108,10 +102,6 @@ Our CI/CD system consists of three main components:
   - Strong consistency and ACID compliance
   - Excellent performance with complex queries
   - Full-text search capabilities
-- **H2 Database 2.2+**: In-memory database for development and testing
-  - Zero-configuration setup
-  - Compatible SQL dialect with PostgreSQL
-  - Fast startup for local development
 
 ### Programming Language
 - **Java 21**: Database interaction and ORM mapping
@@ -125,10 +115,7 @@ Our CI/CD system consists of three main components:
 
 ### Key Libraries
 - **Spring Data JPA 3.2+**: Object-relational mapping
-- **Hibernate 6.3+**: JPA implementation with advanced features
-- **Liquibase 4.24+**: Database version control and migrations
 - **PostgreSQL Driver 42.6+**: JDBC driver for PostgreSQL
-- **HikariCP 5.0+**: High-performance connection pooling
 - **Spring Data Redis**: Redis integration for caching
 
 ---
@@ -137,19 +124,17 @@ Our CI/CD system consists of three main components:
 
 ### Container Runtime
 - **Docker 24.0+**: Container execution environment for pipeline jobs
-- **Docker Compose 2.20+**: Multi-container application orchestration
+- **Kubernetes**: Multi-container application orchestration
 
 ### Message Queue and Caching
 - **Redis 7.0+**: In-memory data store for:
   - Job queue management (with Spring Data Redis)
   - Caching parsed pipeline configurations
   - Real-time status updates and notifications
-- **RabbitMQ 3.12+**: Alternative message broker for complex routing scenarios
 
 ### Development Tools
 - **Git 2.40+**: Version control integration
 - **Maven Wrapper**: Consistent build tool version across environments
-- **GraalVM 21+**: Native image compilation (optional for CLI performance)
 
 ### Monitoring and Logging
 - **Micrometer 1.11+**: Application metrics and monitoring

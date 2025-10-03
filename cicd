@@ -1,0 +1,34 @@
+#!/bin/bash
+
+# CI/CD Pipeline Validator Wrapper Script
+# This script allows users to run 'cicd' command directly instead of 'java -jar ...'
+
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Default JAR file path (relative to script location)
+DEFAULT_JAR="$SCRIPT_DIR/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar"
+
+# Check if JAR file exists
+if [ ! -f "$DEFAULT_JAR" ]; then
+    echo "Error: JAR file not found at $DEFAULT_JAR"
+    echo "Please build the project first with: ./mvnw clean package"
+    exit 1
+fi
+
+# Check if Java is available
+if ! command -v java &> /dev/null; then
+    echo "Error: Java is not installed or not in PATH"
+    echo "Please install Java 21 or higher"
+    exit 1
+fi
+
+# Check Java version
+JAVA_VERSION=$(java -version 2>&1 | head -n 1 | cut -d'"' -f2 | cut -d'.' -f1)
+if [ "$JAVA_VERSION" -lt 21 ]; then
+    echo "Error: Java 21 or higher is required, found Java $JAVA_VERSION"
+    exit 1
+fi
+
+# Run the Java application with all passed arguments
+exec java -jar "$DEFAULT_JAR" "$@"
