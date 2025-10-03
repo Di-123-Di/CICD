@@ -1,5 +1,6 @@
 package com.company.cicd.cli;
 
+import com.company.cicd.cli.commands.DryrunCommand;
 import com.company.cicd.cli.commands.VerifyCommand;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -13,7 +14,7 @@ import picocli.CommandLine.Command;
     mixinStandardHelpOptions = true,
     version = "1.0.0-SNAPSHOT",
     description = "CI/CD Pipeline Configuration Validation Tool",
-    subcommands = {VerifyCommand.class}
+    subcommands = {VerifyCommand.class, DryrunCommand.class}
 )
 public class CicdCliApplication {
     

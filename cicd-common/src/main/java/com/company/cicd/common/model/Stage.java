@@ -17,14 +17,6 @@ public class Stage {
     @JsonProperty("jobs")
     private List<Job> jobs;
     
-    @JsonProperty("when")
-    private String when;
-    
-    @JsonProperty("only")
-    private List<String> only;
-    
-    @JsonProperty("except")
-    private List<String> except;
     
     /**
      * Default constructor for Jackson deserialization.
@@ -91,75 +83,6 @@ public class Stage {
         }
     }
     
-    /**
-     * Gets the condition for when this stage should run.
-     *
-     * @return the when condition
-     */
-    public String getWhen() {
-        return when;
-    }
-    
-    /**
-     * Sets the condition for when this stage should run.
-     *
-     * @param when the when condition
-     */
-    public void setWhen(String when) {
-        this.when = when;
-    }
-    
-    /**
-     * Gets the list of branches/refs this stage should run on.
-     *
-     * @return the only list
-     */
-    public List<String> getOnly() {
-        if (only != null) {
-            return new ArrayList<>(only);
-        } else {
-            return null;
-        }
-    }
-    
-    /**
-     * Sets the list of branches/refs this stage should run on.
-     *
-     * @param only the only list
-     */
-    public void setOnly(List<String> only) {
-        if (only != null) {
-            this.only = new ArrayList<>(only);
-        } else {
-            this.only = null;
-        }
-    }
-    
-    /**
-     * Gets the list of branches/refs this stage should not run on.
-     *
-     * @return the except list
-     */
-    public List<String> getExcept() {
-        if (except != null) {
-            return new ArrayList<>(except);
-        } else {
-            return null;
-        }
-    }
-    
-    /**
-     * Sets the list of branches/refs this stage should not run on.
-     *
-     * @param except the except list
-     */
-    public void setExcept(List<String> except) {
-        if (except != null) {
-            this.except = new ArrayList<>(except);
-        } else {
-            this.except = null;
-        }
-    }
     
     /**
      * Checks if this stage is empty (has no jobs).
@@ -180,15 +103,12 @@ public class Stage {
         }
         Stage stage = (Stage) o;
         return Objects.equals(name, stage.name) &&
-               Objects.equals(jobs, stage.jobs) &&
-               Objects.equals(when, stage.when) &&
-               Objects.equals(only, stage.only) &&
-               Objects.equals(except, stage.except);
+               Objects.equals(jobs, stage.jobs);
     }
     
     @Override
     public int hashCode() {
-        return Objects.hash(name, jobs, when, only, except);
+        return Objects.hash(name, jobs);
     }
     
     @Override
@@ -196,9 +116,6 @@ public class Stage {
         return "Stage{" +
                "name='" + name + '\'' +
                ", jobs=" + jobs +
-               ", when='" + when + '\'' +
-               ", only=" + only +
-               ", except=" + except +
                '}';
     }
 }
