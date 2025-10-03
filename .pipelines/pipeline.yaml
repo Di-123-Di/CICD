@@ -11,10 +11,7 @@ stages:
           - mvn package
         needs:
           - compile
-        artifacts:
-          paths:
-            - target/*.jar
-          expire_in: 1 week
+
 
   - name: test
     jobs:
@@ -24,11 +21,8 @@ stages:
           - mvn test
         needs:
           - package
-        services:
-          - name: postgres
-            image: postgres:13
-            variables:
-              POSTGRES_DB: testdb
+
+
 
   - name: deploy
     jobs:
@@ -38,9 +32,4 @@ stages:
           - mvn deploy
         needs:
           - unit-test
-        only:
-          - develop
 
-variables:
-  MAVEN_OPTS: -Xmx512m
-  JAVA_VERSION: 21
