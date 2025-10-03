@@ -2,13 +2,19 @@ stages:
   - name: Build
     jobs:
       - name: duplicate-job
+        stage: Build
+        image: ubuntu:20.04
         script:
           - echo "Job 1"
       - name: another-job
+        stage: Build
+        image: ubuntu:20.04
         script:
           - echo "Job 2"
   - name: Test
     jobs:
       - name: duplicate-job # Duplicate job name
+        stage: Test
+        image: ubuntu:20.04
         script:
           - echo "Job 3"

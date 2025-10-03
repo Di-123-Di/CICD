@@ -15,7 +15,6 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -108,18 +107,24 @@ public class PipelineValidator {
             }
         }
         
-        // Check for duplicate stage names
+        // Check for duplicate stage names and validate required fields
         Set<String> stageNames = new HashSet<>();
         for (int i = 0; i < stages.size(); i++) {
             Stage stage = stages.get(i);
-            if (stage != null && stage.getName() != null) {
-                if (!stageNames.add(stage.getName())) {
-                    ValidationError error = new ValidationError(
-                        filename, i + 1, 1,
-                        "duplicate stage name `" + stage.getName() + "`",
-                        ValidationError.ErrorType.DUPLICATE_NAME
-                    );
-                    errors.add(error);
+            if (stage != null) {
+                // Validate required fields
+                validateStageRequiredFields(stage, i + 1, 1, errors);
+                
+                // Check for duplicate stage names
+                if (stage.getName() != null) {
+                    if (!stageNames.add(stage.getName())) {
+                        ValidationError error = new ValidationError(
+                            filename, i + 1, 1,
+                            "duplicate stage name `" + stage.getName() + "`",
+                            ValidationError.ErrorType.DUPLICATE_NAME
+                        );
+                        errors.add(error);
+                    }
                 }
             }
         }
@@ -165,17 +170,25 @@ public class PipelineValidator {
                     }
                 }
                 
-                // Check for duplicate job names
+                // Check for duplicate job names and validate required fields
                 for (int jobIndex = 0; jobIndex < jobs.size(); jobIndex++) {
                     Job job = jobs.get(jobIndex);
-                    if (job != null && job.getName() != null) {
-                        if (!allJobNames.add(job.getName())) {
-                            ValidationError error = new ValidationError(
-                                filename, stageIndex + 1, jobIndex + 1,
-                                "duplicate job name `" + job.getName() + "`",
-                                ValidationError.ErrorType.DUPLICATE_NAME
-                            );
-                            errors.add(error);
+                    if (job != null) {
+                        // Check for duplicate job names first
+                        if (job.getName() != null) {
+                            if (!allJobNames.add(job.getName())) {
+                                ValidationError error = new ValidationError(
+                                    filename, stageIndex + 1, jobIndex + 1,
+                                    "duplicate job name `" + job.getName() + "`",
+                                    ValidationError.ErrorType.DUPLICATE_NAME
+                                );
+                                errors.add(error);
+                            }
+                        }
+                        
+                        // Validate required fields only if job name is not null and not numeric (to avoid duplicate errors)
+                        if (job.getName() != null && !isNumeric(job.getName())) {
+                            validateJobRequiredFields(job, stageIndex + 1, jobIndex + 1, errors);
                         }
                     }
                 }
@@ -183,6 +196,66 @@ public class PipelineValidator {
         }
         
         return errors;
+    }
+    
+    /**
+     * Validates required fields for a stage.
+     */
+    private void validateStageRequiredFields(Stage stage, int line, int column, List<ValidationError> errors) {
+        // Validate stage name
+        if (stage.getName() == null || stage.getName().trim().isEmpty()) {
+            ValidationError error = new ValidationError(
+                filename, line, column,
+                "missing required field `name` in stage",
+                ValidationError.ErrorType.MISSING_REQUIRED_FIELD
+            );
+            errors.add(error);
+        }
+    }
+    
+    /**
+     * Validates required fields for a job.
+     */
+    private void validateJobRequiredFields(Job job, int line, int column, List<ValidationError> errors) {
+        // Validate job name
+        if (job.getName() == null || job.getName().trim().isEmpty()) {
+            ValidationError error = new ValidationError(
+                filename, line, column,
+                "missing required field `name` in job",
+                ValidationError.ErrorType.MISSING_REQUIRED_FIELD
+            );
+            errors.add(error);
+        }
+        
+        // Validate job stage
+        if (job.getStage() == null || job.getStage().trim().isEmpty()) {
+            ValidationError error = new ValidationError(
+                filename, line, column,
+                "missing required field `stage` in job",
+                ValidationError.ErrorType.MISSING_REQUIRED_FIELD
+            );
+            errors.add(error);
+        }
+        
+        // Validate job script
+        if (job.getScript() == null || job.getScript().isEmpty()) {
+            ValidationError error = new ValidationError(
+                filename, line, column,
+                "missing required field `script` in job",
+                ValidationError.ErrorType.MISSING_REQUIRED_FIELD
+            );
+            errors.add(error);
+        }
+        
+        // Validate job image
+        if (job.getImage() == null || job.getImage().trim().isEmpty()) {
+            ValidationError error = new ValidationError(
+                filename, line, column,
+                "missing required field `image` in job",
+                ValidationError.ErrorType.MISSING_REQUIRED_FIELD
+            );
+            errors.add(error);
+        }
     }
     
     /**
@@ -349,16 +422,6 @@ public class PipelineValidator {
         return jobNames;
     }
     
-    /**
-     * Gets all stage names from the configuration.
-     */
-    private Set<String> getAllStageNames(PipelineConfiguration config) {
-        return config.getStages().stream()
-                .filter(Objects::nonNull)
-                .map(Stage::getName)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-    }
     
     /**
      * Validates for type mismatches in the configuration.
@@ -368,15 +431,19 @@ public class PipelineValidator {
     private List<ValidationError> validateTypeMismatches(PipelineConfiguration config) {
         List<ValidationError> errors = new ArrayList<>();
         
+        // Validate pipeline-level fields
+        validatePipelineTypeMismatches(config, errors);
+        
         for (Stage stage : config.getStages()) {
-            if (stage != null && stage.getJobs() != null) {
-                for (Job job : stage.getJobs()) {
-                    if (job != null) {
-                        // Check if job name is numeric (indicating a type mismatch)
-                        if (job.getName() != null && isNumeric(job.getName())) {
-                            errors.add(new ValidationError(filename, 1, 1, 
-                                "wrong type of value given for `name` key. Expected value of type String, given " + job.getName(),
-                                ValidationError.ErrorType.TYPE_MISMATCH));
+            if (stage != null) {
+                // Validate stage-level fields
+                validateStageTypeMismatches(stage, errors);
+                
+                if (stage.getJobs() != null) {
+                    for (Job job : stage.getJobs()) {
+                        if (job != null) {
+                            // Validate job-level fields
+                            validateJobTypeMismatches(job, errors);
                         }
                     }
                 }
@@ -384,6 +451,83 @@ public class PipelineValidator {
         }
         
         return errors;
+    }
+    
+    /**
+     * Validates type mismatches for pipeline-level fields.
+     */
+    private void validatePipelineTypeMismatches(PipelineConfiguration config, List<ValidationError> errors) {
+        // Check if pipeline name is numeric (indicating a type mismatch)
+        if (config.getName() != null && isNumeric(config.getName())) {
+            errors.add(new ValidationError(filename, 1, 1, 
+                "wrong type of value given for `name` key. Expected value of type String, given " + config.getName(),
+                ValidationError.ErrorType.TYPE_MISMATCH));
+        }
+        
+        // Check if pipeline description is numeric (indicating a type mismatch)
+        if (config.getDescription() != null && isNumeric(config.getDescription())) {
+            errors.add(new ValidationError(filename, 1, 1, 
+                "wrong type of value given for `description` key. Expected value of type String, given " + config.getDescription(),
+                ValidationError.ErrorType.TYPE_MISMATCH));
+        }
+    }
+    
+    /**
+     * Validates type mismatches for stage-level fields.
+     */
+    private void validateStageTypeMismatches(Stage stage, List<ValidationError> errors) {
+        // Check if stage name is numeric (indicating a type mismatch)
+        if (stage.getName() != null && isNumeric(stage.getName())) {
+            errors.add(new ValidationError(filename, 1, 1, 
+                "wrong type of value given for `name` key. Expected value of type String, given " + stage.getName(),
+                ValidationError.ErrorType.TYPE_MISMATCH));
+        }
+    }
+    
+    /**
+     * Validates type mismatches for job-level fields.
+     */
+    private void validateJobTypeMismatches(Job job, List<ValidationError> errors) {
+        // Check if job name is numeric (indicating a type mismatch)
+        if (job.getName() != null && isNumeric(job.getName())) {
+            errors.add(new ValidationError(filename, 1, 1, 
+                "wrong type of value given for `name` key. Expected value of type String, given " + job.getName(),
+                ValidationError.ErrorType.TYPE_MISMATCH));
+        }
+        
+        // Check if job stage is numeric (indicating a type mismatch)
+        if (job.getStage() != null && isNumeric(job.getStage())) {
+            errors.add(new ValidationError(filename, 1, 1, 
+                "wrong type of value given for `stage` key. Expected value of type String, given " + job.getStage(),
+                ValidationError.ErrorType.TYPE_MISMATCH));
+        }
+        
+        // Check if job image is numeric (indicating a type mismatch)
+        if (job.getImage() != null && isNumeric(job.getImage())) {
+            errors.add(new ValidationError(filename, 1, 1, 
+                "wrong type of value given for `image` key. Expected value of type String, given " + job.getImage(),
+                ValidationError.ErrorType.TYPE_MISMATCH));
+        }
+        
+        // Check if job script is a single string instead of a list
+        if (job.getScript() != null && job.getScript().size() == 1) {
+            String scriptItem = job.getScript().get(0);
+            if (scriptItem != null && isNumeric(scriptItem)) {
+                errors.add(new ValidationError(filename, 1, 1, 
+                    "wrong type of value given for `script` key. Expected value of type List<String>, given " + scriptItem,
+                    ValidationError.ErrorType.TYPE_MISMATCH));
+            }
+        }
+        
+        // Check if job needs is a single string instead of a list
+        if (job.getNeeds() != null && job.getNeeds().size() == 1) {
+            String needItem = job.getNeeds().get(0);
+            if (needItem != null && isNumeric(needItem)) {
+                errors.add(new ValidationError(filename, 1, 1, 
+                    "wrong type of value given for `needs` key. Expected value of type List<String>, given " + needItem,
+                    ValidationError.ErrorType.TYPE_MISMATCH));
+            }
+        }
     }
     
     /**

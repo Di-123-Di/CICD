@@ -2,6 +2,8 @@ stages:
   - name: Build
     jobs:
       - name: build-job
+        stage: Build
+        image: ubuntu:20.04
         needs: [missing-job] # This job does not exist
         script:
           - echo "Building..."

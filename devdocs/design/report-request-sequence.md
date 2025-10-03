@@ -8,110 +8,56 @@ The following sequence diagram shows the complete flow when a user requests a re
 
 ```mermaid
 sequenceDiagram
-    participant User as User
-    participant CLI as CLI Application
+    participant User
+    participant CLI
     participant ReportCmd as ReportCommand
-    participant ReportParser as Report Request Parser
     participant Validator as Request Validator
-    participant QueryEngine as Query Engine
-    participant Datastore as Data Store
-    participant ReportGen as Report Generator
-    participant Formatter as Report Formatter
     participant Cache as Cache Manager
-
-    User->>CLI: java -jar cicd-cli.jar report --type=pipeline --id=123
+    participant Datastore
+    participant Formatter as Report Formatter
+    
+    User->>CLI: cicd report --type=pipeline --id=exec-123
     CLI->>ReportCmd: execute()
     
-    Note over ReportCmd: Parse report request parameters
-    ReportCmd->>ReportParser: parseRequest(args)
-    ReportParser->>ReportParser: validateReportType()
-    ReportParser->>ReportParser: validateReportId()
-    ReportParser->>ReportParser: validateDateRange()
-    ReportParser-->>ReportCmd: ReportRequest
-    
     Note over ReportCmd: Validate request parameters
-    ReportCmd->>Validator: validateRequest(reportRequest)
-    Validator->>Validator: validateReportType(reportType)
-    Validator->>Validator: validateReportId(reportId)
-    Validator->>Validator: validatePermissions(user, reportId)
-    Validator-->>ReportCmd: ValidationResult<ReportRequest>
+    ReportCmd->>Validator: validateRequest(type, id)
+    Validator->>Validator: validateReportType()
+    Validator->>Validator: validateReportId()
+    Validator-->>ReportCmd: ValidationResult
     
-    alt Request validation successful
-        Note over ReportCmd: Check cache for existing report
-        ReportCmd->>Cache: getCachedReport(reportKey)
+    alt Valid request
+        Note over ReportCmd: Check cache
+        ReportCmd->>Cache: getCachedReport(id)
         Cache-->>ReportCmd: CachedReport or null
         
         alt Report not in cache
-            Note over ReportCmd: Query data store for report data
-            ReportCmd->>QueryEngine: queryReportData(reportRequest)
+            Note over ReportCmd: Query stored report
+            ReportCmd->>Datastore: getReport(id)
+            Datastore-->>ReportCmd: StoredReport
             
-            alt Report type is pipeline
-                QueryEngine->>Datastore: queryPipelineExecution(pipelineId)
-                Datastore-->>QueryEngine: PipelineExecutionData
-                
-                QueryEngine->>Datastore: queryStagesForPipeline(pipelineId)
-                Datastore-->>QueryEngine: StageExecutionData[]
-                
-                loop For each stage
-                    QueryEngine->>Datastore: queryJobsForStage(stageId)
-                    Datastore-->>QueryEngine: JobExecutionData[]
-                end
-                
-            else Report type is stage
-                QueryEngine->>Datastore: queryStageExecution(stageId)
-                Datastore-->>QueryEngine: StageExecutionData
-                
-                QueryEngine->>Datastore: queryJobsForStage(stageId)
-                Datastore-->>QueryEngine: JobExecutionData[]
-                
-            else Report type is job
-                QueryEngine->>Datastore: queryJobExecution(jobId)
-                Datastore-->>QueryEngine: JobExecutionData
-                
-                QueryEngine->>Datastore: queryJobLogs(jobId)
-                Datastore-->>QueryEngine: JobLogData[]
-            end
-            
-            QueryEngine-->>ReportCmd: ReportData
-            
-            Note over ReportCmd: Generate report from data
-            ReportCmd->>ReportGen: generateReport(reportData, reportType)
-            ReportGen->>ReportGen: calculateMetrics()
-            ReportGen->>ReportGen: aggregateStatistics()
-            ReportGen->>ReportGen: generateCharts()
-            ReportGen-->>ReportCmd: RawReport
-            
-            Note over ReportCmd: Format report for output
-            ReportCmd->>Formatter: formatReport(rawReport, outputFormat)
+            Note over ReportCmd: Format for display
+            ReportCmd->>Formatter: formatForDisplay(report, format)
             Formatter->>Formatter: applyTemplate()
-            Formatter->>Formatter: generateOutput()
-            Formatter-->>ReportCmd: FormattedReport
+            Formatter-->>ReportCmd: FormattedOutput
             
-            Note over ReportCmd: Cache the generated report
-            ReportCmd->>Cache: cacheReport(reportKey, formattedReport)
-            Cache-->>ReportCmd: Cache stored
+            Note over ReportCmd: Cache formatted report
+            ReportCmd->>Cache: cacheReport(id, formatted)
             
-            Note over ReportCmd: Store report in data store
-            ReportCmd->>Datastore: storeReport(reportId, formattedReport)
-            Datastore-->>ReportCmd: Report stored
-            
-        else Report found in cache
-            Note over ReportCmd: Use cached report
-            ReportCmd->>ReportCmd: formattedReport = cachedReport
+        else Report in cache
+            ReportCmd->>ReportCmd: formatted = cachedReport
         end
         
-        Note over ReportCmd: Output report to user
-        ReportCmd->>CLI: printReport(formattedReport)
-        CLI->>User: Display formatted report
+        Note over ReportCmd: Display report
+        ReportCmd->>CLI: print(formatted)
+        CLI->>User: Display report
         
         ReportCmd-->>CLI: Exit code 0
         
-    else Request validation failed
-        ReportCmd->>ReportCmd: printValidationErrors(errors)
+    else Invalid request
+        ReportCmd->>CLI: printError()
+        CLI->>User: Error message
         ReportCmd-->>CLI: Exit code 1
     end
-    
-    CLI-->>User: Process completed
 ```
 
 ## Error Handling Flow

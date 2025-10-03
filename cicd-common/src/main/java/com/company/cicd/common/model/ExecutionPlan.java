@@ -1,5 +1,6 @@
 package com.company.cicd.common.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
 import java.util.List;
@@ -72,6 +73,7 @@ public class ExecutionPlan {
      *
      * @return true if the plan has no stages
      */
+    @JsonIgnore
     public boolean isEmpty() {
         return stages == null || stages.isEmpty();
     }

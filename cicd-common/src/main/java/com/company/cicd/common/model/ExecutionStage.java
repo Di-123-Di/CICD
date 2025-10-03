@@ -1,5 +1,6 @@
 package com.company.cicd.common.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
 import java.util.List;
@@ -95,6 +96,7 @@ public class ExecutionStage {
      *
      * @return true if the stage has no jobs
      */
+    @JsonIgnore
     public boolean isEmpty() {
         return jobs == null || jobs.isEmpty();
     }

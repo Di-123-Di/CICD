@@ -3,7 +3,6 @@ package com.company.cicd.cli.validation;
 import com.company.cicd.common.model.Job;
 import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.model.Stage;
-import com.company.cicd.common.validation.ValidationError;
 import com.company.cicd.common.validation.ValidationResult;
 import org.jgrapht.Graph;
 import org.jgrapht.graph.DefaultDirectedGraph;
@@ -104,7 +103,6 @@ public class PipelineValidatorBranchTest {
 
         List<String> emptyPath = new ArrayList<>();
 
-        @SuppressWarnings("unchecked")
         String result = (String) formatCycleMessage.invoke(validator, emptyPath);
 
         assertEquals("cycle detected in `needs` requirements", result);
@@ -119,7 +117,6 @@ public class PipelineValidatorBranchTest {
 
         List<String> singlePath = Arrays.asList("A");
 
-        @SuppressWarnings("unchecked")
         String result = (String) formatCycleMessage.invoke(validator, singlePath);
 
         assertEquals("cycle detected in `needs` requirements. A", result);
@@ -134,7 +131,6 @@ public class PipelineValidatorBranchTest {
 
         List<String> completeCycle = Arrays.asList("A", "B", "C", "A");
 
-        @SuppressWarnings("unchecked")
         String result = (String) formatCycleMessage.invoke(validator, completeCycle);
 
         assertEquals("cycle detected in `needs` requirements. A -> B -> C -> A", result);
@@ -149,7 +145,6 @@ public class PipelineValidatorBranchTest {
 
         List<String> incompleteCycle = Arrays.asList("A", "B", "C");
 
-        @SuppressWarnings("unchecked")
         String result = (String) formatCycleMessage.invoke(validator, incompleteCycle);
 
         assertEquals("cycle detected in `needs` requirements. A -> B -> C -> A", result);
@@ -199,36 +194,6 @@ public class PipelineValidatorBranchTest {
         assertTrue(result);
     }
 
-    @Test
-    void testGetAllStageNames() throws Exception {
-        // Test the getAllStageNames method which has 0% coverage
-        Method getAllStageNames = PipelineValidator.class.getDeclaredMethod(
-            "getAllStageNames", PipelineConfiguration.class);
-        getAllStageNames.setAccessible(true);
-
-        PipelineConfiguration config = new PipelineConfiguration();
-        List<Stage> stages = new ArrayList<>();
-        
-        Stage stage1 = new Stage();
-        stage1.setName("stage1");
-        stages.add(stage1);
-        
-        Stage stage2 = new Stage();
-        stage2.setName("stage2");
-        stages.add(stage2);
-        
-        Stage nullStage = null;
-        stages.add(nullStage);
-        
-        config.setStages(stages);
-
-        @SuppressWarnings("unchecked")
-        java.util.Set<String> result = (java.util.Set<String>) getAllStageNames.invoke(validator, config);
-
-        assertEquals(2, result.size());
-        assertTrue(result.contains("stage1"));
-        assertTrue(result.contains("stage2"));
-    }
 
 
     @Test
@@ -360,6 +325,9 @@ public class PipelineValidatorBranchTest {
         
         Job job = new Job();
         job.setName("valid-job-name"); // valid string name
+        job.setStage("test-stage");
+        job.setImage("ubuntu:20.04");
+        job.setScript(Arrays.asList("echo test"));
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
@@ -369,6 +337,167 @@ public class PipelineValidatorBranchTest {
         ValidationResult<Void> result = validator.validate(config);
 
         assertTrue(result.isValid());
+    }
+
+    @Test
+    void testValidateTypeMismatches_WithNumericPipelineName() {
+        // Test validateTypeMismatches with numeric pipeline name
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("123"); // numeric name should be flagged
+        config.setStages(new ArrayList<>());
+
+        ValidationResult<Void> result = validator.validate(config);
+
+        assertFalse(result.isValid());
+        assertTrue(result.getErrors().stream()
+            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `name` key")));
+    }
+
+    @Test
+    void testValidateTypeMismatches_WithNumericPipelineDescription() {
+        // Test validateTypeMismatches with numeric pipeline description
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setDescription("456"); // numeric description should be flagged
+        config.setStages(new ArrayList<>());
+
+        ValidationResult<Void> result = validator.validate(config);
+
+        assertFalse(result.isValid());
+        assertTrue(result.getErrors().stream()
+            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `description` key")));
+    }
+
+    @Test
+    void testValidateTypeMismatches_WithNumericStageName() {
+        // Test validateTypeMismatches with numeric stage name
+        PipelineConfiguration config = new PipelineConfiguration();
+        List<Stage> stages = new ArrayList<>();
+        
+        Stage stage = new Stage();
+        stage.setName("789"); // numeric name should be flagged
+        stage.setJobs(new ArrayList<>());
+        stages.add(stage);
+        
+        config.setStages(stages);
+
+        ValidationResult<Void> result = validator.validate(config);
+
+        assertFalse(result.isValid());
+        assertTrue(result.getErrors().stream()
+            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `name` key")));
+    }
+
+    @Test
+    void testValidateTypeMismatches_WithNumericJobStage() {
+        // Test validateTypeMismatches with numeric job stage
+        PipelineConfiguration config = new PipelineConfiguration();
+        List<Stage> stages = new ArrayList<>();
+        
+        Stage stage = new Stage();
+        stage.setName("test-stage");
+        List<Job> jobs = new ArrayList<>();
+        
+        Job job = new Job();
+        job.setName("test-job");
+        job.setStage("101"); // numeric stage should be flagged
+        job.setImage("ubuntu:20.04");
+        job.setScript(Arrays.asList("echo test"));
+        jobs.add(job);
+        stage.setJobs(jobs);
+        stages.add(stage);
+        
+        config.setStages(stages);
+
+        ValidationResult<Void> result = validator.validate(config);
+
+        assertFalse(result.isValid());
+        assertTrue(result.getErrors().stream()
+            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `stage` key")));
+    }
+
+    @Test
+    void testValidateTypeMismatches_WithNumericJobImage() {
+        // Test validateTypeMismatches with numeric job image
+        PipelineConfiguration config = new PipelineConfiguration();
+        List<Stage> stages = new ArrayList<>();
+        
+        Stage stage = new Stage();
+        stage.setName("test-stage");
+        List<Job> jobs = new ArrayList<>();
+        
+        Job job = new Job();
+        job.setName("test-job");
+        job.setStage("test-stage");
+        job.setImage("202"); // numeric image should be flagged
+        job.setScript(Arrays.asList("echo test"));
+        jobs.add(job);
+        stage.setJobs(jobs);
+        stages.add(stage);
+        
+        config.setStages(stages);
+
+        ValidationResult<Void> result = validator.validate(config);
+
+        assertFalse(result.isValid());
+        assertTrue(result.getErrors().stream()
+            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `image` key")));
+    }
+
+    @Test
+    void testValidateTypeMismatches_WithNumericScriptItem() {
+        // Test validateTypeMismatches with numeric script item
+        PipelineConfiguration config = new PipelineConfiguration();
+        List<Stage> stages = new ArrayList<>();
+        
+        Stage stage = new Stage();
+        stage.setName("test-stage");
+        List<Job> jobs = new ArrayList<>();
+        
+        Job job = new Job();
+        job.setName("test-job");
+        job.setStage("test-stage");
+        job.setImage("ubuntu:20.04");
+        job.setScript(Arrays.asList("303")); // numeric script item should be flagged
+        jobs.add(job);
+        stage.setJobs(jobs);
+        stages.add(stage);
+        
+        config.setStages(stages);
+
+        ValidationResult<Void> result = validator.validate(config);
+
+        assertFalse(result.isValid());
+        assertTrue(result.getErrors().stream()
+            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `script` key")));
+    }
+
+    @Test
+    void testValidateTypeMismatches_WithNumericNeedsItem() {
+        // Test validateTypeMismatches with numeric needs item
+        PipelineConfiguration config = new PipelineConfiguration();
+        List<Stage> stages = new ArrayList<>();
+        
+        Stage stage = new Stage();
+        stage.setName("test-stage");
+        List<Job> jobs = new ArrayList<>();
+        
+        Job job = new Job();
+        job.setName("test-job");
+        job.setStage("test-stage");
+        job.setImage("ubuntu:20.04");
+        job.setScript(Arrays.asList("echo test"));
+        job.setNeeds(Arrays.asList("404")); // numeric needs item should be flagged
+        jobs.add(job);
+        stage.setJobs(jobs);
+        stages.add(stage);
+        
+        config.setStages(stages);
+
+        ValidationResult<Void> result = validator.validate(config);
+
+        assertFalse(result.isValid());
+        assertTrue(result.getErrors().stream()
+            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `needs` key")));
     }
 
     @Test
@@ -383,6 +512,9 @@ public class PipelineValidatorBranchTest {
         
         Job job = new Job();
         job.setName("job1");
+        job.setStage("test-stage");
+        job.setImage("ubuntu:20.04");
+        job.setScript(Arrays.asList("echo test"));
         job.setNeeds(new ArrayList<>()); // no dependencies
         jobs.add(job);
         stage.setJobs(jobs);
@@ -407,6 +539,9 @@ public class PipelineValidatorBranchTest {
         
         Job job = new Job();
         job.setName("job1");
+        job.setStage("test-stage");
+        job.setImage("ubuntu:20.04");
+        job.setScript(Arrays.asList("echo test"));
         job.setNeeds(null); // null needs
         jobs.add(job);
         stage.setJobs(jobs);
