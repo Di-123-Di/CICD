@@ -5,7 +5,8 @@ A Java-based command-line tool for validating YAML pipeline configuration files.
 ## Features
 
 - **YAML Parsing**: Robust YAML file parsing with detailed error reporting
-- **Stage Validation**: 
+- **Pipeline Validation**: 
+  - Validates pipeline configuration structure
   - Ensures at least one stage is defined
   - Validates stage name uniqueness
   - Detects empty stages
@@ -13,6 +14,14 @@ A Java-based command-line tool for validating YAML pipeline configuration files.
   - Validates job name uniqueness across all stages
   - Checks job dependency references
   - Detects circular dependencies using graph algorithms
+- **Execution Plan Generation**: 
+  - Generates execution plans with proper job ordering
+  - Resolves job dependencies using topological sorting
+  - Supports complex dependency graphs
+- **Dryrun Mode**: 
+  - Preview pipeline execution without running jobs
+  - Validate configuration and show execution plan
+  - Safe testing of pipeline configurations
 - **Error Reporting**: Structured error messages with file, line, and column information
 - **CLI Interface**: User-friendly command-line interface with colored output and verbose mode
 
@@ -33,6 +42,9 @@ A Java-based command-line tool for validating YAML pipeline configuration files.
 ```bash
 # Validate a pipeline configuration file
 java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml
+
+# Generate execution plan (dryrun)
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml
 
 # Enable verbose output
 java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml -v
@@ -56,7 +68,11 @@ cd tb-cicd
 
 3. Run the validator:
 ```bash
+# Validate pipeline configuration
 java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml
+
+# Generate execution plan
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml
 ```
 
 ## Usage
@@ -69,6 +85,57 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify
 
 # Validate specific file
 java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/valid-pipeline.yaml
+```
+
+### Dryrun Command
+
+The `dryrun` command validates a pipeline configuration and generates an execution plan without actually running the pipeline.
+
+```bash
+# Generate execution plan for a pipeline
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml
+
+# Dryrun with verbose output
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml -v
+
+# Dryrun with no colored output
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml --no-color
+```
+
+#### Dryrun Example Output
+
+**Successful Execution Plan:**
+```yaml
+execution_plan:
+  stages:
+    - name: "build"
+      jobs:
+        - name: "compile"
+          image: "openjdk:21"
+          script:
+            - "mvn clean compile"
+          needs: []
+        - name: "test"
+          image: "openjdk:21"
+          script:
+            - "mvn test"
+          needs: ["compile"]
+    - name: "deploy"
+      jobs:
+        - name: "package"
+          image: "openjdk:21"
+          script:
+            - "mvn package"
+          needs: ["test"]
+```
+
+**Validation Errors:**
+```bash
+.pipelines/invalid-pipeline.yaml:2:1: duplicate stage name `build`
+.pipelines/invalid-pipeline.yaml:3:1: stage `empty-stage` is empty
+.pipelines/invalid-pipeline.yaml:1:2: duplicate job name `compile`
+.pipelines/invalid-pipeline.yaml:2:1: job `test` references non-existent job `nonexistent-job`
+.pipelines/invalid-pipeline.yaml:1:1: cycle detected in `needs` requirements. job2 -> job1 -> job2
 ```
 
 ### Command Options
@@ -111,52 +178,44 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/valid-pi
 The validator supports YAML configuration files with the following structure:
 
 ```yaml
+name: "CI/CD Pipeline"
+description: "Example pipeline for Java project"
+
 stages:
   - name: build
     jobs:
       - name: compile
         stage: build
+        image: "openjdk:21"
         script:
           - mvn compile
       - name: package
         stage: build
+        image: "openjdk:21"
         script:
           - mvn package
         needs:
           - compile
-        artifacts:
-          paths:
-            - target/*.jar
-          expire_in: 1 week
 
   - name: test
     jobs:
       - name: unit-test
         stage: test
+        image: "openjdk:21"
         script:
           - mvn test
         needs:
           - package
-        services:
-          - name: postgres
-            image: postgres:13
-            variables:
-              POSTGRES_DB: testdb
 
   - name: deploy
     jobs:
       - name: deploy-staging
         stage: deploy
+        image: "openjdk:21"
         script:
           - mvn deploy
         needs:
           - unit-test
-        only:
-          - develop
-
-variables:
-  MAVEN_OPTS: -Xmx512m
-  JAVA_VERSION: 21
 ```
 
 ## Project Structure
