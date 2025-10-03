@@ -2,8 +2,6 @@ package com.company.cicd.common.validation;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.Collections;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class ValidationResultBranchesTest {
@@ -38,5 +36,3 @@ public class ValidationResultBranchesTest {
         assertThat(merged.hasErrors()).isFalse();
     }
 }
-
-

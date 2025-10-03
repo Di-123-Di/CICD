@@ -13,11 +13,15 @@ import java.util.Objects;
  */
 public class PipelineConfiguration {
     
+    @JsonProperty("name")
+    private String name;
+    
+    @JsonProperty("description")
+    private String description;
+    
     @JsonProperty("stages")
     private List<Stage> stages;
     
-    @JsonProperty("variables")
-    private Map<String, String> variables;
     
     @JsonProperty("default")
     private Map<String, Object> defaultConfig;
@@ -39,6 +43,42 @@ public class PipelineConfiguration {
         } else {
             this.stages = null;
         }
+    }
+    
+    /**
+     * Gets the name of the pipeline.
+     *
+     * @return the pipeline name
+     */
+    public String getName() {
+        return name;
+    }
+    
+    /**
+     * Sets the name of the pipeline.
+     *
+     * @param name the pipeline name
+     */
+    public void setName(String name) {
+        this.name = name;
+    }
+    
+    /**
+     * Gets the description of the pipeline.
+     *
+     * @return the pipeline description
+     */
+    public String getDescription() {
+        return description;
+    }
+    
+    /**
+     * Sets the description of the pipeline.
+     *
+     * @param description the pipeline description
+     */
+    public void setDescription(String description) {
+        this.description = description;
     }
     
     /**
@@ -67,31 +107,6 @@ public class PipelineConfiguration {
         }
     }
     
-    /**
-     * Gets the global variables for the pipeline.
-     *
-     * @return the variables map
-     */
-    public Map<String, String> getVariables() {
-        if (variables != null) {
-            return new HashMap<>(variables);
-        } else {
-            return null;
-        }
-    }
-    
-    /**
-     * Sets the global variables for the pipeline.
-     *
-     * @param variables the variables map
-     */
-    public void setVariables(Map<String, String> variables) {
-        if (variables != null) {
-            this.variables = new HashMap<>(variables);
-        } else {
-            this.variables = null;
-        }
-    }
     
     /**
      * Gets the default configuration values.
@@ -128,21 +143,23 @@ public class PipelineConfiguration {
             return false;
         }
         PipelineConfiguration that = (PipelineConfiguration) o;
-        return Objects.equals(stages, that.stages) &&
-               Objects.equals(variables, that.variables) &&
+        return Objects.equals(name, that.name) &&
+               Objects.equals(description, that.description) &&
+               Objects.equals(stages, that.stages) &&
                Objects.equals(defaultConfig, that.defaultConfig);
     }
     
     @Override
     public int hashCode() {
-        return Objects.hash(stages, variables, defaultConfig);
+        return Objects.hash(name, description, stages, defaultConfig);
     }
     
     @Override
     public String toString() {
         return "PipelineConfiguration{" +
-               "stages=" + stages +
-               ", variables=" + variables +
+               "name='" + name + '\'' +
+               ", description='" + description + '\'' +
+               ", stages=" + stages +
                ", defaultConfig=" + defaultConfig +
                '}';
     }

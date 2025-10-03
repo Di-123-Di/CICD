@@ -241,6 +241,8 @@ class CicdCliApplicationTest {
               - name: build
                 jobs:
                   - name: compile
+                    stage: build
+                    image: ubuntu:20.04
                     script:
                       - echo "Building..."
             """;
@@ -412,6 +414,8 @@ class CicdCliApplicationTest {
               - name: build
                 jobs:
                   - name: compile
+                    stage: build
+                    image: ubuntu:20.04
                     script:
                       - echo "Building..."
             """;

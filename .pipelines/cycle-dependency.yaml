@@ -2,18 +2,26 @@ stages:
   - name: Build
     jobs:
       - name: J1
+        stage: Build
+        image: ubuntu:20.04
         needs: [J4]
         script:
           - echo "Job 1"
       - name: J2
+        stage: Build
+        image: ubuntu:20.04
         needs: [J1]
         script:
           - echo "Job 2"
       - name: J3
+        stage: Build
+        image: ubuntu:20.04
         needs: [J2]
         script:
           - echo "Job 3"
       - name: J4
+        stage: Build
+        image: ubuntu:20.04
         needs: [J3]
         script:
           - echo "Job 4"

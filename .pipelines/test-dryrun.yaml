@@ -1,0 +1,28 @@
+stages:
+  - name: build
+    jobs:
+      - name: compile
+        stage: build
+        image: gradle:8.12-jdk21
+        script:
+          - gradle build
+
+  - name: test
+    jobs:
+      - name: test
+        stage: test
+        image: gradle:8.12-jdk21
+        script:
+          - gradle test
+        needs:
+          - compile
+
+  - name: deploy
+    jobs:
+      - name: deploy
+        stage: deploy
+        image: gradle:8.12-jdk21
+        script:
+          - gradle deploy
+        needs:
+          - test

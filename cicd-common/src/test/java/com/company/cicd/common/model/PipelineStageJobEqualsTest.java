@@ -14,13 +14,11 @@ public class PipelineStageJobEqualsTest {
         Job j1 = new Job("a", "s", Arrays.asList("echo"));
         Stage st1 = new Stage("s", Arrays.asList(j1));
         PipelineConfiguration p1 = new PipelineConfiguration(Arrays.asList(st1));
-        p1.setVariables(new HashMap<>());
         p1.setDefaultConfig(new HashMap<>());
 
         Job j2 = new Job("a", "s", Arrays.asList("echo"));
         Stage st2 = new Stage("s", Arrays.asList(j2));
         PipelineConfiguration p2 = new PipelineConfiguration(Arrays.asList(st2));
-        p2.setVariables(new HashMap<>());
         p2.setDefaultConfig(new HashMap<>());
 
         assertThat(p1).isEqualTo(p2);
