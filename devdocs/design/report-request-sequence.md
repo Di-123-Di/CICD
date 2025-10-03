@@ -4,7 +4,7 @@ This document describes the sequence of interactions when processing a report re
 
 ## Use Case: Successful Report Generation
 
-The following sequence diagram shows the complete flow when a user requests a report (job, stage, or pipeline) with valid inputs and successful report generation.
+The following sequence diagram shows the complete flow when a user requests any type of report (job, stage, or pipeline) with valid inputs and successful report generation.
 
 ```mermaid
 sequenceDiagram
@@ -13,10 +13,15 @@ sequenceDiagram
     participant ReportCmd as ReportCommand
     participant Validator as Request Validator
     participant Cache as Cache Manager
-    participant Datastore
+    participant Database as PostgreSQL Database
+    participant ReportGen as Report Generator
     participant Formatter as Report Formatter
     
+    Note over User: User can request any report type
     User->>CLI: cicd report --type=pipeline --id=exec-123
+    Note over User: OR: cicd report --type=stage --id=stage-456
+    Note over User: OR: cicd report --type=job --id=job-789
+    
     CLI->>ReportCmd: execute()
     
     Note over ReportCmd: Validate request parameters
@@ -26,30 +31,56 @@ sequenceDiagram
     Validator-->>ReportCmd: ValidationResult
     
     alt Valid request
-        Note over ReportCmd: Check cache
-        ReportCmd->>Cache: getCachedReport(id)
+        Note over ReportCmd: Check cache for report
+        ReportCmd->>Cache: getCachedReport(type, id)
         Cache-->>ReportCmd: CachedReport or null
         
         alt Report not in cache
-            Note over ReportCmd: Query stored report
-            ReportCmd->>Datastore: getReport(id)
-            Datastore-->>ReportCmd: StoredReport
+            alt Report type is pipeline
+                Note over ReportCmd: Check for stored pipeline report
+                ReportCmd->>Database: getStoredReport(executionId)
+                Database-->>ReportCmd: StoredReport or null
+                
+                alt Stored report exists
+                    Note over ReportCmd: Use stored report
+                    ReportCmd->>ReportCmd: report = storedReport
+                else No stored report
+                    Note over ReportCmd: Generate new pipeline report
+                    ReportCmd->>Database: getExecutionData(type, id)
+                    Database-->>ReportCmd: ExecutionData
+                    ReportCmd->>ReportGen: generateReport(type, executionData)
+                    ReportGen->>ReportGen: aggregateMetrics()
+                    ReportGen->>ReportGen: calculateStatistics()
+                    ReportGen-->>ReportCmd: RawReport
+                    ReportCmd->>Database: storeExecutionReport(executionId, rawReport)
+                    Database-->>ReportCmd: Report stored
+                end
+            else Report type is stage or job
+                Note over ReportCmd: Generate stage/job report from data
+                ReportCmd->>Database: getExecutionData(type, id)
+                Database-->>ReportCmd: ExecutionData
+                ReportCmd->>ReportGen: generateReport(type, executionData)
+                ReportGen->>ReportGen: aggregateMetrics()
+                ReportGen->>ReportGen: calculateStatistics()
+                ReportGen-->>ReportCmd: RawReport
+            end
             
-            Note over ReportCmd: Format for display
+            Note over ReportCmd: Format report for display
             ReportCmd->>Formatter: formatForDisplay(report, format)
-            Formatter->>Formatter: applyTemplate()
+            Formatter->>Formatter: applyTemplate(type)
+            Formatter->>Formatter: formatOutput()
             Formatter-->>ReportCmd: FormattedOutput
             
             Note over ReportCmd: Cache formatted report
-            ReportCmd->>Cache: cacheReport(id, formatted)
+            ReportCmd->>Cache: cacheReport(type, id, formatted)
             
         else Report in cache
             ReportCmd->>ReportCmd: formatted = cachedReport
         end
         
-        Note over ReportCmd: Display report
+        Note over ReportCmd: Display report to user
         ReportCmd->>CLI: print(formatted)
-        CLI->>User: Display report
+        CLI->>User: Display report (Pipeline/Stage/Job)
         
         ReportCmd-->>CLI: Exit code 0
         
@@ -90,33 +121,28 @@ sequenceDiagram
 
 ## Components Description
 
-- **User**: The end user requesting a report
+- **User**: The end user requesting a report (pipeline, stage, or job)
 - **CLI Application**: Main application entry point
 - **ReportCommand**: Command handler for report functionality
-- **Report Request Parser**: Parses and validates report request parameters
 - **Request Validator**: Validates report request against business rules
-- **Query Engine**: Executes queries against the data store
-- **Data Store**: Persistent storage for execution data and reports
-- **Report Generator**: Generates reports from raw data
-- **Report Formatter**: Formats reports for different output types
 - **Cache Manager**: Manages report caching for performance
+- **PostgreSQL Database**: Persistent storage for execution data and reports
+- **Report Generator**: Generates reports from raw execution data with metrics and statistics
+- **Report Formatter**: Formats reports for different output types (JSON, HTML, PDF, etc.)
 
 ## Data Flow
 
-1. **Input**: Report request parameters (type, ID, date range, etc.)
-2. **Parsing**: Request parameters are parsed and validated
-3. **Validation**: Request is validated for correctness and permissions
-4. **Caching**: Check for existing cached report
-5. **Querying**: If not cached, query data store for relevant data
-6. **Generation**: Generate report from raw data with metrics and statistics
-7. **Formatting**: Format report for output (JSON, HTML, PDF, etc.)
-8. **Caching**: Store generated report in cache
-9. **Storage**: Persist report in data store
-10. **Output**: Return formatted report to user
-
-## Report Types Supported
-
-- **Pipeline Report**: Complete pipeline execution summary
-- **Stage Report**: Individual stage execution details
-- **Job Report**: Individual job execution with logs
-- **Custom Reports**: User-defined report configurations
+1. **Input**: Report request parameters (type: pipeline/stage/job, ID, format, etc.)
+2. **Validation**: Request is validated for correctness and report type
+3. **Caching**: Check for existing cached report
+4. **Report Retrieval Strategy**:
+   - **Pipeline Reports**: Check for stored report in database first (generated during execution)
+   - **Stage/Job Reports**: Query execution data and generate report on-demand
+5. **Report Generation** (if needed): Generate report from raw data with:
+   - Aggregated metrics and statistics
+   - Execution timelines and durations
+   - Success/failure rates
+   - Resource utilization
+6. **Formatting**: Format report for output using appropriate template
+7. **Caching**: Store generated report in cache for future requests
+8. **Output**: Return formatted report to user
