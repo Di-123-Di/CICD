@@ -80,12 +80,14 @@ The system includes two main use cases that require detailed sequence diagrams:
 
 ## Error Handling
 
-Both sequence diagrams include error handling paths:
+The sequence diagrams include error handling paths to show system robustness:
 
 - **Validation Errors**: Invalid input parameters or configuration
-- **Execution Errors**: Job execution failures
+- **Execution Errors**: Job execution failures  
 - **Data Errors**: Missing or corrupted data
 - **System Errors**: Infrastructure or connectivity issues
+
+Note: The main focus is on successful execution flows as per requirements, with error handling shown as supplementary information.
 
 ## Performance Considerations
 

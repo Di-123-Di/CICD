@@ -114,7 +114,9 @@ sequenceDiagram
     CLI-->>User: Process completed
 ```
 
-## Alternative Report Request Flow (Error Handling)
+## Error Handling Flow
+
+This section shows how the system handles invalid report requests and error conditions.
 
 ```mermaid
 sequenceDiagram
@@ -123,8 +125,6 @@ sequenceDiagram
     participant ReportCmd as ReportCommand
     participant ReportParser as Report Request Parser
     participant Validator as Request Validator
-    participant QueryEngine as Query Engine
-    participant Datastore as Data Store
 
     User->>CLI: java -jar cicd-cli.jar report --type=invalid --id=999
     CLI->>ReportCmd: execute()
