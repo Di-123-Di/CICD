@@ -8,7 +8,7 @@ This document outlines the technology stack for our custom CI/CD system designed
 
 Our CI/CD system consists of three main components:
 - **CLI**: Command-line interface for local and server-side pipeline execution
-- **Services**: Backend services for pipeline orchestration and execution
+- **Kubernetes Services**: Pod-based backend services for pipeline orchestration and execution
 - **DataStore**: Persistent storage for execution history and configuration
 
 ---
@@ -60,7 +60,35 @@ Our CI/CD system consists of three main components:
 
 ---
 
-## Services Component
+## Kubernetes Services Component
+
+### Container Orchestration
+- **Kubernetes 1.28+**: Container orchestration platform
+  - **Ingress Controller**: Path-based routing and load balancing
+  - **K8s Services**: Service discovery and load balancing
+  - **Pod Management**: Automatic scaling and health management
+  - **ConfigMaps & Secrets**: Configuration and credential management
+
+### Pod Architecture
+Our system consists of specialized pods, each with specific responsibilities:
+
+#### **Pipeline Validation Pod**
+- **Purpose**: Pipeline validation and planning
+- **Technology**: Spring Boot 3.2+ with Java 21
+- **Functions**: YAML parsing, validation, dependency resolution
+- **Connections**: PostgreSQL, Redis, RabbitMQ
+
+#### **Execution Pod**
+- **Purpose**: Docker container execution and job processing
+- **Technology**: Spring Boot 3.2+ with Java 21
+- **Functions**: Docker container management, parallel job processing
+- **Connections**: Docker Engine, PostgreSQL, RabbitMQ
+
+#### **Report Pod**
+- **Purpose**: Analytics and report generation
+- **Technology**: Spring Boot 3.2+ with Java 21
+- **Functions**: Generate reports, analytics, metrics
+- **Connections**: PostgreSQL, Redis
 
 ### Programming Language
 - **Java 21 (LTS)**
@@ -86,7 +114,8 @@ Our CI/CD system consists of three main components:
 - **Docker Java 3.3+**: Docker API client for container management
 - **Spring Data JPA 3.2+**: Database abstraction layer
 - **Testcontainers 1.19+**: Integration testing with real databases
-- **Spring Data Redis**: Redis integration for caching and job queues
+- **Spring Data Redis**: Redis integration for caching
+- **Spring AMQP**: RabbitMQ integration for job queues
 - **Micrometer 1.11+**: Application metrics and monitoring
 
 ### Framework
@@ -97,11 +126,12 @@ Our CI/CD system consists of three main components:
 ## DataStore Component
 
 ### Database Systems
-- **PostgreSQL 15+**: Primary database for production
+- **PostgreSQL 15+**: Primary database for production (External managed service)
   - JSONB support for flexible pipeline configuration storage
   - Strong consistency and ACID compliance
   - Excellent performance with complex queries
   - Full-text search capabilities
+  - High availability with managed service
 
 ### Programming Language
 - **Java 21**: Database interaction and ORM mapping
@@ -123,14 +153,30 @@ Our CI/CD system consists of three main components:
 ## Additional Software Dependencies
 
 ### Container Runtime
-- **Docker 24.0+**: Container execution environment for pipeline jobs
-- **Kubernetes**: Multi-container application orchestration
+- **Docker Engine 24.0+**: Container runtime for pipeline job execution
+  - Runs on host OS of Worker Node 1
+  - Direct socket access from Execution Pod
+  - Container creation, management, and result retrieval
 
 ### Message Queue and Caching
-- **Redis 7.0+**: In-memory data store for:
-  - Job queue management (with Spring Data Redis)
+- **RabbitMQ 3.12+**: Message queue and job routing
+  - Complex routing based on priority, type, dependencies
+  - Guaranteed delivery and dead letter queues
+  - Parallel job processing capabilities
+  - ACK/NACK support for reliable job processing
+
+- **Redis 7.0+**: In-memory data store for caching only
   - Caching parsed pipeline configurations
+  - Session storage and temporary data
+  - Report caching for quick retrieval
   - Real-time status updates and notifications
+
+### Kubernetes Infrastructure
+- **Kubernetes 1.28+**: Container orchestration platform
+  - **Ingress Controller**: Path-based routing (`/pipeline/*`, `/report/*`)
+  - **K8s Services**: Service discovery and load balancing
+  - **Pod Management**: Automatic scaling and health management
+  - **ConfigMaps & Secrets**: Configuration and credential management
 
 ### Development Tools
 - **Git 2.40+**: Version control integration
@@ -146,25 +192,99 @@ Our CI/CD system consists of three main components:
 
 ## Repository Configuration
 
-### Repository Structure
+### Proposed Repository Structure
 ```
-cicd-system/                    # Maven multi-module project
-├── cicd-cli/                  # CLI module with error reporting
+tb-cicd/                       # Maven multi-module project
+├── cicd-validation/           # Centralized Validation Service (Spring Boot)
 │   ├── src/main/java/
-│   │   └── com/company/cicd/cli/
-│   │       ├── commands/      # CLI commands (VerifyCommand)
-│   │       └── validation/    # Pipeline validation logic
-│   └── src/test/java/         # Comprehensive test suite
-├── cicd-common/               # Shared utilities and models
+│   │   └── com/company/cicd/validation/
+│   │       ├── cli/           # CLI module with commands
+│   │       │   ├── commands/  # CLI commands (VerifyCommand, RunCommand, ReportCommand)
+│   │       │   ├── client/    # HTTP client for K8s services
+│   │       │   └── config/    # CLI configuration
+│   │       ├── common/        # Shared utilities and models
+│   │       │   ├── model/     # YAML data models (Pipeline, Job, Stage)
+│   │       │   ├── validation/# Validation error classes
+│   │       │   ├── yaml/      # YAML parsing utilities
+│   │       │   ├── dto/       # Data transfer objects
+│   │       │   └── exception/ # Common exceptions
+│   │       ├── pipeline/      # Pipeline validation logic
+│   │       │   ├── validation/# Complex validation (dependencies, cycles)
+│   │       │   ├── cache/     # Redis caching service
+│   │       │   ├── queue/     # RabbitMQ job publishing
+│   │       │   └── database/  # PostgreSQL integration
+│   │       ├── api/           # Validation API endpoints
+│   │       │   ├── controller/# REST API endpoints
+│   │       │   └── service/   # Business logic
+│   │       └── config/        # Configuration classes
+│   ├── src/main/resources/
+│   │   ├── application.yml    # Spring Boot configuration
+│   │   ├── logback-spring.xml # Logging configuration
+│   │   └── cli-application.yml # CLI-specific configuration
+│   ├── src/test/java/         # Comprehensive test suite
+│   │   ├── cli/               # CLI tests
+│   │   ├── common/            # Common utility tests
+│   │   ├── pipeline/          # Pipeline validation tests
+│   │   └── integration/       # Integration tests
+│   └── Dockerfile             # Container image definition
+├── cicd-execution/            # Execution Pod (Spring Boot)
 │   ├── src/main/java/
-│   │   └── com/company/cicd/common/
-│   │       ├── model/         # YAML data models
-│   │       ├── validation/    # Validation error classes
-│   │       └── yaml/          # YAML parsing utilities
-│   └── src/test/java/         # Unit tests
-├── dev-docs/                  # Documentation
+│   │   └── com/company/cicd/execution/
+│   │       ├── docker/        # Docker container management
+│   │       ├── queue/         # RabbitMQ job consumption
+│   │       ├── database/      # PostgreSQL integration
+│   │       ├── service/       # Business logic
+│   │       └── config/        # Configuration classes
+│   ├── src/main/resources/
+│   │   ├── application.yml    # Spring Boot configuration
+│   │   └── logback-spring.xml # Logging configuration
+│   ├── src/test/java/         # Unit and integration tests
+│   └── Dockerfile             # Container image definition
+├── cicd-report/               # Report Pod (Spring Boot)
+│   ├── src/main/java/
+│   │   └── com/company/cicd/report/
+│   │       ├── analytics/     # Report generation
+│   │       ├── cache/         # Redis caching
+│   │       ├── database/      # PostgreSQL queries
+│   │       ├── controller/    # REST API endpoints
+│   │       └── service/       # Business logic
+│   ├── src/main/resources/
+│   │   ├── application.yml    # Spring Boot configuration
+│   │   └── logback-spring.xml # Logging configuration
+│   ├── src/test/java/         # Unit and integration tests
+│   └── Dockerfile             # Container image definition
+├── k8s/                      # Kubernetes manifests
+│   ├── namespace.yaml         # Namespace definition
+│   ├── ingress.yaml          # Ingress Controller configuration
+│   ├── services.yaml         # K8s Services definitions
+│   ├── deployments.yaml      # Pod deployments
+│   ├── configmaps.yaml       # Configuration management
+│   ├── secrets.yaml          # Secret management
+│   ├── rabbitmq/             # RabbitMQ deployment
+│   │   ├── deployment.yaml
+│   │   ├── service.yaml
+│   │   └── configmap.yaml
+│   └── redis/                # Redis deployment
+│       ├── deployment.yaml
+│       ├── service.yaml
+│       └── configmap.yaml
+├── docker-compose/           # Local development environment
+│   ├── docker-compose.yml    # Local services (PostgreSQL, Redis, RabbitMQ)
+│   ├── docker-compose.dev.yml # Development overrides
+│   └── .env.example          # Environment variables template
+├── scripts/                  # Build and deployment scripts
+│   ├── build.sh              # Build all modules
+│   ├── test.sh               # Run all tests
+│   ├── deploy-k8s.sh         # Deploy to Kubernetes
+│   ├── install-macos.sh      # macOS installation script
+│   └── install.sh            # Linux installation script
+├── dev-docs/                 # Documentation
+│   ├── design/               # System design documents
+│   │   ├── high-level-design.md
+│   │   ├── alternative-designs.md
+│   │   └── sequence-diagrams.md
 │   └── reports/
-│       └── tech-stack.md      # Technology stack documentation
+│       └── tech-stack.md     # Technology stack documentation
 ├── .pipelines/               # Example pipeline configurations
 │   ├── valid-pipeline.yaml    # Complete valid pipeline example
 │   ├── invalid-pipeline.yaml  # Comprehensive error examples
@@ -172,11 +292,22 @@ cicd-system/                    # Maven multi-module project
 │   ├── cycle-dependency.yaml  # Circular dependency detection
 │   ├── missing-reference.yaml # Missing job references
 │   └── duplicate-names.yaml   # Duplicate name validation
-└── pom.xml                   # Parent POM configuration
+├── .github/                  # GitHub Actions workflows
+│   └── workflows/
+│       ├── pr-validation.yml  # Pull request validation
+│       ├── main-validation.yml # Main branch validation
+│       └── release.yml        # Release pipeline
+├── cicd                      # CLI executable (generated from cicd-validation)
+├── cicd.bat                  # Windows CLI executable
+├── mvnw                      # Maven wrapper
+├── mvnw.cmd                  # Windows Maven wrapper
+├── pom.xml                   # Parent POM configuration
+├── README.md                 # Project documentation
+└── LICENSE                   # License file
 ```
 
 ### Repository Names
-1. **`cicd-system`**: Main Maven multi-module repository
+1. **`tb-cicd`**: Main Maven multi-module repository
 
 
 ---
