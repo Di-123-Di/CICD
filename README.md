@@ -122,7 +122,7 @@ cicd.bat --help
 ### Option 3: Using the Pre-built JAR
 
 1. Download the JAR file:
-   - **Pre-built**: Download from [releases page](https://github.com/CS7580-SEA-2025/tb-cicd/releases) (v0.0.1+)
+   - **Pre-built**: Download from [releases page](https://github.com/CS7580-SEA-2025/tb-cicd/releases) (v0.0.3+)
    - **Build yourself**: See "Building from Source" section below
 2. Run the validator:
 
@@ -190,13 +190,13 @@ The `dryrun` command validates a pipeline configuration and generates an executi
 
 ```bash
 # Generate execution plan for a pipeline
-java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml
+cicd dryrun .pipelines/pipeline.yaml
 
 # Dryrun with verbose output
-java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml -v
+cicd dryrun .pipelines/pipeline.yaml -v
 
 # Dryrun with no colored output
-java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml --no-color
+cicd dryrun .pipelines/pipeline.yaml --no-color
 ```
 
 #### Dryrun Example Output
