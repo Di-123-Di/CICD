@@ -332,6 +332,12 @@ cicd-system/
 │   │       ├── commands/        # CLI commands
 │   │       └── validation/      # Pipeline validation logic
 │   └── pom.xml
+├── tests/                # Test files
+│   └── bats/             # Bats integration tests
+│       ├── cli.bats      # CLI functionality tests
+│       ├── verify.bats   # Verify command tests
+│       ├── dryrun.bats   # Dryrun command tests
+│       └── test_helper/  # Bats test helpers
 ├── .pipelines/           # Example pipeline configurations
 │   ├── valid-pipeline.yaml      # Complete valid pipeline example
 │   ├── invalid-pipeline.yaml    # Comprehensive error examples
@@ -421,6 +427,43 @@ The project includes several code quality tools:
 # Full build with tests
 ./mvnw clean package
 ```
+
+## Testing
+
+The project includes comprehensive testing at multiple levels:
+
+### Unit Tests (JUnit 5)
+```bash
+# Run all unit tests
+./mvnw test
+
+# Run tests for specific module
+./mvnw test -pl cicd-cli
+./mvnw test -pl cicd-common
+
+# Run tests with coverage
+./mvnw clean verify
+```
+
+### Integration Tests (Bats)
+```bash
+# Install Bats (if not already installed)
+# macOS: brew install bats-core
+# Ubuntu: apt-get install bats
+
+# Run all Bats tests
+./run-bats-tests.sh
+
+# Run specific Bats test files
+bats tests/bats/cli.bats
+bats tests/bats/verify.bats
+bats tests/bats/dryrun.bats
+```
+
+### Test Coverage
+- **Target**: 70% line coverage
+- **Tools**: JaCoCo Maven plugin
+- **Reports**: Generated in `target/site/jacoco/`
 
 ## Technology Stack
 
