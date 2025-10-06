@@ -134,3 +134,74 @@ The system includes two main use cases that require detailed sequence diagrams:
 - **On-Demand Generation**: Stage/Job reports generated fresh with latest data
 - **Caching Strategy**: Reports are cached to avoid regeneration
 - **Data Optimization**: Queries are optimized for performance
+
+## MVP (Minimum Viable Product) Architecture
+
+The MVP version provides simplified sequence diagrams without Ingress Controller, RabbitMQ, and Redis components. This allows for rapid development and testing with minimal infrastructure complexity.
+
+### MVP Sequence Diagrams
+
+**File**: [pipeline-execution-sequence.md](./pipeline-execution-sequence.md)
+
+**Use Cases**: 
+- **MVP Run Command**: Execute pipeline with direct HTTP calls and synchronous processing
+
+**Key Components**:
+- CLI Application
+- Pipeline Service (LoadBalancer)
+- Execution Service (LoadBalancer) 
+- Report Service (LoadBalancer)
+- Pipeline Validation Pod
+- Execution Pod
+- Report Pod
+- PostgreSQL Database
+- Docker Engine
+
+**Flow Summary**:
+
+**MVP Run Command**:
+1. User executes run command with YAML file
+2. CLI calls Pipeline Service directly
+3. Pipeline Pod validates and plans
+4. Pipeline Pod calls Execution Service directly via HTTP
+5. Execution Pod processes jobs synchronously using Docker
+6. Job results stored in PostgreSQL database
+7. Report Pod generates execution report
+8. Execution summary returned to CLI
+
+**Key MVP Differences**:
+- **No Ingress Controller**: Direct LoadBalancer services
+- **No RabbitMQ**: Direct HTTP calls between pods
+- **No Redis**: Direct database access
+- **Synchronous Processing**: Jobs processed one at a time
+- **Simpler Networking**: Fewer network hops
+
+### MVP Report Request Flow
+
+**File**: [report-request-sequence.md](./report-request-sequence.md)
+
+**Use Cases**: 
+- **MVP Report Command**: Generate pipeline, stage, or job reports with direct database access
+
+**Key Components**:
+- CLI Application
+- Report Service (LoadBalancer)
+- Report Pod
+- PostgreSQL Database
+- Report Formatter
+
+**Flow Summary**:
+
+**MVP Report Command**:
+1. User executes report command with type and ID
+2. CLI calls Report Service directly
+3. Report Pod validates request parameters
+4. Report Pod queries database for execution data
+5. Report is generated and formatted on-demand
+6. Formatted report is returned to CLI
+
+**Key MVP Report Differences**:
+- **No Ingress Controller**: Direct LoadBalancer service
+- **No Redis Caching**: Reports generated on-demand every time
+- **Direct Database Access**: No cache layer
+- **Simpler Networking**: Fewer network hops

@@ -2,7 +2,7 @@
 
 This document describes the sequence of interactions when executing a valid YAML pipeline configuration file.
 
-## Use Case: Run Command (Pipeline Execution)
+## Full Architecture: Run Command (Pipeline Execution)
 
 The following sequence diagram shows the complete flow when a user runs the actual pipeline execution command. This represents the full system architecture with caching, database storage, and container execution.
 
@@ -179,4 +179,130 @@ sequenceDiagram
 12. **Status Updates**: Job results, status updates, and execution metadata stored in database
 13. **Report Generation**: Report Pod generates execution report, caches it, and stores in database
 14. **Response**: Execution status and results returned through Ingress to CLI to User
+
+## MVP (Minimum Viable Product) Architecture
+
+The MVP version provides a simplified execution flow without Ingress Controller, RabbitMQ, and Redis. This allows for rapid development and testing with minimal infrastructure complexity.
+
+### MVP: Run Command (Pipeline Execution)
+
+```mermaid
+sequenceDiagram
+    participant User as User
+    participant CLI as CLI Application
+    participant PipelineService as Pipeline Service
+    participant ExecutionService as Execution Service
+    participant ReportService as Report Service
+    participant PipelinePod as Pipeline Validation Pod
+    participant ExecutionPod as Execution Pod
+    participant ReportPod as Report Pod
+    participant PostgreSQL as PostgreSQL Database
+    participant Docker as Docker Engine
+
+    User->>CLI: java -jar cicd-cli.jar run pipeline.yaml
+    CLI->>PipelineService: POST /pipeline/run
+    PipelineService->>PipelinePod: validateAndPlan(pipelineConfig)
+    
+    Note over PipelinePod: Parse and validate YAML configuration
+    PipelinePod->>PipelinePod: parseYamlConfiguration(pipelineConfig)
+    PipelinePod->>PipelinePod: validateYamlSyntax()
+    PipelinePod->>PipelinePod: validateStages()
+    PipelinePod->>PipelinePod: validateJobs()
+    PipelinePod->>PipelinePod: validateJobReferences()
+    PipelinePod->>PipelinePod: validateCircularDependencies()
+    PipelinePod->>PipelinePod: validateTypeMismatches()
+    
+    alt Validation successful
+        Note over PipelinePod: Generate execution plan
+        PipelinePod->>PipelinePod: buildDependencyGraph()
+        PipelinePod->>PipelinePod: topologicalSort()
+        PipelinePod->>PipelinePod: createExecutionStages()
+        
+        Note over PipelinePod: Store pipeline execution record
+        PipelinePod->>PostgreSQL: createPipelineExecution(pipelineConfig, executionPlan)
+        PostgreSQL-->>PipelinePod: executionId
+        
+        Note over PipelinePod: Direct HTTP call to Execution Pod
+        PipelinePod->>ExecutionService: POST /execution/run
+        ExecutionService->>ExecutionPod: executePipeline(executionPlan, executionId)
+        
+        PipelinePod-->>PipelineService: ExecutionPlan(executionId)
+        PipelineService-->>CLI: Execution started (executionId)
+        CLI-->>User: Pipeline execution started (executionId)
+        
+        Note over ExecutionPod: Process jobs synchronously
+        loop For each job in execution plan
+            Note over ExecutionPod: Process job execution
+            ExecutionPod->>PostgreSQL: updateJobStatus(jobId, "RUNNING")
+            PostgreSQL-->>ExecutionPod: Job status updated
+            
+            ExecutionPod->>Docker: pullImage(job.image)
+            Docker-->>ExecutionPod: Image ready
+            
+            ExecutionPod->>Docker: createContainer(job)
+            Docker-->>ExecutionPod: Container created
+            
+            ExecutionPod->>Docker: executeScript(job.script)
+            Docker->>Docker: Run job script
+            Docker-->>ExecutionPod: JobResult(jobName, exitCode, output, error, duration)
+            
+            Note over ExecutionPod: Store job execution result
+            ExecutionPod->>PostgreSQL: updateJobResult(jobId, jobResult)
+            PostgreSQL-->>ExecutionPod: Job result stored
+            
+            ExecutionPod->>PostgreSQL: updateJobStatus(jobId, jobResult.getStatus())
+            PostgreSQL-->>ExecutionPod: Final job status updated
+            
+            Note over ExecutionPod: Send execution update to Report Pod
+            ExecutionPod->>ReportService: POST /report/update
+            ReportService->>ReportPod: sendExecutionUpdate(jobResult)
+            ReportPod-->>ExecutionPod: Update received
+        end
+        
+        Note over ReportPod: Generate execution report
+        ReportPod->>PostgreSQL: queryJobResults(executionId)
+        PostgreSQL-->>ReportPod: Job results
+        ReportPod->>ReportPod: aggregateResults()
+        ReportPod->>ReportPod: generateExecutionReport()
+        
+        Note over ReportPod: Store execution report
+        ReportPod->>PostgreSQL: storeExecutionReport(executionId, report)
+        PostgreSQL-->>ReportPod: Report stored
+        
+        ReportPod->>PostgreSQL: updatePipelineStatus(executionId, "COMPLETED")
+        PostgreSQL-->>ReportPod: Pipeline status updated
+        
+        ReportPod-->>ExecutionPod: ExecutionReport
+        ExecutionPod-->>ExecutionService: ExecutionResult.SUCCESS
+        ExecutionService-->>PipelineService: Execution completed
+        PipelineService-->>CLI: Execution completed
+        CLI-->>User: Pipeline execution completed successfully
+        
+    else Validation failed
+        PipelinePod-->>PipelineService: ValidationError(errors)
+        PipelineService-->>CLI: Validation failed
+        CLI-->>User: Pipeline validation failed
+    end
+```
+
+### MVP Components Description
+
+#### **MVP Architecture Components**
+- **User**: The end user executing the CLI command
+- **CLI Application**: Main application entry point with direct service calls
+- **Pipeline Service**: LoadBalancer service for pipeline validation
+- **Execution Service**: LoadBalancer service for pipeline execution
+- **Report Service**: LoadBalancer service for report generation
+- **Pipeline Validation Pod**: Validates pipeline configurations and generates execution plans
+- **Execution Pod**: Executes pipelines synchronously using Docker containers
+- **Report Pod**: Generates execution reports and analytics
+- **PostgreSQL Database**: Persistent storage for execution records and results
+- **Docker Engine**: Container runtime for job execution
+
+#### **Key MVP Differences**
+- **No Ingress Controller**: Direct LoadBalancer services
+- **No RabbitMQ**: Direct HTTP calls between pods
+- **No Redis**: Direct database access
+- **Synchronous Processing**: Jobs processed one at a time
+- **Simpler Networking**: Fewer network hops
 

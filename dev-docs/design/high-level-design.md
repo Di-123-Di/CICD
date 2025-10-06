@@ -4,6 +4,9 @@
 
 This document presents the high-level system design of the CI/CD Pipeline Management System. The system follows a three-tier architecture: Client, Service, and Database (with Cache), designed to enable pipeline execution and management.
 
+
+
+
 ## High Level System Architecture
 
 ```mermaid
@@ -387,3 +390,244 @@ This high-level system design provides a Kubernetes-native architecture for a CI
 The technology stack is carefully chosen to provide enterprise-grade features with Kubernetes orchestration. The design focuses on CLI-first developer experience while leveraging Kubernetes for scalability and reliability.
 
 The architecture supports both local development workflows and production deployments, making it suitable for individual developers, small teams, and organizations that need a reliable, scalable CI/CD solution with modern container orchestration.
+
+## MVP (Minimum Viable Product) Architecture
+
+The MVP version provides a simplified architecture that removes complex infrastructure components while maintaining core functionality. This allows for rapid development and deployment with minimal operational overhead.
+
+### MVP System Architecture
+
+```mermaid
+graph TB
+    %% Users
+    User[👤 User]
+    
+    %% Client Tier
+    subgraph Client["🖥️ Client"]
+        CLI[CLI Tool<br/>Java 21 + Picocli]
+    end
+    
+    %% Single Application Server
+    subgraph AppServer["🖥️ Application Server"]
+        subgraph AppPods["Application Pods"]
+            PipelinePod[Pipeline Validation Pod<br/>Spring Boot 3.2+]
+            ExecutionPod[Execution Pod<br/>Spring Boot 3.2+]
+            ReportPod[Report Pod<br/>Spring Boot 3.2+]
+        end
+        
+        subgraph AppServices["K8s Services"]
+            PipelineService[Pipeline Service<br/>LoadBalancer]
+            ExecutionService[Execution Service<br/>LoadBalancer]
+            ReportService[Report Service<br/>LoadBalancer]
+        end
+        
+        DockerEngine[Docker Engine<br/>Container Runtime]
+    end
+    
+    %% External Database
+    subgraph ExternalDB["💾 External Database"]
+        PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>Managed Service)]
+    end
+    
+    %% User to Client (Bidirectional)
+    User <-->|"Commands & Responses"| CLI
+    
+    %% Client to Services (Bidirectional)
+    CLI <-->|"HTTP/REST"| PipelineService
+    CLI <-->|"HTTP/REST"| ExecutionService
+    CLI <-->|"HTTP/REST"| ReportService
+    
+    %% Service to Pod Communication (Bidirectional)
+    PipelineService <-->|"Routes to"| PipelinePod
+    ExecutionService <-->|"Routes to"| ExecutionPod
+    ReportService <-->|"Routes to"| ReportPod
+    
+    %% Pod to Pod Communication (Bidirectional)
+    PipelinePod <-->|"Direct HTTP Calls"| ExecutionPod
+    ExecutionPod -->|"Execution Updates"| ReportPod
+    
+    %% Pod to External Database (Bidirectional)
+    PipelinePod <-->|"Store Validation Results"| PostgreSQL
+    ExecutionPod <-->|"Execution Logs"| PostgreSQL
+    ReportPod <-->|"Query Data"| PostgreSQL
+    
+    %% Pod to Docker (Bidirectional)
+    ExecutionPod <-->|"Create Containers & Get Results"| DockerEngine
+    
+    %% Styling
+    classDef userClass fill:#e1f5fe,stroke:#01579b,stroke-width:3px
+    classDef clientClass fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef appPodClass fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef k8sServiceClass fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    classDef externalClass fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    classDef dockerClass fill:#e3f2fd,stroke:#0277bd,stroke-width:2px
+    
+    class User userClass
+    class CLI clientClass
+    class PipelinePod,ExecutionPod,ReportPod appPodClass
+    class PipelineService,ExecutionService,ReportService k8sServiceClass
+    class PostgreSQL externalClass
+    class DockerEngine dockerClass
+```
+
+### MVP Components
+
+#### **Removed Components**
+- **Ingress Controller**: Replaced with direct LoadBalancer services
+- **RabbitMQ**: Replaced with direct HTTP calls between pods
+- **Redis**: Removed caching layer (direct database access)
+
+#### **Simplified Communication**
+- **Direct HTTP Calls**: Pipeline Pod calls Execution Pod directly via HTTP
+- **Synchronous Processing**: Jobs are processed synchronously instead of queued
+- **No Message Queues**: Direct pod-to-pod communication
+- **No Caching**: Direct database access for all operations
+
+### MVP Communication Patterns
+
+#### **Request Flow**
+1. **User** → **CLI** → **Service LoadBalancer** → **Application Pod**
+2. **Pipeline Pod** → **Execution Pod** (direct HTTP call)
+3. **Execution Pod** → **Docker Engine** (container execution)
+4. **Execution Pod** → **PostgreSQL** (store results)
+5. **Execution Pod** → **Report Pod** (execution updates)
+6. **Response** flows back through the same path
+
+#### **Key Differences from Full Architecture**
+- **No Ingress**: Direct LoadBalancer services for each pod
+- **No Queuing**: Synchronous job processing
+- **No Caching**: Direct database access
+- **Simpler Networking**: Fewer network hops
+
+### MVP Pod Responsibilities
+
+#### **Pipeline Validation Pod**
+- **Purpose**: Pipeline validation and planning
+- **Functions**: YAML parsing, validation, dependency resolution
+- **Connections**: 
+  - **PostgreSQL**: Store validation results
+  - **Execution Pod**: Direct HTTP call to execute pipeline
+
+#### **Execution Pod**
+- **Purpose**: Pipeline execution with synchronous processing
+- **Functions**: Docker container management, job execution
+- **Connections**:
+  - **Docker Engine**: Create and manage containers
+  - **PostgreSQL**: Store execution logs and results
+  - **Report Pod**: Send execution updates
+
+#### **Report Pod**
+- **Purpose**: Report generation
+- **Functions**: Generate reports from execution data
+- **Connections**:
+  - **PostgreSQL**: Query execution data
+  - **Execution Pod**: Receive execution updates
+
+### MVP Benefits
+
+#### **Simplified Deployment**
+- **Fewer Components**: 3 pods instead of 6+ pods
+- **No Message Queues**: No RabbitMQ setup required
+- **No Caching Layer**: No Redis configuration needed
+- **Direct Communication**: Simpler networking
+
+#### **Reduced Complexity**
+- **Synchronous Processing**: Easier to understand and debug
+- **Direct Database Access**: No cache invalidation concerns
+- **Fewer Dependencies**: Less infrastructure to manage
+- **Faster Development**: Quicker to implement and test
+
+#### **Lower Resource Requirements**
+- **Fewer Pods**: Reduced memory and CPU usage
+- **No Queue Infrastructure**: No RabbitMQ resources
+- **No Cache Infrastructure**: No Redis resources
+- **Simpler Networking**: Less network overhead
+
+### MVP Limitations
+
+#### **Scalability Constraints**
+- **Synchronous Processing**: Jobs block until completion
+- **No Parallel Job Processing**: Limited concurrent execution
+- **No Queue Resilience**: No retry mechanisms for failed jobs
+- **Single Point of Failure**: Each pod is a potential bottleneck
+
+#### **Performance Limitations**
+- **No Caching**: Repeated database queries
+- **No Job Queuing**: No background processing
+- **Direct Database Access**: Potential database bottlenecks
+- **Synchronous Execution**: Slower response times
+
+#### **Operational Limitations**
+- **No Dead Letter Queues**: Failed jobs require manual intervention
+- **No Job Retry Logic**: Failed jobs must be manually restarted
+- **No Advanced Monitoring**: Limited queue and cache metrics
+- **No Load Balancing**: Limited horizontal scaling
+
+### MVP Use Cases
+
+#### **Ideal For**
+- **Development and Testing**: Quick setup for development
+- **Small Teams**: Limited concurrent users
+- **Simple Pipelines**: Basic pipeline configurations
+- **Proof of Concept**: Demonstrating core functionality
+- **Learning**: Understanding system behavior
+
+#### **Not Suitable For**
+- **Production Workloads**: Limited scalability and resilience
+- **High Concurrency**: Synchronous processing limitations
+- **Complex Pipelines**: No advanced job management
+- **Enterprise Use**: Missing production features
+
+### Migration Path from MVP to Full Architecture
+
+#### **Phase 1: Add Ingress Controller**
+- Deploy Ingress Controller pod
+- Replace LoadBalancer services with ClusterIP services
+- Update CLI to use single Ingress endpoint
+- **Benefits**: Centralized routing, path-based routing
+
+#### **Phase 2: Add Redis Caching**
+- Deploy Redis pod and service
+- Update pods to use Redis for caching
+- Implement cache invalidation logic
+- **Benefits**: Improved performance, reduced database load
+
+#### **Phase 3: Add RabbitMQ Queuing**
+- Deploy RabbitMQ pod and service
+- Implement job queuing in Pipeline Pod
+- Add job consumption in Execution Pod
+- **Benefits**: Asynchronous processing, job resilience
+
+#### **Phase 4: Add Advanced Features**
+- Implement dead letter queues
+- Add job retry logic
+- Implement advanced monitoring
+- **Benefits**: Production-ready features
+
+### MVP vs Full Architecture Comparison
+
+| Feature | MVP | Full Architecture |
+|---------|-----|-------------------|
+| **Components** | 3 pods | 6+ pods |
+| **Communication** | Direct HTTP | HTTP + Message Queues |
+| **Processing** | Synchronous | Asynchronous |
+| **Caching** | None | Redis |
+| **Scalability** | Limited | High |
+| **Complexity** | Low | High |
+| **Resource Usage** | Low | High |
+| **Development Speed** | Fast | Slower |
+| **Production Ready** | No | Yes |
+
+### MVP Implementation Strategy
+
+#### **Start with MVP**
+1. **Rapid Prototyping**: Quick development and testing
+2. **Core Functionality**: Focus on essential features
+3. **User Feedback**: Gather requirements and feedback
+4. **Iterative Development**: Add features incrementally
+
+#### **Gradual Migration**
+1. **Monitor Performance**: Identify bottlenecks
+2. **Add Components**: Introduce Ingress, Redis, RabbitMQ
+3. **Optimize**: Fine-tune based on usage patterns
+4. **Scale**: Add more pods as needed
