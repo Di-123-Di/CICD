@@ -3,11 +3,13 @@ stages:
     jobs:
       - name: compile
         stage: build
+        image: maven:3.8.6-openjdk-11
         script:
           - mvn compile
 
       - name: package
         stage: build
+        image: maven:3.8.6-openjdk-11
         script:
           - mvn package
         needs:
@@ -18,6 +20,7 @@ stages:
     jobs:
       - name: unit-test
         stage: test
+        image: maven:3.8.6-openjdk-11
         script:
           - mvn test
         needs:
@@ -25,6 +28,7 @@ stages:
 
       - name: integration-test
         stage: test
+        image: maven:3.8.6-openjdk-11
         script:
           - mvn verify
         needs:
@@ -35,6 +39,7 @@ stages:
     jobs:
       - name: deploy-staging
         stage: deploy
+        image: maven:3.8.6-openjdk-11
         script:
           - mvn deploy
         needs:
@@ -43,6 +48,7 @@ stages:
 
       - name: deploy-production
         stage: deploy
+        image: maven:3.8.6-openjdk-11
         script:
           - mvn deploy -P production
         needs:

@@ -393,19 +393,6 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/duplicat
 
 ## Development
 
-### Running Tests
-
-```bash
-# Run all tests
-./mvnw test
-
-# Run tests with coverage
-./mvnw test jacoco:report
-
-# Run only unit tests
-./mvnw test -Dtest="*Test"
-```
-
 ### Code Quality
 
 The project includes several code quality tools:
@@ -438,8 +425,8 @@ The project includes comprehensive testing at multiple levels:
 ./mvnw test
 
 # Run tests for specific module
-./mvnw test -pl cicd-cli
-./mvnw test -pl cicd-common
+./mvnw test -pl cicd-cli -am
+./mvnw test -pl cicd-common -am
 
 # Run tests with coverage
 ./mvnw clean verify
