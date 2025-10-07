@@ -6,12 +6,12 @@
 |------|--------|----------|
 | [Implement DryrunCommand Base and Core Logic](https://github.com/CS7580-SEA-2025/tb-cicd/issues/14) | M | @Di-123-Di |
 | [Complete Dryrun Integration and Testing](https://github.com/CS7580-SEA-2025/tb-cicd/issues/15) | S | @Di-123-Di |
-| [Create High-Level System Design Diagram](https://github.com/CS7580-SEA-2025/tb-cicd/issues/16) | M | @Di-123-Di |
-| [Create Pipeline Execution Sequence Diagram](https://github.com/CS7580-SEA-2025/tb-cicd/issues/17) | S | @Di-123-Di |
+| [Create High-Level System Design Diagram](https://github.com/CS7580-SEA-2025/tb-cicd/issues/16) | M | @linmengl28 |
+| [Create Pipeline Execution Sequence Diagram](https://github.com/CS7580-SEA-2025/tb-cicd/issues/17) | S | @linmengl28, @Di-123-Di |
 | [Create Report Request Sequence Diagram](https://github.com/CS7580-SEA-2025/tb-cicd/issues/18) | M | @linmengl28 |
 | [Fix README Documentation](https://github.com/CS7580-SEA-2025/tb-cicd/issues/19) | M | @linmengl28 |
 | [Update Tech-Stack Documentation](https://github.com/CS7580-SEA-2025/tb-cicd/issues/20) | S | @linmengl28 |
-| [Create Week 2 Issues and Weekly Report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/21) | S | @linmengl28 |
+| [Create Week 2 Issues and Weekly Report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/21) | S | @Di-123-Di |
 
 Notes:
 - Code for Week 2 is in `main`; Week 1 implementation remains in `sprint1`.
