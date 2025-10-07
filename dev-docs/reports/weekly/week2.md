@@ -29,8 +29,8 @@ Notes:
 | [Implement run: command parsing to execution dispatch](https://github.com/CS7580-SEA-2025/tb-cicd/issues/27) | M | @Di-123-Di |
 | [Implement run: local executor and container command builder](https://github.com/CS7580-SEA-2025/tb-cicd/issues/28) | M | @Di-123-Di |
 | [Extend YAML validation: needs non-empty and same-stage constraint](https://github.com/CS7580-SEA-2025/tb-cicd/issues/29) | M | @linmengl28 |
-| [Improve error messages with precise types/locations for new rules](https://github.com/CS7580-SEA-2025/tb-cicd/issues/30) | M | @linmengl28 |
-| [Persist run records: schema and local storage wiring](https://github.com/CS7580-SEA-2025/tb-cicd/issues/31) | M | @Di-123-Di |
+| [Improve error messages with precise types/locations for new rules](https://github.com/CS7580-SEA-2025/tb-cicd/issues/30) | M | @Di-123-Di |
+| [Persist run records: schema and local storage wiring](https://github.com/CS7580-SEA-2025/tb-cicd/issues/31) | M | @linmengl28 |
 | [Implement report: pipeline and run views](https://github.com/CS7580-SEA-2025/tb-cicd/issues/32) | M | @linmengl28 |
 | [Implement report: stage and job views](https://github.com/CS7580-SEA-2025/tb-cicd/issues/33) | S | @Di-123-Di |
 | [Add CI pipelines for PR, main, and release](https://github.com/CS7580-SEA-2025/tb-cicd/issues/34) | S | @linmengl28 |
