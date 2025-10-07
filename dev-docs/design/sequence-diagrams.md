@@ -21,35 +21,36 @@ The system includes two main use cases that require detailed sequence diagrams:
 
 **Key Components**:
 - CLI Application
-- DryrunCommand (validation and preview only)
-- RunCommand (actual execution with database storage)
-- YAML Parser
-- Pipeline Validator
-- Execution Plan Generator
-- Pipeline Executor (Run command only)
-- PostgreSQL Database (Run command only)
-- Docker Engine (Run command only)
-- Report Generator (Run command only)
+- Pipeline Service (JAR)
+- Job Consumer Service (JAR)
+- PostgreSQL Database (External)
+- RabbitMQ (Message Queue)
 
 **Flow Summary**:
 
 **Dryrun Command**:
 1. User executes dryrun command with YAML file
-2. YAML file is parsed and validated
-3. Pipeline configuration is validated
+2. CLI calls Pipeline Service directly via method call
+3. Pipeline Service validates configuration
 4. Execution plan is generated with dependency resolution
-5. YAML execution plan is printed to console
+5. YAML execution plan is returned to CLI
 
 **Run Command**:
 1. User executes run command with YAML file
-2. YAML file is parsed and validated
-3. Pipeline configuration is validated
-4. Execution plan is generated with dependency resolution
-5. Pipeline execution record created in database
-6. Pipeline is executed using Docker containers
-7. Job results and status updates stored in database
-8. Execution report generated and stored
-9. Execution summary printed to console
+2. CLI calls Pipeline Service directly via method call
+3. Pipeline Service validates and plans
+4. Pipeline Service publishes jobs to RabbitMQ queue
+5. Job Consumer Service consumes jobs from queue and executes internally
+6. Job results stored in PostgreSQL database
+7. Pipeline Service generates execution report
+8. Execution summary returned to CLI
+
+**Key System Features**:
+- **No Kubernetes**: Two separate services
+- **No HTTP Calls**: Direct method calls within same JVM
+- **Simplified Database**: Direct PostgreSQL access without Redis
+- **Asynchronous Job Processing**: RabbitMQ for job queuing
+- **Two JARs**: Pipeline Service and Job Consumer Service
 
 ### 2. Report Request Sequence
 
@@ -62,32 +63,26 @@ The system includes two main use cases that require detailed sequence diagrams:
 
 **Key Components**:
 - CLI Application
-- ReportCommand
-- Request Validator
-- Cache Manager
-- PostgreSQL Database
-- Report Generator
+- Pipeline Service (Spring Boot)
+- PostgreSQL Database (External)
 - Report Formatter
 
 **Flow Summary**:
 
-**Pipeline Reports**:
-1. User requests pipeline report with execution ID
-2. Request parameters are validated
-3. System checks cache for existing report
-4. If not cached, checks database for stored report (from execution)
-5. If no stored report, generates new report from execution data
-6. Report is formatted and cached
-7. Formatted report is returned to user
+**Report Command**:
+1. User executes report command with type and ID
+2. CLI calls Pipeline Service directly via method call
+3. Pipeline Service validates request parameters
+4. Pipeline Service queries PostgreSQL database for execution data
+5. Report is generated on-demand from execution data
+6. Report is formatted and returned to CLI
 
-**Stage/Job Reports**:
-1. User requests stage or job report with specific ID
-2. Request parameters are validated
-3. System checks cache for existing report
-4. If not cached, queries database for execution data
-5. Report is generated on-demand with metrics and statistics
-6. Report is formatted and cached
-7. Formatted report is returned to user
+**Key Report System Features**:
+- **No Kubernetes**: Two separate services
+- **No HTTP Calls**: Direct method calls within same JVM
+- **Simplified Database**: Direct PostgreSQL access without Redis
+- **No Caching Layer**: Reports generated on-demand every time
+- **Two JARs**: Pipeline Service and Job Consumer Service
 
 ## Component Interactions
 
@@ -108,7 +103,7 @@ The system includes two main use cases that require detailed sequence diagrams:
 ### Report Request Interactions
 
 **Data Flow Patterns**:
-1. **Caching Strategy**: Reports are cached to avoid regeneration
+1. **On-Demand Generation**: Reports generated when requested
 2. **Optimization Strategy**: Pipeline reports use stored data, Stage/Job reports generated on-demand
 3. **Synchronous Processing**: Most operations are synchronous with immediate feedback
 4. **Error Handling**: Comprehensive error handling at each step
@@ -119,89 +114,15 @@ The system includes two main use cases that require detailed sequence diagrams:
 3. **Generator Pattern**: Report Generator creates different report types
 4. **Formatter Pattern**: Report Formatter handles output formatting
 
-
-
 ## Performance Considerations
 
 ### Pipeline Execution Performance
-- **Parallel Processing**: Jobs can execute in parallel when dependencies allow
-- **Resource Management**: Docker containers are managed efficiently
+- **Asynchronous Processing**: Jobs processed independently via RabbitMQ
+- **Internal Execution**: Jobs executed within Job Consumer Service
 - **Database Logging**: Real-time status updates without blocking execution
 - **Dependency Resolution**: Efficient topological sorting for job ordering
 
 ### Report Request Performance
-- **Pipeline Report Optimization**: Stored reports from execution provide instant access
-- **On-Demand Generation**: Stage/Job reports generated fresh with latest data
-- **Caching Strategy**: Reports are cached to avoid regeneration
+- **On-Demand Generation**: Reports generated when requested
+- **Direct Database Access**: No caching layer for simplicity
 - **Data Optimization**: Queries are optimized for performance
-
-## MVP (Minimum Viable Product) Architecture
-
-The MVP version provides simplified sequence diagrams without Ingress Controller, RabbitMQ, and Redis components. This allows for rapid development and testing with minimal infrastructure complexity.
-
-### MVP Sequence Diagrams
-
-**File**: [pipeline-execution-sequence.md](./pipeline-execution-sequence.md)
-
-**Use Cases**: 
-- **MVP Run Command**: Execute pipeline with direct HTTP calls and synchronous processing
-
-**Key Components**:
-- CLI Application
-- Pipeline Service (LoadBalancer)
-- Execution Service (LoadBalancer) 
-- Report Service (LoadBalancer)
-- Pipeline Validation Pod
-- Execution Pod
-- Report Pod
-- PostgreSQL Database
-- Docker Engine
-
-**Flow Summary**:
-
-**MVP Run Command**:
-1. User executes run command with YAML file
-2. CLI calls Pipeline Service directly
-3. Pipeline Pod validates and plans
-4. Pipeline Pod calls Execution Service directly via HTTP
-5. Execution Pod processes jobs synchronously using Docker
-6. Job results stored in PostgreSQL database
-7. Report Pod generates execution report
-8. Execution summary returned to CLI
-
-**Key MVP Differences**:
-- **No Ingress Controller**: Direct LoadBalancer services
-- **No RabbitMQ**: Direct HTTP calls between pods
-- **No Redis**: Direct database access
-- **Synchronous Processing**: Jobs processed one at a time
-- **Simpler Networking**: Fewer network hops
-
-### MVP Report Request Flow
-
-**File**: [report-request-sequence.md](./report-request-sequence.md)
-
-**Use Cases**: 
-- **MVP Report Command**: Generate pipeline, stage, or job reports with direct database access
-
-**Key Components**:
-- CLI Application
-- Report Service (LoadBalancer)
-- Report Pod
-- PostgreSQL Database
-- Report Formatter
-
-**Flow Summary**:
-
-**MVP Report Command**:
-1. User executes report command with type and ID
-2. CLI calls Report Service directly
-3. Report Pod validates request parameters
-4. Report Pod queries database for execution data
-5. Report is generated and formatted on-demand
-6. Formatted report is returned to CLI
-
-**Key MVP Report Differences**:
-- **No Ingress Controller**: Direct LoadBalancer service
-- **No Redis Caching**: Reports generated on-demand every time
-- **Direct Database Access**: No cache layer
-- **Simpler Networking**: Fewer network hops

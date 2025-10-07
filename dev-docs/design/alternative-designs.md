@@ -3,45 +3,25 @@
 This document outlines the alternative architectural designs that were considered during the development of the CI/CD Pipeline Management System, along with the reasons why each alternative was not selected.
 
 ## Table of Contents
-1. [API Gateway Pod Architecture](#1-api-gateway-pod-architecture)
-2. [Direct CLI to Service Pods](#2-direct-cli-to-service-pods)
-3. [Redis as Job Queue](#3-redis-as-job-queue)
-4. [Complex Routing with Idempotency](#4-complex-routing-with-idempotency)
-5. [Execution Service for HTTP Endpoints](#5-execution-service-for-http-endpoints)
-6. [Bidirectional Pipeline-Execution Communication](#6-bidirectional-pipeline-execution-communication)
+1. [Single Spring Boot Application](#1-single-spring-boot-application)
+2. [System with Redis Caching](#2-system-with-redis-caching)
 
 ---
 
-## 1. API Gateway Pod Architecture
+## 1. Single Spring Boot Application
 
 ### Description
-Initial design included a separate API Gateway Pod that would act as the single entry point for all requests, routing them to appropriate service pods.
+Alternative design using a single Spring Boot application that handles all functionality internally.
 
 ```mermaid
 graph TB
     %% Users
     User[👤 User]
     
-    %% Client Tier
-    subgraph Client["🖥️ Client"]
+    %% Single Application Instance
+    subgraph AppInstance["🖥️ Application Instance"]
         CLI[CLI Tool<br/>Java 21 + Picocli]
-    end
-    
-    %% Kubernetes Cluster
-    subgraph K8s["☸️ Kubernetes Cluster"]
-        subgraph K8sPods["Application Pods"]
-            APIGatewayPod[API Gateway Pod<br/>REST API Gateway<br/>Spring Boot 3.2+]
-            PipelinePod[Pipeline Pod<br/>Validation & Planning<br/>Spring Boot 3.2+]
-            ExecutionPod[Execution Pod<br/>Docker Integration<br/>Spring Boot 3.2+]
-            ReportPod[Report Pod<br/>Analytics & Reports<br/>Spring Boot 3.2+]
-        end
-        
-        subgraph K8sServices["K8s Services"]
-            APIService[API Service<br/>LoadBalancer]
-            PipelineService[Pipeline Service<br/>ClusterIP]
-            ExecutionService[Execution Service<br/>ClusterIP]
-            ReportService[Report Service<br/>ClusterIP]
-        end
+        App[CI/CD Application<br/>Spring Boot 3.2+<br/>All Components in One JAR]
     end
     
     %% External Database
@@ -49,88 +29,55 @@ graph TB
         PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>Managed Service)]
     end
     
-    %% External Systems
-    Docker[Docker Engine<br/>Container Runtime]
-    
-    %% User to Client (Bidirectional)
+    %% User to CLI (Bidirectional)
     User <-->|"Commands & Responses"| CLI
     
-    %% Client to K8s (Bidirectional)
-    CLI <-->|"HTTP/REST"| APIService
+    %% CLI to Application (Bidirectional)
+    CLI <-->|"Direct Method Calls"| App
     
-    %% API Service to Gateway (Bidirectional)
-    APIService <-->|"Routes to"| APIGatewayPod
-    
-    %% Gateway to Services (Bidirectional)
-    APIGatewayPod <-->|"Calls"| PipelineService
-    APIGatewayPod <-->|"Calls"| ExecutionService
-    APIGatewayPod <-->|"Calls"| ReportService
-    
-    %% K8s Service to Pod Communication (Bidirectional)
-    PipelineService <-->|"Routes to"| PipelinePod
-    ExecutionService <-->|"Routes to"| ExecutionPod
-    ReportService <-->|"Routes to"| ReportPod
-    
-    %% Pod to External Database (Bidirectional)
-    PipelinePod <-->|"CRUD Operations"| PostgreSQL
-    ExecutionPod <-->|"Execution Logs"| PostgreSQL
-    ReportPod <-->|"Query Data"| PostgreSQL
-    
-    %% Pod to External (Unidirectional)
-    ExecutionPod -->|"Create Containers"| Docker
+    %% Application to Database (Bidirectional)
+    App <-->|"Store & Query Data"| PostgreSQL
 ```
 
 ### Pros
-- **Single Entry Point**: All requests go through one gateway
-- **Centralized Logic**: Authentication, rate limiting, and routing in one place
-- **Consistent Interface**: Uniform API for all services
-- **Easy Monitoring**: Single point to monitor all traffic
+- **Ultra-Simple**: Single JAR with everything included
+- **No External Dependencies**: Only PostgreSQL required
+- **Easy Deployment**: Just download and run
+- **Minimal Resources**: Lowest resource requirements
+- **Perfect for MVP**: Ideal for rapid prototyping
 
 ### Cons
-- **Single Point of Failure**: If gateway fails, entire system is down
-- **Performance Bottleneck**: All traffic must go through one pod
-- **Complexity**: Additional component to maintain and scale
-- **Resource Overhead**: Extra pod consuming resources
-- **Unnecessary Abstraction**: K8s LoadBalancer can handle routing
+- **Blocking Execution**: CLI waits for job completion
+- **No Scalability**: Single instance only
+- **Mixed Responsibilities**: All functionality in one application
+- **Performance Issues**: Long-running jobs block the CLI
 
 ### Reason for Rejection
-The team decided against this design because:
-
-1. **K8s LoadBalancer is Sufficient**: Kubernetes Ingress Controller with LoadBalancer can handle external traffic routing without needing an additional API Gateway Pod
-2. **Simpler Architecture**: Fewer components mean less complexity and fewer potential failure points
-3. **Better Performance**: Direct routing eliminates the extra hop through the API Gateway
-4. **K8s Best Practices**: Following Kubernetes native patterns rather than adding unnecessary abstractions
+This design was rejected because:
+1. **Blocking CLI**: Long-running jobs would block the user interface
+2. **No Scalability**: Cannot scale beyond single instance
+3. **Mixed Concerns**: Validation and execution logic mixed together
+4. **Not Production Ready**: Limited for real-world usage
 
 ---
 
-## 2. Direct CLI to Service Pods
+## 2. System with Redis Caching
 
 ### Description
-Alternative approach where CLI would connect directly to individual service pods without going through Ingress Controller.
+Alternative design using Redis for caching in addition to the current two-service architecture.
 
 ```mermaid
 graph TB
     %% Users
     User[👤 User]
     
-    %% Client Tier
-    subgraph Client["🖥️ Client"]
+    %% Single Application Instance
+    subgraph AppInstance["🖥️ Application Instance"]
         CLI[CLI Tool<br/>Java 21 + Picocli]
-    end
-    
-    %% Kubernetes Cluster
-    subgraph K8s["☸️ Kubernetes Cluster"]
-        subgraph K8sPods["Application Pods"]
-            PipelinePod[Pipeline Pod<br/>Validation & Planning<br/>Spring Boot 3.2+]
-            ExecutionPod[Execution Pod<br/>Docker Integration<br/>Spring Boot 3.2+]
-            ReportPod[Report Pod<br/>Analytics & Reports<br/>Spring Boot 3.2+]
-        end
-        
-        subgraph K8sServices["K8s Services"]
-            PipelineService[Pipeline Service<br/>LoadBalancer]
-            ExecutionService[Execution Service<br/>LoadBalancer]
-            ReportService[Report Service<br/>LoadBalancer]
-        end
+        PipelineService[Pipeline Service<br/>Spring Boot 3.2+<br/>Validation & Planning]
+        JobConsumerService[Job Consumer Service<br/>Spring Boot 3.2+<br/>Job Execution]
+        RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing]
+        Redis[Redis<br/>Cache Store<br/>Performance Optimization]
     end
     
     %% External Database
@@ -138,264 +85,71 @@ graph TB
         PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>Managed Service)]
     end
     
-    %% External Systems
-    Docker[Docker Engine<br/>Container Runtime]
-    
-    %% User to Client (Bidirectional)
+    %% User to CLI (Bidirectional)
     User <-->|"Commands & Responses"| CLI
     
-    %% Client to K8s (Bidirectional)
-    CLI <-->|"HTTP/REST"| PipelineService
-    CLI <-->|"HTTP/REST"| ExecutionService
-    CLI <-->|"HTTP/REST"| ReportService
+    %% CLI to Pipeline Service (Bidirectional)
+    CLI <-->|"Direct Method Calls"| PipelineService
     
-    %% K8s Service to Pod Communication (Bidirectional)
-    PipelineService <-->|"Routes to"| PipelinePod
-    ExecutionService <-->|"Routes to"| ExecutionPod
-    ReportService <-->|"Routes to"| ReportPod
+    %% Pipeline Service to Database (Bidirectional)
+    PipelineService <-->|"Store & Query Data"| PostgreSQL
     
-    %% Pod to External Database (Bidirectional)
-    PipelinePod <-->|"CRUD Operations"| PostgreSQL
-    ExecutionPod <-->|"Execution Logs"| PostgreSQL
-    ReportPod <-->|"Query Data"| PostgreSQL
+    %% Pipeline Service to RabbitMQ (Bidirectional)
+    PipelineService <-->|"Publish Jobs"| RabbitMQ
     
-    %% Pod to External (Unidirectional)
-    ExecutionPod -->|"Create Containers"| Docker
+    %% Pipeline Service to Redis (Bidirectional)
+    PipelineService <-->|"Cache Configs"| Redis
+    
+    %% Job Consumer Service to RabbitMQ (Bidirectional)
+    JobConsumerService <-->|"Consume Jobs"| RabbitMQ
+    
+    %% Job Consumer Service to Database (Bidirectional)
+    JobConsumerService <-->|"Store Job Results"| PostgreSQL
+    
+    %% Job Consumer Service to Redis (Bidirectional)
+    JobConsumerService <-->|"Cache Results"| Redis
 ```
 
 ### Pros
-- **Direct Communication**: No intermediate routing layer
-- **Simple**: Fewer components in the path
-- **Performance**: Potentially faster response times
-- **Flexibility**: CLI can choose which service to call directly
+- **Performance**: Fast access to cached data
+- **Reduced Database Load**: Less frequent database queries
+- **Better User Experience**: Faster response times
+- **Scalable Caching**: Can cache frequently accessed data
 
 ### Cons
-- **Multiple LoadBalancers**: Requires 3 separate LoadBalancer services
-- **Resource Intensive**: Each LoadBalancer consumes cloud resources
-- **Complex Client Logic**: CLI needs to know which service to call for each operation
-- **No Centralized Routing**: Difficult to implement path-based routing
-- **Security Concerns**: Multiple external endpoints to secure
-- **Monitoring Complexity**: Need to monitor multiple entry points
+- **Additional Complexity**: One more component to manage
+- **Cache Invalidation**: Need to manage cache consistency
+- **Memory Usage**: Additional memory requirements
+- **More Dependencies**: Redis needs to be available
 
 ### Reason for Rejection
-The team rejected this approach because:
-
-1. **Resource Waste**: Multiple LoadBalancers are expensive and unnecessary
-2. **Complex Client Logic**: CLI would need complex logic to determine which service to call
-3. **No Path-based Routing**: Difficult to implement clean URL patterns like `/pipeline/*`, `/execution/*`
-4. **Security Overhead**: Multiple external endpoints increase attack surface
-5. **K8s Best Practice**: Single Ingress Controller with LoadBalancer is the standard approach
-
----
-
-## 3. Redis as Job Queue
-
-### Description
-Alternative design using Redis Streams as the job queue instead of RabbitMQ.
-
-```mermaid
-graph TB
-    %% Users
-    User[👤 User]
-    
-    %% Client Tier
-    subgraph Client["🖥️ Client"]
-        CLI[CLI Tool<br/>Java 21 + Picocli]
-    end
-    
-    %% Kubernetes Cluster
-    subgraph K8s["☸️ Kubernetes Cluster"]
-        subgraph K8sPods["Application Pods"]
-            PipelinePod[Pipeline Pod<br/>Validation & Planning<br/>Spring Boot 3.2+]
-            ExecutionPod[Execution Pod<br/>Docker Integration<br/>Spring Boot 3.2+]
-            ReportPod[Report Pod<br/>Analytics & Reports<br/>Spring Boot 3.2+]
-        end
-        
-        subgraph K8sDataPods["Data Pods"]
-            RedisPod[Redis Pod<br/>Cache & Job Queue<br/>Redis 7.0+]
-        end
-        
-        subgraph K8sServices["K8s Services"]
-            IngressService[Ingress Service<br/>LoadBalancer]
-            PipelineService[Pipeline Service<br/>ClusterIP]
-            ExecutionService[Execution Service<br/>ClusterIP]
-            ReportService[Report Service<br/>ClusterIP]
-            RedisService[Redis Service<br/>ClusterIP]
-        end
-    end
-    
-    %% External Database
-    subgraph ExternalDB["💾 External Database"]
-        PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>Managed Service)]
-    end
-    
-    %% External Systems
-    Docker[Docker Engine<br/>Container Runtime]
-    
-    %% User to Client (Bidirectional)
-    User <-->|"Commands & Responses"| CLI
-    
-    %% Client to K8s (Bidirectional)
-    CLI <-->|"HTTP/REST"| IngressService
-    
-    %% Ingress to Services (Bidirectional)
-    IngressService <-->|"Routes to"| PipelineService
-    IngressService <-->|"Routes to"| ExecutionService
-    IngressService <-->|"Routes to"| ReportService
-    
-    %% K8s Service to Pod Communication (Bidirectional)
-    PipelineService <-->|"Routes to"| PipelinePod
-    ExecutionService <-->|"Routes to"| ExecutionPod
-    ReportService <-->|"Routes to"| ReportPod
-    
-    %% Pod to Pod Communication (Bidirectional)
-    PipelinePod <-->|"Job Queue"| RedisService
-    ExecutionPod <-->|"Consume Jobs"| RedisService
-    
-    %% Pod to External Database (Bidirectional)
-    PipelinePod <-->|"CRUD Operations"| PostgreSQL
-    ExecutionPod <-->|"Execution Logs"| PostgreSQL
-    ReportPod <-->|"Query Data"| PostgreSQL
-    
-    %% Pod to External (Unidirectional)
-    ExecutionPod -->|"Create Containers"| Docker
-    
-    %% K8s Data Services to Pods (Bidirectional)
-    RedisService <-->|"Routes to"| RedisPod
-```
-
-### Pros
-- **Simplified Infrastructure**: One less component to manage
-- **Cost Effective**: No additional RabbitMQ infrastructure
-- **Already Available**: Redis is already needed for caching
-- **Simple Setup**: Easier to configure and maintain
-
-### Cons
-- **Limited Queue Features**: Redis Streams lack advanced queue features
-- **No Dead Letter Queues**: Difficult to handle failed jobs
-- **Limited Routing**: Basic routing compared to RabbitMQ
-- **No Guaranteed Delivery**: Less reliable than RabbitMQ
-- **Performance**: Not optimized for complex message routing
-- **Monitoring**: Limited queue monitoring and management tools
-
-### Reason for Rejection
-The team chose RabbitMQ over Redis for job queues because:
-
-1. **Advanced Queue Features**: RabbitMQ provides dead letter queues, complex routing, and guaranteed delivery
-2. **Production Ready**: Better suited for production job queues with advanced features
-3. **Reliability**: More robust message delivery guarantees
-4. **Monitoring**: Better tooling for queue monitoring and management
-5. **Scalability**: Better performance for complex message routing scenarios
-6. **Industry Standard**: RabbitMQ is the standard choice for job queues in microservices
-
----
-
-
-## 4. Bidirectional Pipeline-Execution Communication
-
-### Description
-Alternative design where Pipeline Validation Pod and Execution Pod would have bidirectional communication for coordination.
-
-```mermaid
-graph TB
-    %% Users
-    User[👤 User]
-    
-    %% Client Tier
-    subgraph Client["🖥️ Client"]
-        CLI[CLI Tool<br/>Java 21 + Picocli]
-    end
-    
-    %% Kubernetes Cluster
-    subgraph K8s["☸️ Kubernetes Cluster"]
-        subgraph K8sPods["Application Pods"]
-            PipelinePod[Pipeline Validation Pod<br/>Spring Boot 3.2+]
-            ExecutionPod[Execution Pod<br/>Docker Integration<br/>Spring Boot 3.2+]
-            ReportPod[Report Pod<br/>Analytics & Reports<br/>Spring Boot 3.2+]
-        end
-        
-        subgraph K8sServices["K8s Services"]
-            IngressService[Ingress Service<br/>LoadBalancer]
-            PipelineService[Pipeline Service<br/>ClusterIP]
-            ExecutionService[Execution Service<br/>ClusterIP]
-            ReportService[Report Service<br/>ClusterIP]
-            RabbitMQService[RabbitMQ Service<br/>ClusterIP]
-            RedisService[Redis Service<br/>ClusterIP]
-        end
-    end
-    
-    %% External Database
-    subgraph ExternalDB["💾 External Database"]
-        PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>Managed Service)]
-    end
-    
-    %% External Systems
-    Docker[Docker Engine<br/>Container Runtime]
-    
-    %% User to Client (Bidirectional)
-    User <-->|"Commands & Responses"| CLI
-    
-    %% Client to K8s (Bidirectional)
-    CLI <-->|"HTTP/REST"| IngressService
-    
-    %% Ingress to Services (Bidirectional)
-    IngressService <-->|"Routes to"| PipelineService
-    IngressService <-->|"Routes to"| ExecutionService
-    IngressService <-->|"Routes to"| ReportService
-    
-    %% Service to Pod Communication (Bidirectional)
-    PipelineService <-->|"Routes to"| PipelinePod
-    ExecutionService <-->|"Routes to"| ExecutionPod
-    ReportService <-->|"Routes to"| ReportPod
-    
-    %% Pod to Pod Communication (Bidirectional)
-    PipelinePod <-->|"Coordinate & Get Status"| ExecutionPod
-    PipelinePod <-->|"Publish Job"| RabbitMQService
-    ExecutionPod <-->|"Consume Jobs"| RabbitMQService
-    ExecutionPod -->|"Updates"| ReportPod
-    
-    %% Pod to External Database (Bidirectional)
-    PipelinePod <-->|"Store Results"| PostgreSQL
-    ExecutionPod <-->|"Execution Logs"| PostgreSQL
-    ReportPod <-->|"Query Data"| PostgreSQL
-    
-    %% Pod to External (Unidirectional)
-    ExecutionPod -->|"Create Containers"| Docker
-```
-
-### Pros
-- **Direct Coordination**: Pipeline and Execution pods can coordinate directly
-- **Status Updates**: Pipeline pod can get execution status updates
-- **Flexibility**: More flexible communication patterns
-- **Real-time Updates**: Immediate feedback on execution status
-
-### Cons
-- **Tight Coupling**: Creates tight coupling between pods
-- **Complexity**: More complex communication patterns
-- **Unnecessary Communication**: Execution Pod doesn't need to send data back to Pipeline Pod
-- **Violates Separation**: Breaks clear separation of concerns
-- **Not Standard Pattern**: Unusual for job consumers to send data back to producers
-
-### Reason for Rejection
-The team chose unidirectional communication because:
-
-1. **Clear Separation**: Pipeline Validation validates, Execution Pod executes - no need for feedback
-2. **Standard Pattern**: Producer → Queue → Consumer is the standard pattern
-3. **Simplicity**: Unidirectional flow is simpler to understand and maintain
-4. **Loose Coupling**: Reduces coupling between components
-5. **Single Responsibility**: Each pod has a clear, single responsibility
+This design was rejected for the current implementation because:
+1. **Simplicity First**: Current system prioritizes simplicity over performance
+2. **Minimal Dependencies**: Avoiding additional infrastructure components
+3. **Development Focus**: Current phase focuses on core functionality
+4. **Future Enhancement**: Redis can be added later as an optimization
 
 ---
 
 ## Summary
 
-The team considered multiple architectural alternatives but ultimately chose the current design because it:
+The team considered multiple architectural alternatives but ultimately chose the current two-service design because it:
 
-1. **Follows Kubernetes Best Practices**: Uses Ingress Controller with LoadBalancer instead of multiple LoadBalancers or API Gateway
-2. **Uses Appropriate Technologies**: RabbitMQ for job queues instead of Redis Streams
-3. **Maintains Simplicity**: Always validates pipelines instead of complex routing logic
-4. **Follows Standard Patterns**: Producer → Queue → Consumer pattern for job processing
-5. **Ensures Clear Separation**: Each component has a single, well-defined responsibility
-6. **Optimizes for Reliability**: Simple, predictable flows that are easy to debug and maintain
+1. **Balances Simplicity and Functionality**: More complex than single application but simpler than full architecture
+2. **Provides Asynchronous Processing**: Jobs processed independently without blocking CLI
+3. **Enables Scalability**: Can scale each service independently as needed
+4. **Uses Appropriate Technologies**: RabbitMQ for job queues, PostgreSQL for data persistence
+5. **Maintains Clear Separation**: Pipeline Service handles validation/planning, Job Consumer Service handles execution
+6. **Optimizes for Development**: Simple enough for rapid development, complex enough for production use
 
-The chosen architecture balances simplicity, reliability, and performance while following industry best practices and Kubernetes native patterns.
+### Design Evolution
+
+The architecture evolved through several phases:
+
+1. **Initial Consideration**: Single Spring Boot application for maximum simplicity
+2. **Performance Analysis**: Identified blocking issues with long-running jobs
+3. **Scalability Planning**: Added asynchronous processing with RabbitMQ
+4. **Service Separation**: Split into Pipeline Service and Job Consumer Service
+5. **Future Optimization**: Redis caching identified as future enhancement
+
+The chosen architecture provides the right balance of simplicity, functionality, and scalability for the current requirements while allowing for future enhancements as the system grows.
