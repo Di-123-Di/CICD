@@ -1,20 +1,28 @@
+pipeline:
+  name: duplicate-names
+  description: Pipeline with duplicate job names
+
 stages:
-  - name: Build
-    jobs:
-      - name: duplicate-job
-        stage: Build
-        image: ubuntu:20.04
-        script:
-          - echo "Job 1"
-      - name: another-job
-        stage: Build
-        image: ubuntu:20.04
-        script:
-          - echo "Job 2"
-  - name: Test
-    jobs:
-      - name: duplicate-job # Duplicate job name
-        stage: Test
-        image: ubuntu:20.04
-        script:
-          - echo "Job 3"
+  - Build
+  - Test
+
+# First duplicate-job
+duplicate-job:
+  - stage: Build
+  - image: ubuntu:20.04
+  - script:
+    - echo "Job 1"
+
+# Another job
+another-job:
+  - stage: Build
+  - image: ubuntu:20.04
+  - script:
+    - echo "Job 2"
+
+# Second duplicate-job (duplicate name)
+duplicate-job:
+  - stage: Test
+  - image: ubuntu:20.04
+  - script:
+    - echo "Job 3"

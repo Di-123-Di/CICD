@@ -1,28 +1,33 @@
+pipeline:
+  name: test-dryrun
+  description: Test pipeline for dryrun functionality
+
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: gradle:8.12-jdk21
-        script:
-          - gradle build
+  - build
+  - test
+  - deploy
 
-  - name: test
-    jobs:
-      - name: test
-        stage: test
-        image: gradle:8.12-jdk21
-        script:
-          - gradle test
-        needs:
-          - compile
+# Compile
+compile:
+  - stage: build
+  - image: gradle:8.12-jdk21
+  - script:
+    - gradle build
 
-  - name: deploy
-    jobs:
-      - name: deploy
-        stage: deploy
-        image: gradle:8.12-jdk21
-        script:
-          - gradle deploy
-        needs:
-          - test
+# Test
+test:
+  - stage: test
+  - image: gradle:8.12-jdk21
+  - script:
+    - gradle test
+  - needs:
+    - compile
+
+# Deploy
+deploy:
+  - stage: deploy
+  - image: gradle:8.12-jdk21
+  - script:
+    - gradle deploy
+  - needs:
+    - test

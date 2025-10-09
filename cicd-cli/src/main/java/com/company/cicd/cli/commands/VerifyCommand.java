@@ -14,6 +14,8 @@ import picocli.CommandLine.Parameters;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Command for verifying YAML pipeline configuration files.
@@ -132,26 +134,35 @@ public class VerifyCommand implements Runnable {
             // Parse the YAML file with location information
             ValidationResult<PipelineConfiguration> parseResult = yamlParser.parseFileWithLocation(filename);
             
+            // Collect all errors from parsing
+            List<ValidationError> allErrors = new ArrayList<>();
             if (parseResult.isInvalid()) {
-                printValidationErrors(parseResult.getErrors());
-                return 1;
+                allErrors.addAll(parseResult.getErrors());
             }
             
-            // Validate the parsed configuration
+            // Extract job positions for better error reporting
+            String yamlContent = new String(java.nio.file.Files.readAllBytes(resolvedPath));
+            java.util.Map<String, Integer> jobPositions = yamlParser.extractJobPositions(yamlContent);
+            
+            // Validate the parsed configuration with position information
             PipelineValidator pipelineValidator;
             if (this.validator != null) {
                 pipelineValidator = this.validator;
             } else {
-                pipelineValidator = new PipelineValidator(filename);
+                pipelineValidator = new PipelineValidator(filename, jobPositions);
             }
-            ValidationResult<Void> validationResult = pipelineValidator.validate(parseResult.getResult());
+            // Always validate if we have a configuration (even if parsing had errors)
+            if (parseResult.getResult() != null) {
+                ValidationResult<Void> validationResult = pipelineValidator.validate(parseResult.getResult());
+                allErrors.addAll(validationResult.getErrors());
+            }
             
             // Print results
-            if (validationResult.isValid()) {
+            if (allErrors.isEmpty()) {
                 printSuccess();
                 return 0;
             } else {
-                printValidationErrors(validationResult.getErrors());
+                printValidationErrors(allErrors);
                 return 1;
             }
             

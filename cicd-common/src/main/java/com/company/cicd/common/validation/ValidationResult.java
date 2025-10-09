@@ -33,6 +33,22 @@ public class ValidationResult<T> {
     }
     
     /**
+     * Constructor for validation results with result and errors.
+     *
+     * @param result the validated result
+     * @param errors list of validation errors
+     */
+    public ValidationResult(T result, List<ValidationError> errors) {
+        this.result = result;
+        if (errors != null) {
+            this.errors = new ArrayList<>(errors);
+        } else {
+            this.errors = new ArrayList<>();
+        }
+        this.valid = errors == null || errors.isEmpty();
+    }
+    
+    /**
      * Constructor for successful validation with result.
      *
      * @param result the validated result

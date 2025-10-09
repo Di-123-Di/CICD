@@ -47,7 +47,7 @@ Choose the option that best fits your workflow and system setup.
 **For macOS/Linux:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Install globally (macOS - no sudo required)
@@ -60,7 +60,7 @@ sudo ./install.sh
 **For Windows:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Build the project
@@ -92,7 +92,7 @@ If you prefer not to install globally, you can use the wrapper scripts directly:
 **For Unix/macOS/Linux:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Build the project
@@ -107,7 +107,7 @@ cd tb-cicd
 **For Windows:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Build the project
@@ -144,7 +144,7 @@ java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml --no-color
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 ```
 
