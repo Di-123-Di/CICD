@@ -3,6 +3,16 @@ name: Main Branch Validation
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - '*.md'
+      - 'dev-docs/**'
+      - 'docs/**'
+      - 'LICENSE'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - '.gitignore'
+      - '.gitattributes'
   workflow_dispatch:
 
 jobs:
