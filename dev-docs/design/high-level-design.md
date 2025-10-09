@@ -96,15 +96,18 @@ graph TB
 
 ### Communication Patterns
 
-#### **Request Flow**
+#### **Synchronized Request Flow**
 1. **User** → **CLI** (local user input and pipeline validation)
 2. **CLI** → **Pipeline Service** (HTTP request for pipeline management)
 3. **Pipeline Service** → **PostgreSQL Database** (store pipeline execution)
 4. **Pipeline Service** → **RabbitMQ** (publish job to queue)
 5. **Pipeline Service** → **CLI** (HTTP response with execution ID)
-6. **Job Executor (K8s)** → **RabbitMQ** (consume job from queue)
-7. **Job Executor (K8s)** → **Kubernetes Job** (execute job in K8s cluster)
-8. **Job Executor (K8s)** → **PostgreSQL Database** (store job results)
+6. **CLI** → **Pipeline Service** (start status polling for job completion)
+7. **Job Executor (K8s)** → **RabbitMQ** (consume job from queue)
+8. **Job Executor (K8s)** → **Kubernetes Job** (execute job in K8s cluster)
+9. **Job Executor (K8s)** → **PostgreSQL Database** (store job results and status)
+10. **Pipeline Service** → **CLI** (real-time status updates: RUNNING → SUCCESS/FAILED)
+11. **CLI** → **User** (display real-time progress and final results)
 
 #### **Key Architecture Features**
 - **Distributed Components**: CLI, Spring Boot service, and K8s execution
@@ -112,7 +115,9 @@ graph TB
 - **Local Validation**: CLI handles initial pipeline validation locally
 - **Centralized Management**: Spring Boot service manages pipeline lifecycle
 - **Scalable Execution**: Kubernetes Jobs for resource management and scaling
-- **Asynchronous Processing**: RabbitMQ for reliable job distribution
+- **Synchronized Processing**: Real-time job status updates and user feedback
+- **Status Polling**: CLI polls service for job completion status
+- **User Experience**: Real-time progress indicators and final results display
 
 ### Kubernetes Concepts Explained
 
@@ -144,70 +149,95 @@ The Kubernetes job consumer uses multiple pods to ensure no jobs get stuck in th
 ### Service Responsibilities
 
 #### **CLI Tool (Local)**
-- **Purpose**: User interface and local pipeline validation
+- **Purpose**: User interface and local pipeline validation with real-time feedback
 - **Functions**: 
   - User input handling and command processing
   - Local pipeline YAML validation
   - HTTP client for service communication
   - Local file system operations
+  - **Real-time job status polling and display**
+  - **Progress indicators and status updates**
+  - **Final results presentation (SUCCESS/FAILED)**
   - User feedback and error reporting
 - **Connections**:
-  - **Pipeline Service**: HTTP requests for pipeline management
+  - **Pipeline Service**: HTTP requests for pipeline management and status polling
   - **Local File System**: Read pipeline files and configuration
 
 #### **Pipeline Service (Centralized)**
-- **Purpose**: Pipeline management, orchestration, and HTTP API
+- **Purpose**: Pipeline management, orchestration, and HTTP API with real-time status tracking
 - **Functions**: 
   - HTTP API for pipeline operations
   - Pipeline execution planning and orchestration
   - Job queuing and publishing to RabbitMQ
+  - **Real-time job status tracking and updates**
+  - **Status polling API for CLI**
+  - **Job completion notifications**
   - Report generation and data aggregation
   - Data persistence and querying
   - Authentication and authorization
 - **Connections**:
-  - **PostgreSQL Database**: Store and query all data
+  - **PostgreSQL Database**: Store and query all data including job status
   - **RabbitMQ**: Publish jobs to queue
-  - **CLI**: HTTP API for all operations
+  - **CLI**: HTTP API for all operations and status polling
 
 #### **Job Consumer (Kubernetes)**
-- **Purpose**: Simple job processing using load balancer and multiple pods
+- **Purpose**: Simple job processing using load balancer and multiple pods with status updates
 - **Architecture**: 
   - **Load Balancer**: Pulls jobs from RabbitMQ and distributes to pods
   - **Multiple Consumer Pods**: Each pod processes jobs assigned by load balancer
 - **Functions**: 
   - Load balancer pulls jobs from RabbitMQ queue
   - Load balancer distributes jobs to available pods
-  - Pods process assigned jobs and store results
+  - Pods process assigned jobs and **update status in real-time**
+  - **Store job results and final status (SUCCESS/FAILED)**
 - **Connections**:
   - **Load Balancer ↔ RabbitMQ**: Pulls jobs from queue
   - **Load Balancer → Pods**: Distributes jobs to pods
-  - **Pods ↔ PostgreSQL Database**: Store job results
+  - **Pods ↔ PostgreSQL Database**: Store job results and status updates
 - **Deployment**: Load balancer and pods run within K8s cluster
+
+### Synchronized Execution Pattern
+
+#### **Real-Time User Experience**
+The system provides a synchronized execution pattern that keeps users informed throughout the entire job lifecycle:
+
+**Job Status Lifecycle:**
+1. **PENDING**: Job submitted to queue, waiting for processing
+2. **RUNNING**: Job picked up by K8s pod, currently executing
+3. **SUCCESS**: Job completed successfully with results
+4. **FAILED**: Job failed with error details
+
+**CLI Status Polling:**
+- **Polling Interval**: CLI polls service every 2-3 seconds for status updates
+- **Progress Display**: Real-time status updates shown to user
+- **Timeout Handling**: Configurable timeout for long-running jobs
+- **Error Reporting**: Immediate display of failure reasons and logs
+
+**User Experience Benefits:**
+- **Immediate Feedback**: Users see job status changes in real-time
+- **No Guessing**: Clear indication when jobs are running vs completed
+- **Error Visibility**: Failed jobs show detailed error information
+- **Progress Tracking**: Users can see which stage the job is in
+- **Synchronized Completion**: CLI waits for final status before returning control
 
 ### System Benefits
 
 #### **Distributed and Scalable Architecture**
-- **Local CLI**: Fast local validation and user interaction
-- **Centralized Service**: Single point of pipeline management
+- **Local CLI**: Fast local validation and user interaction with real-time feedback
+- **Centralized Service**: Single point of pipeline management with status tracking
 - **Kubernetes Execution**: Scalable and resource-efficient job processing
-- **HTTP API**: Standard RESTful communication
+- **HTTP API**: Standard RESTful communication with status polling
+- **Synchronized Execution**: Real-time job status updates and user feedback
 - **Cloud-Native**: Leverages Kubernetes for production scalability
 
 #### **Clear Separation of Concerns**
-- **Local Processing**: CLI handles user input and local validation
-- **Centralized Management**: Spring Boot service manages pipeline lifecycle
-- **Scalable Execution**: Kubernetes Jobs for resource management
-- **Standard Protocols**: HTTP for service communication
+- **Local Processing**: CLI handles user input, local validation, and real-time status display
+- **Centralized Management**: Spring Boot service manages pipeline lifecycle and status tracking
+- **Scalable Execution**: Kubernetes Jobs for resource management with status updates
+- **Standard Protocols**: HTTP for service communication and status polling
+- **Synchronized User Experience**: Real-time feedback and progress tracking
 - **Modular Design**: Independent deployment and scaling of components
 
-#### **Production-Ready Features**
-- **Auto-scaling**: HPA automatically scales consumer pods based on queue depth
-- **No Job Blocking**: Multiple pods ensure continuous job processing
-- **Resource Management**: K8s handles resource allocation and limits per pod
-- **High Availability**: Multiple consumer pods prevent single points of failure
-- **Fault Tolerance**: Failed pods are automatically replaced
-- **Monitoring**: Standard K8s monitoring and logging for all pods
-- **Security**: Network policies and RBAC for access control
 
 ### System Limitations
 
@@ -237,26 +267,14 @@ The Kubernetes job consumer uses multiple pods to ensure no jobs get stuck in th
 - Add progress indicators and real-time updates
 - **Benefits**: Better user experience, reduced network dependency
 
-#### **Phase 2: Service Mesh Integration**
-- Deploy Istio or similar service mesh
-- Implement advanced traffic management
-- Add distributed tracing
-- **Benefits**: Better observability, traffic control
-
-#### **Phase 3: Advanced Kubernetes Features**
+#### **Phase 2: Advanced Kubernetes Features**
 - Implement Horizontal Pod Autoscaler (HPA)
 - Add custom resource definitions (CRDs)
 - Implement operator pattern for job management
 - **Benefits**: Better resource utilization, automated scaling
 
-#### **Phase 4: Caching and Performance**
+#### **Phase 3: Caching and Performance**
 - Deploy Redis for caching layer
 - Implement job result caching
 - Add CDN for static assets
 - **Benefits**: Improved performance, reduced database load
-
-#### **Phase 5: Enterprise Features**
-- Add multi-tenancy support
-- Implement RBAC and security policies
-- Add audit logging and compliance features
-- **Benefits**: Enterprise-ready security and governance
