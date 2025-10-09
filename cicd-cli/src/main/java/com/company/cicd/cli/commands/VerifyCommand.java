@@ -141,7 +141,7 @@ public class VerifyCommand implements Runnable {
             }
             
             // Extract job positions for better error reporting
-            String yamlContent = new String(java.nio.file.Files.readAllBytes(resolvedPath));
+            String yamlContent = new String(java.nio.file.Files.readAllBytes(resolvedPath), java.nio.charset.StandardCharsets.UTF_8);
             java.util.Map<String, Integer> jobPositions = yamlParser.extractJobPositions(yamlContent);
             
             // Validate the parsed configuration with position information

@@ -11,98 +11,102 @@ setup() {
     
     # Create a valid YAML file for dryrun testing
     cat > test-pipeline.yaml << 'EOF'
-name: "Dryrun Test Pipeline"
-description: "Pipeline for testing dryrun functionality"
+pipeline:
+  name: "Dryrun Test Pipeline"
+  description: "Pipeline for testing dryrun functionality"
 
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Compiling..."
-      - name: package
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Packaging..."
-        needs:
-          - compile
+  - build
+  - test
+  - deploy
 
-  - name: test
-    jobs:
-      - name: unit-test
-        stage: test
-        image: "openjdk:21"
-        script:
-          - echo "Running tests..."
-        needs:
-          - package
+compile:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Compiling..."
 
-  - name: deploy
-    jobs:
-      - name: deploy-staging
-        stage: deploy
-        image: "openjdk:21"
-        script:
-          - echo "Deploying to staging..."
-        needs:
-          - unit-test
+package:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Packaging..."
+  - needs:
+    - compile
+
+unit-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - echo "Running tests..."
+  - needs:
+    - package
+
+deploy-staging:
+  - stage: deploy
+  - image: "openjdk:21"
+  - script:
+    - echo "Deploying to staging..."
+  - needs:
+    - unit-test
 EOF
 
     # Create a pipeline with complex dependencies
     cat > complex-pipeline.yaml << 'EOF'
-name: "Complex Pipeline"
-description: "Pipeline with complex job dependencies"
+pipeline:
+  name: "Complex Pipeline"
+  description: "Pipeline with complex job dependencies"
 
 stages:
-  - name: build
-    jobs:
-      - name: setup
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Setting up..."
-      - name: compile
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Compiling..."
-        needs:
-          - setup
-      - name: package
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Packaging..."
-        needs:
-          - compile
+  - build
+  - test
 
-  - name: test
-    jobs:
-      - name: unit-test
-        stage: test
-        image: "openjdk:21"
-        script:
-          - echo "Unit tests..."
-        needs:
-          - package
-      - name: integration-test
-        stage: test
-        image: "openjdk:21"
-        script:
-          - echo "Integration tests..."
-        needs:
-          - package
-      - name: e2e-test
-        stage: test
-        image: "openjdk:21"
-        script:
-          - echo "E2E tests..."
-        needs:
-          - unit-test
-          - integration-test
+setup:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Setting up..."
+
+compile:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Compiling..."
+  - needs:
+    - setup
+
+package:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Packaging..."
+  - needs:
+    - compile
+
+unit-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - echo "Unit tests..."
+  - needs:
+    - package
+
+integration-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - echo "Integration tests..."
+  - needs:
+    - package
+
+e2e-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - echo "E2E tests..."
+  - needs:
+    - unit-test
+    - integration-test
 EOF
 }
 
@@ -143,15 +147,17 @@ teardown() {
 # Test dryrun with invalid pipeline
 @test "dryrun invalid pipeline should fail" {
     cat > invalid.yaml << 'EOF'
-name: 123  # Invalid type
+pipeline:
+  name: 123  # Invalid type
+  description: "Invalid pipeline"
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Building..."
+  - build
+
+compile:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Building..."
 EOF
     
     run "$BATS_TEST_DIRNAME/../../cicd" dryrun invalid.yaml

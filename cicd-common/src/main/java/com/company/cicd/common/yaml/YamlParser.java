@@ -102,10 +102,10 @@ public class YamlParser {
                 return new ValidationResult<>(error);
             }
             
-            // Extract jobs from the wrapper and convert them to proper Stage/Job objects
-            PipelineConfiguration config = wrapper.getPipeline();
-            List<Stage> stages = convertJobsToStages(wrapper.getJobs(), config.getStages());
-            config.setStages(stages);
+                       // Extract jobs from the wrapper and convert them to proper Stage/Job objects
+                       PipelineConfiguration config = wrapper.getPipeline();
+                       List<Stage> stages = convertJobsToStages(wrapper.getJobs(), wrapper.getStages());
+                       config.setStages(stages);
             
             // Check for duplicate job names
             List<ValidationError> duplicateErrors = checkDuplicateJobNames(wrapper.getJobs());
@@ -149,9 +149,9 @@ public class YamlParser {
      * Converts job definitions from the wrapper to proper Stage/Job objects.
      * This method groups jobs by their stage and creates appropriate Stage objects.
      */
-    private List<Stage> convertJobsToStages(Map<String, Object> jobs, List<Stage> existingStages) {
+    private List<Stage> convertJobsToStages(Map<String, Object> jobs, List<String> stageNames) {
         if (jobs == null || jobs.isEmpty()) {
-            return existingStages != null ? existingStages : new ArrayList<>();
+            return new ArrayList<>();
         }
         
         // Create a map to group jobs by stage
@@ -252,9 +252,7 @@ public class YamlParser {
                     currentJob = jobName;
                     jobPositions.put(jobName, i + 1); // Convert to 1-based line number
                 }
-            }
-            // Check if this line is a field within a job (indented with -)
-            else if (currentJob != null && line.startsWith("  - ") && !trimmedLine.isEmpty()) {
+            } else if (currentJob != null && line.startsWith("  - ") && !trimmedLine.isEmpty()) {
                 // Extract field name before the colon, removing the leading dash
                 if (trimmedLine.contains(":")) {
                     String fieldName = trimmedLine.split(":")[0].trim();

@@ -2,7 +2,9 @@ package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -14,6 +16,9 @@ public class PipelineWrapper {
     
     @JsonProperty("pipeline")
     private PipelineConfiguration pipeline;
+    
+    @JsonProperty("stages")
+    private List<String> stages;
     
     // Store all other fields (jobs) as a map
     private Map<String, Object> jobs = new HashMap<>();
@@ -30,7 +35,7 @@ public class PipelineWrapper {
      * @param pipeline the pipeline configuration
      */
     public PipelineWrapper(PipelineConfiguration pipeline) {
-        this.pipeline = pipeline;
+        this.pipeline = pipeline != null ? pipeline.deepCopy() : null;
     }
     
     /**
@@ -39,7 +44,7 @@ public class PipelineWrapper {
      * @return the pipeline configuration
      */
     public PipelineConfiguration getPipeline() {
-        return pipeline;
+        return pipeline != null ? pipeline.deepCopy() : null;
     }
     
     /**
@@ -48,7 +53,32 @@ public class PipelineWrapper {
      * @param pipeline the pipeline configuration
      */
     public void setPipeline(PipelineConfiguration pipeline) {
-        this.pipeline = pipeline;
+        this.pipeline = pipeline != null ? pipeline.deepCopy() : null;
+    }
+    
+    /**
+     * Gets the stages list.
+     *
+     * @return the stages list
+     */
+    public List<String> getStages() {
+        if (stages == null) {
+            return null;
+        }
+        return new ArrayList<>(stages);
+    }
+    
+    /**
+     * Sets the stages list.
+     *
+     * @param stages the stages list
+     */
+    public void setStages(List<String> stages) {
+        if (stages == null) {
+            this.stages = null;
+        } else {
+            this.stages = new ArrayList<>(stages);
+        }
     }
     
     /**
@@ -57,7 +87,10 @@ public class PipelineWrapper {
      * @return the jobs map
      */
     public Map<String, Object> getJobs() {
-        return jobs;
+        if (jobs == null) {
+            return null;
+        }
+        return new HashMap<>(jobs);
     }
     
     /**
@@ -66,7 +99,11 @@ public class PipelineWrapper {
      * @param jobs the jobs map
      */
     public void setJobs(Map<String, Object> jobs) {
-        this.jobs = jobs != null ? new HashMap<>(jobs) : new HashMap<>();
+        if (jobs != null) {
+            this.jobs = new HashMap<>(jobs);
+        } else {
+            this.jobs = new HashMap<>();
+        }
     }
     
     /**
@@ -75,8 +112,8 @@ public class PipelineWrapper {
      */
     @JsonAnySetter
     public void setAdditionalProperty(String key, Object value) {
-        // Skip the pipeline field as it's handled by @JsonProperty
-        if (!"pipeline".equals(key)) {
+        // Skip the pipeline and stages fields as they're handled by @JsonProperty
+        if (!"pipeline".equals(key) && !"stages".equals(key)) {
             jobs.put(key, value);
         }
     }

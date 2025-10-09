@@ -18,7 +18,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Pipeline validator that provides detailed error reporting with location information.
@@ -49,7 +48,11 @@ public class PipelineValidator {
      */
     public PipelineValidator(String filename, Map<String, Integer> jobPositions) {
         this.filename = filename;
-        this.jobPositions = jobPositions != null ? new HashMap<>(jobPositions) : new HashMap<>();
+        if (jobPositions != null) {
+            this.jobPositions = new HashMap<>(jobPositions);
+        } else {
+            this.jobPositions = new HashMap<>();
+        }
     }
     
     /**
@@ -366,7 +369,12 @@ public class PipelineValidator {
             List<String> cyclePath = findCyclePath(dependencyGraph, cycleJobs);
             
             // Use the first job in the cycle for line number
-            int cycleLine = cyclePath.isEmpty() ? 1 : getJobLine(cyclePath.get(0));
+            int cycleLine;
+            if (cyclePath.isEmpty()) {
+                cycleLine = 1;
+            } else {
+                cycleLine = getJobLine(cyclePath.get(0));
+            }
             ValidationError error = new ValidationError(
                 filename, cycleLine, 1,
                 formatCycleMessage(cyclePath),
@@ -549,16 +557,19 @@ public class PipelineValidator {
      * Validates type mismatches for pipeline-level fields.
      */
     private void validatePipelineTypeMismatches(PipelineConfiguration config, List<ValidationError> errors) {
+        final int pipelineNameLine = 2;
+        final int pipelineDescriptionLine = 3;
+        
         // Check if pipeline name is numeric (indicating a type mismatch)
         if (config.getName() != null && isNumeric(config.getName())) {
-            errors.add(new ValidationError(filename, 2, 1, 
+            errors.add(new ValidationError(filename, pipelineNameLine, 1, 
                 "wrong type of value given for `name` key. Expected value of type String, given " + config.getName(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
         
         // Check if pipeline description is numeric (indicating a type mismatch)
         if (config.getDescription() != null && isNumeric(config.getDescription())) {
-            errors.add(new ValidationError(filename, 3, 1, 
+            errors.add(new ValidationError(filename, pipelineDescriptionLine, 1, 
                 "wrong type of value given for `description` key. Expected value of type String, given " + config.getDescription(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
@@ -571,7 +582,7 @@ public class PipelineValidator {
         // Check if stage name is numeric (indicating a type mismatch)
         if (stage.getName() != null && isNumeric(stage.getName())) {
             errors.add(new ValidationError(filename, 1, 1, 
-                "wrong type of value given for stage name. Expected value of type String, given " + stage.getName(),
+                "wrong type of value given for `name` key. Expected value of type String, given " + stage.getName(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
     }
