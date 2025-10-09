@@ -205,25 +205,29 @@ cicd dryrun .pipelines/pipeline.yaml --no-color
 ```yaml
 execution_plan:
   stages:
-    - name: "build"
-      jobs:
-        - name: "compile"
-          image: "openjdk:21"
-          script:
-            - "mvn clean compile"
-          needs: []
-        - name: "test"
-          image: "openjdk:21"
-          script:
-            - "mvn test"
-          needs: ["compile"]
-    - name: "deploy"
-      jobs:
-        - name: "package"
-          image: "openjdk:21"
-          script:
-            - "mvn package"
-          needs: ["test"]
+    - "build"
+    - "deploy"
+  
+  compile:
+    - stage: "build"
+    - image: "openjdk:21"
+    - script:
+      - "mvn clean compile"
+    - needs: []
+  
+  test:
+    - stage: "build"
+    - image: "openjdk:21"
+    - script:
+      - "mvn test"
+    - needs: ["compile"]
+  
+  package:
+    - stage: "deploy"
+    - image: "openjdk:21"
+    - script:
+      - "mvn package"
+    - needs: ["test"]
 ```
 
 **Validation Errors:**
@@ -275,44 +279,44 @@ execution_plan:
 The validator supports YAML configuration files with the following structure:
 
 ```yaml
-name: "CI/CD Pipeline"
-description: "Example pipeline for Java project"
+pipeline:
+  name: "CI/CD Pipeline"
+  description: "Example pipeline for Java project"
 
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: "openjdk:21"
-        script:
-          - mvn compile
-      - name: package
-        stage: build
-        image: "openjdk:21"
-        script:
-          - mvn package
-        needs:
-          - compile
+  - build
+  - test
+  - deploy
 
-  - name: test
-    jobs:
-      - name: unit-test
-        stage: test
-        image: "openjdk:21"
-        script:
-          - mvn test
-        needs:
-          - package
+compile:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - mvn compile
 
-  - name: deploy
-    jobs:
-      - name: deploy-staging
-        stage: deploy
-        image: "openjdk:21"
-        script:
-          - mvn deploy
-        needs:
-          - unit-test
+package:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - mvn package
+  - needs:
+    - compile
+
+unit-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - mvn test
+  - needs:
+    - package
+
+deploy-staging:
+  - stage: deploy
+  - image: "openjdk:21"
+  - script:
+    - mvn deploy
+  - needs:
+    - unit-test
 ```
 
 ## Project Structure
