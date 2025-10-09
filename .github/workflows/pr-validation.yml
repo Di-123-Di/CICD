@@ -4,6 +4,16 @@ on:
   pull_request:
     branches: [ main ]
     types: [ opened, synchronize, reopened ]
+    paths-ignore:
+      - '*.md'
+      - 'dev-docs/**'
+      - 'docs/**'
+      - 'LICENSE'
+      - 'README.md'
+      - 'CHANGELOG.md'
+      - 'CONTRIBUTING.md'
+      - '.gitignore'
+      - '.gitattributes'
 
 jobs:
   code-quality:
