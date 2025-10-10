@@ -484,15 +484,17 @@ public class RunCommand implements Runnable {
             // Always check for uncommitted changes first
             if (GitUtil.hasUncommittedChanges(workingDirectory)) {
                 System.err.println(colorize("Error: Uncommitted changes detected", Ansi.Color.RED));
-                System.err.println(colorize("The CI/CD system only works with committed code to ensure reproducibility.", Ansi.Color.RED));
+                System.err.println(colorize(
+                        "The CI/CD system only works with committed code to ensure reproducibility.", Ansi.Color.RED));
                 System.err.println();
-                
+
                 String uncommittedStatus = GitUtil.getUncommittedChangesStatus(workingDirectory);
                 if (uncommittedStatus != null) {
                     System.err.println(colorize(uncommittedStatus, Ansi.Color.YELLOW));
                 }
-                
-                System.err.println(colorize("Please commit or stash your changes before running the pipeline.", Ansi.Color.RED));
+
+                System.err.println(
+                        colorize("Please commit or stash your changes before running the pipeline.", Ansi.Color.RED));
                 return false;
             }
 

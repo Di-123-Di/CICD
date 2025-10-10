@@ -155,7 +155,7 @@ public class GitUtil {
             if (repository == null) {
                 return false;
             }
-            
+
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
                 return !status.isClean();
@@ -178,45 +178,45 @@ public class GitUtil {
             if (repository == null) {
                 return null;
             }
-            
+
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
-                
+
                 if (status.isClean()) {
                     return null;
                 }
-                
+
                 StringBuilder sb = new StringBuilder();
                 sb.append("Uncommitted changes detected:\n");
-                
+
                 if (!status.getModified().isEmpty()) {
                     sb.append("  Modified files:\n");
                     for (String file : status.getModified()) {
                         sb.append("    ").append(file).append("\n");
                     }
                 }
-                
+
                 if (!status.getAdded().isEmpty()) {
                     sb.append("  Added files:\n");
                     for (String file : status.getAdded()) {
                         sb.append("    ").append(file).append("\n");
                     }
                 }
-                
+
                 if (!status.getRemoved().isEmpty()) {
                     sb.append("  Deleted files:\n");
                     for (String file : status.getRemoved()) {
                         sb.append("    ").append(file).append("\n");
                     }
                 }
-                
+
                 if (!status.getUntracked().isEmpty()) {
                     sb.append("  Untracked files:\n");
                     for (String file : status.getUntracked()) {
                         sb.append("    ").append(file).append("\n");
                     }
                 }
-                
+
                 return sb.toString();
             } catch (GitAPIException e) {
                 throw new IOException("Failed to check Git status: " + e.getMessage(), e);
