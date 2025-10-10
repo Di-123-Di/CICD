@@ -45,7 +45,6 @@ public class RunCommand implements Runnable {
     @Option(names = { "--no-color" }, description = "Disable colored output")
     boolean noColor = false;
 
-
     @Option(names = {
             "--branch" }, description = "The Git branch to be used to obtain files for the pipeline run (default: main)")
     String branch;
@@ -290,7 +289,8 @@ public class RunCommand implements Runnable {
             // Check if service is healthy
             if (!client.isHealthy()) {
                 System.err
-                        .println(colorize("Error: Pipeline Service is not available at http://localhost:8080", Ansi.Color.RED));
+                        .println(colorize("Error: Pipeline Service is not available at http://localhost:8080",
+                                Ansi.Color.RED));
                 System.err.println("Please ensure the Pipeline Service is running and accessible.");
                 return 1;
             }
