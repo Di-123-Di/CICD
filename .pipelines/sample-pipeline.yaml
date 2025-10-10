@@ -1,29 +1,32 @@
 pipeline:
-  name: "sample-pipeline"
-  description: "A sample pipeline for testing"
-
-jobs:
-  build:
-    - stage: "build"
-    - image: "maven:3.8-openjdk-11"
-    - script:
-        - "echo 'Building application'"
-        - "mvn clean compile"
-  
-  test:
-    - stage: "test"
-    - image: "maven:3.8-openjdk-11"
-    - script:
-        - "echo 'Running tests'"
-        - "mvn test"
-    - needs:
-        - "build"
-  
-  deploy:
-    - stage: "deploy"
-    - image: "alpine:latest"
-    - script:
-        - "echo 'Deploying application'"
-        - "echo 'Deployment complete'"
-    - needs:
-        - "test"
+  name: sample-pipeline
+  description: Sample pipeline for testing job execution polling
+  stages:
+    - name: build
+      jobs:
+        - name: build-job
+          image: alpine:latest
+          script:
+            - echo "Building application..."
+            - sleep 2
+            - echo "Build completed"
+    - name: test
+      jobs:
+        - name: test-job
+          image: alpine:latest
+          script:
+            - echo "Running tests..."
+            - sleep 3
+            - echo "Tests completed"
+          needs:
+            - build-job
+    - name: deploy
+      jobs:
+        - name: deploy-job
+          image: alpine:latest
+          script:
+            - echo "Deploying application..."
+            - sleep 1
+            - echo "Deployment completed"
+          needs:
+            - test-job

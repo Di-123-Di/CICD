@@ -325,12 +325,12 @@ public class RunCommand implements Runnable {
                 System.out.println(colorize("Message: " + response.getMessage(), Ansi.Color.CYAN));
             }
 
-            // Polling until terminal state (READY_FOR_DOCKER/FAILED/ERROR/NOT_FOUND)
+            // Polling until terminal state (SUCCESS/FAILED/ERROR/NOT_FOUND)
             int pollIntervalMs = 2000; // 2s per high-level design
-            long timeoutMs = 5 * 60 * 1000; // 5 minutes safety timeout
+            long timeoutMs = 10 * 60 * 1000; // 10 minutes for job execution
             long deadline = System.currentTimeMillis() + timeoutMs;
 
-            while (status != null && !("READY_FOR_DOCKER".equals(status)
+            while (status != null && !("SUCCESS".equals(status)
                     || "FAILED".equals(status)
                     || "ERROR".equals(status)
                     || "NOT_FOUND".equals(status))) {
@@ -353,46 +353,43 @@ public class RunCommand implements Runnable {
                     return 1;
                 }
                 status = polled.getStatus();
+                
+                // Show progress for job execution
+                if ("EXECUTING".equals(status)) {
+                    int completed = polled.getCompletedJobs() != null ? polled.getCompletedJobs() : 0;
+                    int failed = polled.getFailedJobs() != null ? polled.getFailedJobs() : 0;
+                    int total = polled.getTotalJobs() != null ? polled.getTotalJobs() : 0;
+                    System.out.println(colorize(String.format("Progress: %d/%d jobs completed, %d failed", completed, total, failed), Ansi.Color.BLUE));
+                }
+                
                 if (verbose) {
                     printVerboseInfo("Polled status: " + status);
                 }
                 response = polled;
             }
 
-            if ("READY_FOR_DOCKER".equals(status)) {
-                // Display the ordered jobs from the service
-                System.out.println(colorize("Pipeline Service returned ordered jobs:", Ansi.Color.GREEN));
-                System.out.println(colorize("Total Jobs: " + response.getTotalJobs(), Ansi.Color.CYAN));
-
-                if (response.getOrderedJobs() != null && !response.getOrderedJobs().isEmpty()) {
-                    System.out.println(colorize("\n=== Ordered Jobs for Docker Execution ===", Ansi.Color.BLUE));
-                    for (int i = 0; i < response.getOrderedJobs().size(); i++) {
-                        JobExecutionRequest job = response.getOrderedJobs().get(i);
-                        System.out.println(
-                                colorize((i + 1) + ". " + job.getJobName() + " (stage: " + job.getStage() + ")",
-                                        Ansi.Color.WHITE));
-                        if (verbose) {
-                            printVerboseInfo("    Image: " + job.getImage());
-                            printVerboseInfo("    Script: " + String.join(" && ", job.getScript()));
-                            if (job.getNeeds() != null && !job.getNeeds().isEmpty()) {
-                                printVerboseInfo("    Dependencies: " + String.join(", ", job.getNeeds()));
-                            }
-                        }
-                    }
+            if ("SUCCESS".equals(status)) {
+                System.out.println(colorize("\n✓ Pipeline execution completed successfully", Ansi.Color.GREEN));
+                if (response.getCompletedJobs() != null && response.getTotalJobs() != null) {
+                    System.out.println(colorize(String.format("Completed %d/%d jobs", response.getCompletedJobs(), response.getTotalJobs()), Ansi.Color.GREEN));
                 }
-
-                System.out.println(colorize("\n✓ Pipeline job ordering completed successfully", Ansi.Color.GREEN));
-                System.out.println(colorize("Jobs are now ready for Docker execution", Ansi.Color.GREEN));
-                System.out.println(
-                        colorize("(Docker execution will be implemented in a future iteration)", Ansi.Color.YELLOW));
                 return 0;
+            } else if ("FAILED".equals(status)) {
+                System.err.println(colorize("Pipeline execution failed", Ansi.Color.RED));
+                if (response.getMessage() != null) {
+                    System.err.println(colorize("Error message: " + response.getMessage(), Ansi.Color.RED));
+                }
+                if (response.getFailedJobs() != null && response.getTotalJobs() != null) {
+                    System.err.println(colorize(String.format("Failed %d/%d jobs", response.getFailedJobs(), response.getTotalJobs()), Ansi.Color.RED));
+                }
+                return 1;
+            } else {
+                System.err.println(colorize("Pipeline execution ended with unexpected status: " + status, Ansi.Color.RED));
+                if (response.getMessage() != null) {
+                    System.err.println(colorize("Message: " + response.getMessage(), Ansi.Color.RED));
+                }
+                return 1;
             }
-
-            System.err.println(colorize("Error: Ordering failed with status: " + status, Ansi.Color.RED));
-            if (response.getMessage() != null) {
-                System.err.println(colorize(response.getMessage(), Ansi.Color.RED));
-            }
-            return 1;
 
         } catch (IOException e) {
             System.err

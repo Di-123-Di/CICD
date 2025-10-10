@@ -6,12 +6,14 @@ import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for PipelineExecutionService.
@@ -20,14 +22,17 @@ import static org.junit.jupiter.api.Assertions.*;
 class PipelineExecutionServiceTest {
 
     private PipelineExecutionService pipelineExecutionService;
+    
+    @Mock
+    private JobExecutorClient mockJobExecutorClient;
 
     @BeforeEach
     void setUp() {
-        pipelineExecutionService = new PipelineExecutionService();
+        pipelineExecutionService = new PipelineExecutionService(mockJobExecutorClient);
     }
 
     @Test
-    void testExecutePipeline_Success() {
+    void testExecutePipeline_Success() throws Exception {
         // Arrange
         List<JobExecutionRequest> jobs = Arrays.asList(
             new JobExecutionRequest("build-job", "build", "alpine:latest", 
@@ -35,19 +40,23 @@ class PipelineExecutionServiceTest {
         );
         
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+        
+        // Mock job executor client
+        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class)))
+            .thenReturn("job-id-123");
 
         // Act
         PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
 
         // Assert
         assertNotNull(response);
-        assertEquals("READY_FOR_DOCKER", response.getStatus());
+        assertEquals("PENDING", response.getStatus());
         assertEquals("test-pipeline", response.getPipelineName());
         assertEquals(1, response.getTotalJobs());
         assertNotNull(response.getExecutionId());
-        assertNotNull(response.getOrderedJobs());
-        assertEquals(1, response.getOrderedJobs().size());
-        assertEquals("build-job", response.getOrderedJobs().get(0).getJobName());
+        
+        // Verify job executor was called
+        verify(mockJobExecutorClient, timeout(5000)).submitJob(any(JobExecutionRequest.class));
     }
 
     @Test
@@ -94,13 +103,17 @@ class PipelineExecutionServiceTest {
     }
 
     @Test
-    void testGetExecutionStatus_Found() {
+    void testGetExecutionStatus_Found() throws Exception {
         // Arrange
         List<JobExecutionRequest> jobs = Arrays.asList(
             new JobExecutionRequest("build-job", "build", "alpine:latest", 
                 Arrays.asList("echo 'test'"), null)
         );
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+        
+        // Mock job executor client
+        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class)))
+            .thenReturn("job-id-123");
         
         // Execute pipeline to create a response
         PipelineExecutionResponse createdResponse = pipelineExecutionService.executePipeline(request);
@@ -112,11 +125,11 @@ class PipelineExecutionServiceTest {
         // Assert
         assertNotNull(response);
         assertEquals(executionId, response.getExecutionId());
-        assertEquals("READY_FOR_DOCKER", response.getStatus());
+        assertEquals("PENDING", response.getStatus()); // Initial status
     }
 
     @Test
-    void testJobOrdering_WithDependencies() {
+    void testJobOrdering_WithDependencies() throws Exception {
         // Arrange - Create jobs with dependencies
         List<JobExecutionRequest> jobs = Arrays.asList(
             new JobExecutionRequest("deploy-job", "deploy", "alpine:latest", 
@@ -128,13 +141,17 @@ class PipelineExecutionServiceTest {
         );
         
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+        
+        // Mock job executor client
+        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class)))
+            .thenReturn("job-id-123");
 
         // Act
         PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
 
         // Assert
         assertNotNull(response);
-        assertEquals("READY_FOR_DOCKER", response.getStatus());
+        assertEquals("PENDING", response.getStatus());
         assertNotNull(response.getOrderedJobs());
         assertEquals(3, response.getOrderedJobs().size());
         

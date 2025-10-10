@@ -3,6 +3,8 @@ package com.company.cicd.pipeline.service;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.pipeline.dto.JobStatus;
+import com.company.cicd.pipeline.service.JobExecutorClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -26,9 +29,17 @@ public class PipelineExecutionService {
     
     // In-memory storage for execution status (in production, this would be a database)
     private final Map<String, PipelineExecutionResponse> executionStatus = new ConcurrentHashMap<>();
+    
+    // Track job IDs for each execution
+    private final Map<String, List<String>> executionJobIds = new ConcurrentHashMap<>();
+    
+    // Track individual job statuses
+    private final Map<String, JobStatus> jobStatuses = new ConcurrentHashMap<>();
+    
+    private final JobExecutorClient jobExecutorClient;
 
-    public PipelineExecutionService() {
-        // No dependencies needed - only handles job ordering
+    public PipelineExecutionService(JobExecutorClient jobExecutorClient) {
+        this.jobExecutorClient = jobExecutorClient;
     }
 
     /**
@@ -99,6 +110,9 @@ public class PipelineExecutionService {
                             .orderedJobs(orderedJobs)
                             .build();
                     executionStatus.put(executionId, completed);
+                    
+                    // Submit jobs for execution and start monitoring
+                    submitJobsForExecution(executionId, orderedJobs);
 
                     logger.info("Pipeline job ordering completed with ID: {}", executionId);
                 } catch (Exception ex) {
@@ -195,6 +209,121 @@ public class PipelineExecutionService {
      */
     public PipelineExecutionResponse getExecutionStatus(String executionId) {
         logger.debug("Retrieving status for execution: {}", executionId);
-        return executionStatus.get(executionId);
+        
+        PipelineExecutionResponse response = executionStatus.get(executionId);
+        if (response == null) {
+            return null;
+        }
+        
+        // If jobs are being executed, update status based on job progress
+        if ("READY_FOR_DOCKER".equals(response.getStatus()) || "EXECUTING".equals(response.getStatus())) {
+            return updateExecutionStatusFromJobs(executionId, response);
+        }
+        
+        return response;
+    }
+    
+    /**
+     * Submit jobs for execution to the Job Executor Service.
+     */
+    private void submitJobsForExecution(String executionId, List<JobExecutionRequest> orderedJobs) {
+        logger.info("Submitting {} jobs for execution", orderedJobs.size());
+        
+        List<String> jobIds = new ArrayList<>();
+        
+        try {
+            // Submit each job for execution
+            for (JobExecutionRequest job : orderedJobs) {
+                String jobId = jobExecutorClient.submitJob(job);
+                jobIds.add(jobId);
+                logger.debug("Submitted job '{}' with ID: {}", job.getJobName(), jobId);
+            }
+            
+            // Store job IDs for this execution
+            executionJobIds.put(executionId, jobIds);
+            
+            // Update status to EXECUTING
+            PipelineExecutionResponse executing = PipelineExecutionResponse.builder()
+                    .executionId(executionId)
+                    .status("EXECUTING")
+                    .message("Jobs are being executed")
+                    .pipelineName(executionStatus.get(executionId).getPipelineName())
+                    .totalJobs(orderedJobs.size())
+                    .orderedJobs(orderedJobs)
+                    .build();
+            executionStatus.put(executionId, executing);
+            
+        } catch (Exception e) {
+            logger.error("Failed to submit jobs for execution", e);
+            PipelineExecutionResponse failed = PipelineExecutionResponse.builder()
+                    .executionId(executionId)
+                    .status("FAILED")
+                    .message("Failed to submit jobs for execution: " + e.getMessage())
+                    .pipelineName(executionStatus.get(executionId).getPipelineName())
+                    .build();
+            executionStatus.put(executionId, failed);
+        }
+    }
+    
+    /**
+     * Update execution status based on individual job statuses.
+     */
+    private PipelineExecutionResponse updateExecutionStatusFromJobs(String executionId, PipelineExecutionResponse currentResponse) {
+        List<String> jobIds = executionJobIds.get(executionId);
+        if (jobIds == null || jobIds.isEmpty()) {
+            return currentResponse;
+        }
+        
+        int completedJobs = 0;
+        int failedJobs = 0;
+        int totalJobs = jobIds.size();
+        
+        // Check status of each job
+        for (String jobId : jobIds) {
+            try {
+                JobStatus jobStatus = jobExecutorClient.getJobStatus(jobId);
+                if (jobStatus != null) {
+                    jobStatuses.put(jobId, jobStatus);
+                    
+                    if ("SUCCESS".equals(jobStatus.getStatus())) {
+                        completedJobs++;
+                    } else if ("FAILED".equals(jobStatus.getStatus())) {
+                        failedJobs++;
+                    }
+                }
+            } catch (Exception e) {
+                logger.warn("Failed to get status for job {}: {}", jobId, e.getMessage());
+            }
+        }
+        
+        // Determine overall status
+        String overallStatus;
+        String message;
+        
+        if (failedJobs > 0) {
+            overallStatus = "FAILED";
+            message = String.format("Pipeline failed: %d/%d jobs failed", failedJobs, totalJobs);
+        } else if (completedJobs == totalJobs) {
+            overallStatus = "SUCCESS";
+            message = String.format("Pipeline completed successfully: %d/%d jobs completed", completedJobs, totalJobs);
+        } else {
+            overallStatus = "EXECUTING";
+            message = String.format("Pipeline executing: %d/%d jobs completed, %d running", completedJobs, totalJobs, totalJobs - completedJobs - failedJobs);
+        }
+        
+        // Update response with current status
+        PipelineExecutionResponse updatedResponse = PipelineExecutionResponse.builder()
+                .executionId(executionId)
+                .status(overallStatus)
+                .message(message)
+                .pipelineName(currentResponse.getPipelineName())
+                .totalJobs(totalJobs)
+                .completedJobs(completedJobs)
+                .failedJobs(failedJobs)
+                .orderedJobs(currentResponse.getOrderedJobs())
+                .build();
+        
+        executionStatus.put(executionId, updatedResponse);
+        return updatedResponse;
     }
 }
