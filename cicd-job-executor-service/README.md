@@ -6,7 +6,8 @@ A Spring Boot microservice that executes individual jobs using Docker containers
 
 The Job Executor Service is responsible for:
 - Receiving job execution requests
-- Creating and managing Docker containers
+- Queuing jobs for sequential execution
+- Creating and managing Docker containers (one at a time)
 - Executing scripts within isolated containers
 - Tracking job status and collecting results
 - Cleaning up resources after execution
@@ -15,7 +16,7 @@ The Job Executor Service is responsible for:
 
 - **Docker-based Execution**: Runs jobs in isolated Docker containers
 - **RESTful API**: HTTP endpoints for job management
-- **Asynchronous Processing**: Non-blocking job execution
+- **Sequential Processing**: Jobs executed one after another in order
 - **Status Tracking**: Real-time job status monitoring
 - **Resource Management**: Automatic container cleanup
 - **Health Monitoring**: Built-in health checks
@@ -91,6 +92,22 @@ Run with coverage:
 ```bash
 mvn clean test jacoco:report
 ```
+
+## Sequential Execution
+
+This service implements **sequential job execution** as required for this week:
+
+- **No Parallel Execution**: Jobs are executed one after another, not simultaneously
+- **Queue Management**: Jobs are queued and processed in order
+- **Single Container**: Only one Docker container runs at a time
+- **Non-blocking API**: HTTP requests return immediately, but jobs execute sequentially in background
+
+### Execution Flow:
+1. Job request received → Added to queue
+2. If no job is processing → Start sequential processing
+3. Process jobs one by one from queue
+4. Each job runs in its own Docker container
+5. Results stored when job completes
 
 ## Configuration
 

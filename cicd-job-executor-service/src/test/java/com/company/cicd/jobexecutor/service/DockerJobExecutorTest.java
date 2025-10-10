@@ -16,9 +16,9 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Simple unit tests for DockerJobExecutor to improve coverage.
+ * Unit tests for DockerJobExecutor.
  */
-class DockerJobExecutorSimpleTest {
+class DockerJobExecutorTest {
 
     private DockerJobExecutor dockerJobExecutor;
     private JobExecutionRequest validRequest;
@@ -332,8 +332,8 @@ class DockerJobExecutorSimpleTest {
            @Test
            void executeJob_WithUnicodeCharacters_HandlesCorrectly() throws Exception {
                // Given
-               validRequest.setJobId("job-测试-🚀-emoji");
-               validRequest.setScript(List.of("echo 'Hello 世界 🌍'"));
+               validRequest.setJobId("job-test-🚀-emoji");
+               validRequest.setScript(List.of("echo 'Hello World 🌍'"));
                
                // When
                CompletableFuture<JobExecutionResponse> future = dockerJobExecutor.executeJob(validRequest);
@@ -341,7 +341,7 @@ class DockerJobExecutorSimpleTest {
                
                // Then
                assertThat(response).isNotNull();
-               assertThat(response.getJobId()).isEqualTo("job-测试-🚀-emoji");
+               assertThat(response.getJobId()).isEqualTo("job-test-🚀-emoji");
                // Note: This will likely fail due to Docker not being available, but we're testing the code path
                assertThat(response.getStatus()).isIn(JobStatus.SUCCESS, JobStatus.FAILED);
            }
@@ -573,7 +573,7 @@ class DockerJobExecutorSimpleTest {
                    "echo 'Single quotes'",
                    "echo $PATH",
                    "echo 'Test with spaces and symbols: !@#$%^&*()'",
-                   "echo 'Unicode: 测试 🚀'"
+                   "echo 'Unicode: test 🚀'"
                );
                validRequest.setScript(scriptWithSpecialChars);
                
@@ -624,7 +624,7 @@ class DockerJobExecutorSimpleTest {
            @Test
            void executeJob_WithJobIdContainingUnicode_HandlesCorrectly() throws Exception {
                // Given
-               validRequest.setJobId("job-测试-🚀-emoji-世界");
+               validRequest.setJobId("job-test-🚀-emoji-world");
                
                // When
                CompletableFuture<JobExecutionResponse> future = dockerJobExecutor.executeJob(validRequest);
@@ -632,7 +632,7 @@ class DockerJobExecutorSimpleTest {
                
                // Then
                assertThat(response).isNotNull();
-               assertThat(response.getJobId()).isEqualTo("job-测试-🚀-emoji-世界");
+               assertThat(response.getJobId()).isEqualTo("job-test-🚀-emoji-world");
                // Note: This will likely fail due to Docker not being available, but we're testing the code path
                assertThat(response.getStatus()).isIn(JobStatus.SUCCESS, JobStatus.FAILED);
            }

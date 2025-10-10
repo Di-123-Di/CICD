@@ -18,9 +18,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.Map;
+import java.util.Queue;
 
 /**
  * REST controller for job execution operations.
@@ -35,8 +39,17 @@ public class JobController {
     @Autowired
     private DockerJobExecutor dockerJobExecutor;
     
-    // Store job execution futures for status tracking
-    private final Map<String, CompletableFuture<JobExecutionResponse>> jobExecutions = new ConcurrentHashMap<>();
+    // Store job execution results for status tracking
+    private final Map<String, JobExecutionResponse> jobResults = new ConcurrentHashMap<>();
+    
+    // Task queue for sequential execution
+    private final Queue<JobExecutionRequest> jobQueue = new ConcurrentLinkedQueue<>();
+    
+    // Single thread executor for sequential processing
+    private final ExecutorService sequentialExecutor = Executors.newSingleThreadExecutor();
+    
+    // Flag to track if processing is active
+    private final AtomicBoolean isProcessing = new AtomicBoolean(false);
     
     /**
      * Execute a job.
@@ -67,26 +80,58 @@ public class JobController {
                 return ResponseEntity.badRequest().body(errorResponse);
             }
             
-            // Start job execution asynchronously
-            CompletableFuture<JobExecutionResponse> future = dockerJobExecutor.executeJob(request);
-            jobExecutions.put(request.getJobId(), future);
+            // Add job to queue for sequential execution
+            jobQueue.offer(request);
+            
+            // Start sequential processing if not already running
+            if (isProcessing.compareAndSet(false, true)) {
+                sequentialExecutor.submit(this::processJobsSequentially);
+            }
             
             // Return immediate response
             JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.PENDING);
-            response.setMessage("Job execution started");
+            response.setMessage("Job queued for sequential execution");
             
-            logger.info("Job execution started for jobId: {}", request.getJobId());
+            logger.info("Job queued for sequential execution, jobId: {}", request.getJobId());
             return ResponseEntity.accepted().body(response);
             
         } catch (Exception e) {
             logger.error("Error processing job execution request: {}", e.getMessage(), e);
             
             JobExecutionResponse errorResponse = new JobExecutionResponse();
-            errorResponse.setJobId(request.getJobId());
+            String jobId = "unknown";
+            if (request != null) {
+                jobId = request.getJobId();
+            }
+            errorResponse.setJobId(jobId);
             errorResponse.setStatus(JobStatus.FAILED);
             errorResponse.setMessage("Failed to start job execution: " + e.getMessage());
             
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        }
+    }
+    
+    /**
+     * Process jobs sequentially from the queue.
+     */
+    private void processJobsSequentially() {
+        try {
+            while (!jobQueue.isEmpty()) {
+                JobExecutionRequest request = jobQueue.poll();
+                if (request != null) {
+                    logger.info("Processing job sequentially, jobId: {}", request.getJobId());
+                    
+                    // Execute job synchronously (sequential execution)
+                    JobExecutionResponse result = dockerJobExecutor.executeJobSync(request);
+                    jobResults.put(request.getJobId(), result);
+                    
+                    logger.info("Job completed sequentially, jobId: {}, status: {}", 
+                               request.getJobId(), result.getStatus());
+                }
+            }
+        } finally {
+            // Reset processing flag when done
+            isProcessing.set(false);
         }
     }
     
@@ -110,25 +155,33 @@ public class JobController {
             
             logger.info("Getting status for jobId: {}", jobId);
             
-            // Check if job is still running
-            CompletableFuture<JobExecutionResponse> future = jobExecutions.get(jobId);
+            // Check if job is completed
+            JobExecutionResponse result = jobResults.get(jobId);
             
-            if (future != null) {
-                if (future.isDone()) {
-                    // Job completed, get result and remove from map
-                    JobExecutionResponse response = future.get();
-                    jobExecutions.remove(jobId);
+            if (result != null) {
+                // Job completed
+                return ResponseEntity.ok(result);
+            } else {
+                // Check if job is in queue or currently processing
+                boolean isInQueue = jobQueue.stream()
+                    .anyMatch(job -> job.getJobId().equals(jobId));
+                
+                if (isInQueue) {
+                    // Job is in queue waiting to be processed
+                    JobExecutionResponse response = new JobExecutionResponse(jobId, JobStatus.PENDING);
+                    response.setMessage("Job is queued for sequential execution");
+                    return ResponseEntity.ok(response);
+                } else if (isProcessing.get()) {
+                    // Job might be currently processing
+                    JobExecutionResponse response = new JobExecutionResponse(jobId, JobStatus.RUNNING);
+                    response.setMessage("Job is currently being processed sequentially");
                     return ResponseEntity.ok(response);
                 } else {
-                    // Job still running
-                    JobExecutionResponse response = new JobExecutionResponse(jobId, JobStatus.RUNNING);
-                    response.setMessage("Job is currently running");
+                    // Job not found
+                    JobExecutionResponse response = new JobExecutionResponse(jobId, JobStatus.FAILED);
+                    response.setMessage("Job not found");
                     return ResponseEntity.ok(response);
                 }
-            } else {
-                // Job not found or already completed
-                JobExecutionResponse response = dockerJobExecutor.getJobStatus(jobId);
-                return ResponseEntity.ok(response);
             }
             
         } catch (Exception e) {
@@ -151,7 +204,9 @@ public class JobController {
         Map<String, String> health = Map.of(
             "status", "UP",
             "service", "Job Executor Service",
-            "activeJobs", String.valueOf(jobExecutions.size())
+            "queuedJobs", String.valueOf(jobQueue.size()),
+            "completedJobs", String.valueOf(jobResults.size()),
+            "isProcessing", String.valueOf(isProcessing.get())
         );
         return ResponseEntity.ok(health);
     }
@@ -164,8 +219,11 @@ public class JobController {
     @GetMapping("/active")
     public ResponseEntity<Map<String, Object>> getActiveJobs() {
         Map<String, Object> response = Map.of(
-            "activeJobCount", jobExecutions.size(),
-            "activeJobIds", jobExecutions.keySet()
+            "queuedJobCount", jobQueue.size(),
+            "queuedJobIds", jobQueue.stream().map(JobExecutionRequest::getJobId).toList(),
+            "completedJobCount", jobResults.size(),
+            "completedJobIds", jobResults.keySet(),
+            "isProcessing", isProcessing.get()
         );
         return ResponseEntity.ok(response);
     }

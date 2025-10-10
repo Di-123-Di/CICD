@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -42,7 +44,11 @@ public class JobExecutionRequest {
     public JobExecutionRequest(String jobId, String jobName, List<String> script) {
         this.jobId = jobId;
         this.jobName = jobName;
-        this.script = script;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
     }
     
     // Getters and Setters
@@ -63,11 +69,19 @@ public class JobExecutionRequest {
     }
     
     public List<String> getScript() {
-        return script;
+        if (script != null) {
+            return new ArrayList<>(script);
+        } else {
+            return null;
+        }
     }
     
     public void setScript(List<String> script) {
-        this.script = script;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
     }
     
     public String getWorkingDirectory() {
@@ -79,11 +93,19 @@ public class JobExecutionRequest {
     }
     
     public Map<String, String> getEnvironment() {
-        return environment;
+        if (environment != null) {
+            return new HashMap<>(environment);
+        } else {
+            return null;
+        }
     }
     
     public void setEnvironment(Map<String, String> environment) {
-        this.environment = environment;
+        if (environment != null) {
+            this.environment = new HashMap<>(environment);
+        } else {
+            this.environment = null;
+        }
     }
     
     public Integer getTimeoutSeconds() {

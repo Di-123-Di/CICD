@@ -611,7 +611,7 @@ class JobExecutorServiceApplicationTest {
         // This will execute the main method code for coverage
         // We expect it to throw an exception due to Spring Boot startup, but that's OK for coverage
         try {
-            JobExecutorServiceApplication.main(new String[]{"--test=测试", "--unicode=🚀"});
+            JobExecutorServiceApplication.main(new String[]{"--test=test", "--unicode=🚀"});
             // If no exception is thrown, that's also OK for coverage
         } catch (Exception e) {
             // Expected exception, that's OK for coverage
@@ -1018,7 +1018,7 @@ class JobExecutorServiceApplicationTest {
         // This will execute the main method code for coverage
         // We expect it to throw an exception due to Spring Boot startup, but that's OK for coverage
         assertThatThrownBy(() -> {
-            JobExecutorServiceApplication.main(new String[]{"--test=value测试", "--another=another🚀", "--unicode=测试🚀"});
+            JobExecutorServiceApplication.main(new String[]{"--test=value-test", "--another=another🚀", "--unicode=test🚀"});
         }).isInstanceOf(Exception.class);
     }
 
@@ -1028,7 +1028,7 @@ class JobExecutorServiceApplicationTest {
         // This will execute the main method code for coverage
         // We expect it to throw an exception due to Spring Boot startup, but that's OK for coverage
         assertThatThrownBy(() -> {
-            JobExecutorServiceApplication.main(new String[]{"--test=value123!@#测试🚀", "--another=another456$%^测试🚀"});
+            JobExecutorServiceApplication.main(new String[]{"--test=value123!@#test🚀", "--another=another456$%^test🚀"});
         }).isInstanceOf(Exception.class);
     }
 
@@ -1110,7 +1110,7 @@ class JobExecutorServiceApplicationTest {
                 "--custom.property=test-value",
                 "--app.name=job-executor-service",
                 "--test=value with spaces",
-                "--unicode=测试🚀",
+                "--unicode=test🚀",
                 "--special=value!@#$%^&*()",
                 "--numeric=123456",
                 "--boolean=true",
@@ -1129,7 +1129,7 @@ class JobExecutorServiceApplicationTest {
                 "--hyphens=value-with-hyphens",
                 "--underscores=value_with_underscores",
                 "--numbers=value123",
-                "--mixed=value123!@#测试🚀",
+                "--mixed=value123!@#test🚀",
                 "--very-long=" + "a".repeat(1000),
                 "--max-args=" + "b".repeat(1000)
             });

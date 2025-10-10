@@ -12,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -31,16 +32,76 @@ public class DockerJobExecutor {
     }
     
     // Constructor for testing with dependency injection
+    // Note: DockerClient is an interface and typically immutable, so no defensive copy needed
     public DockerJobExecutor(DockerClient dockerClient) {
-        this.dockerClient = dockerClient;
+        if (dockerClient != null) {
+            this.dockerClient = dockerClient;
+        } else {
+            this.dockerClient = DockerClientBuilder.getInstance().build();
+        }
     }
     
     /**
-     * Execute a job in a Docker container.
+     * Execute a job in a Docker container synchronously (for sequential execution).
+     *
+     * @param request the job execution request
+     * @return JobExecutionResponse containing the execution result
+     */
+    public JobExecutionResponse executeJobSync(JobExecutionRequest request) {
+        // Validate request is not null
+        if (request == null) {
+            JobExecutionResponse errorResponse = new JobExecutionResponse("unknown", JobStatus.FAILED);
+            errorResponse.setMessage("JobExecutionRequest cannot be null");
+            return errorResponse;
+        }
+        
+        JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
+        response.setStartTime(LocalDateTime.now());
+        
+        try {
+            logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
+            
+            // Create and start container
+            String containerId = createAndStartContainer(request);
+            response.setMessage("Container created and started");
+            
+            // Execute the script in the container
+            JobExecutionResponse executionResult = executeScriptInContainer(containerId, request);
+            
+            // Merge results
+            response.setStatus(executionResult.getStatus());
+            response.setExitCode(executionResult.getExitCode());
+            response.setOutput(executionResult.getOutput());
+            response.setError(executionResult.getError());
+            response.setMessage(executionResult.getMessage());
+            
+            // Clean up container
+            cleanupContainer(containerId);
+            
+            response.setEndTime(LocalDateTime.now());
+            logger.info("Sequential job execution completed for jobId: {}, status: {}", 
+                       request.getJobId(), response.getStatus());
+            
+        } catch (Exception e) {
+            logger.error("Error executing job {}: {}", request.getJobId(), e.getMessage(), e);
+            response.setStatus(JobStatus.FAILED);
+            response.setError(e.getMessage());
+            response.setMessage("Job execution failed: " + e.getMessage());
+            response.setEndTime(LocalDateTime.now());
+        }
+        
+        return response;
+    }
+    
+    /**
+     * Execute a job in a Docker container asynchronously (deprecated for this week).
+     * This method is kept for backward compatibility but should not be used.
      *
      * @param request the job execution request
      * @return CompletableFuture containing the execution response
+     * @deprecated Use executeJobSync for sequential execution
      */
+    @Deprecated
     public CompletableFuture<JobExecutionResponse> executeJob(JobExecutionRequest request) {
         return CompletableFuture.supplyAsync(() -> {
             // Validate request is not null
@@ -146,9 +207,9 @@ public class DockerJobExecutor {
                 @Override
                 public void onNext(com.github.dockerjava.api.model.Frame item) {
                     if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDOUT) {
-                        output.append(new String(item.getPayload()));
+                        output.append(new String(item.getPayload(), StandardCharsets.UTF_8));
                     } else if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDERR) {
-                        error.append(new String(item.getPayload()));
+                        error.append(new String(item.getPayload(), StandardCharsets.UTF_8));
                     }
                 }
             }).awaitCompletion();
