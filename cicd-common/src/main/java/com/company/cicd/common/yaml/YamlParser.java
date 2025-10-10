@@ -1,6 +1,9 @@
 package com.company.cicd.common.yaml;
 
 import com.company.cicd.common.model.PipelineConfiguration;
+import com.company.cicd.common.model.PipelineWrapper;
+import com.company.cicd.common.model.Stage;
+import com.company.cicd.common.model.Job;
 import com.company.cicd.common.validation.ValidationError;
 import com.company.cicd.common.validation.ValidationResult;
 import com.fasterxml.jackson.core.JsonLocation;
@@ -15,6 +18,12 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * YAML parser that provides location-aware error reporting.
@@ -76,10 +85,43 @@ public class YamlParser {
      * @return ValidationResult containing the parsed configuration or error information
      */
     public ValidationResult<PipelineConfiguration> parseYamlWithLocation(String yamlContent, String filename) {
+        // Check for duplicate keys in YAML content before parsing
+        List<ValidationError> duplicateKeyErrors = checkDuplicateKeys(yamlContent, filename);
+        
         try {
             // Parse using YAMLParser to get location information
             YAMLParser parser = yamlFactory.createParser(yamlContent);
-            PipelineConfiguration config = yamlMapper.readValue(parser, PipelineConfiguration.class);
+            PipelineWrapper wrapper = yamlMapper.readValue(parser, PipelineWrapper.class);
+            
+            if (wrapper.getPipeline() == null) {
+                ValidationError error = new ValidationError(
+                    filename, 1, 1,
+                    "Missing required field 'pipeline'",
+                    ValidationError.ErrorType.YAML_PARSE_ERROR
+                );
+                return new ValidationResult<>(error);
+            }
+            
+                       // Extract jobs from the wrapper and convert them to proper Stage/Job objects
+                       PipelineConfiguration config = wrapper.getPipeline();
+                       List<Stage> stages = convertJobsToStages(wrapper.getJobs(), wrapper.getStages());
+                       config.setStages(stages);
+            
+            // Check for duplicate job names
+            List<ValidationError> duplicateErrors = checkDuplicateJobNames(wrapper.getJobs());
+            
+            // Combine all parsing errors
+            List<ValidationError> parsingErrors = new ArrayList<>();
+            parsingErrors.addAll(duplicateKeyErrors);
+            parsingErrors.addAll(duplicateErrors);
+            
+            // If there are parsing errors, we still want to continue with validation
+            // to catch other types of errors. We'll mark as invalid but still return the config.
+            if (!parsingErrors.isEmpty()) {
+                // Return the config but mark as invalid due to parsing errors
+                // This allows the validator to continue and find additional errors
+                return new ValidationResult<>(config, parsingErrors);
+            }
             
             logger.debug("Successfully parsed YAML content");
             return new ValidationResult<>(config);
@@ -101,6 +143,130 @@ public class YamlParser {
             );
             return new ValidationResult<>(error);
         }
+    }
+    
+    /**
+     * Converts job definitions from the wrapper to proper Stage/Job objects.
+     * This method groups jobs by their stage and creates appropriate Stage objects.
+     */
+    private List<Stage> convertJobsToStages(Map<String, Object> jobs, List<String> stageNames) {
+        if (jobs == null || jobs.isEmpty()) {
+            return new ArrayList<>();
+        }
+        
+        // Create a map to group jobs by stage
+        Map<String, List<Job>> stageJobs = new HashMap<>();
+        
+        for (Map.Entry<String, Object> entry : jobs.entrySet()) {
+            String jobName = entry.getKey();
+            Object jobData = entry.getValue();
+            
+            if (jobData instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<Object> jobList = (List<Object>) jobData;
+                
+                // Extract job properties
+                String stageName = null;
+                String image = null;
+                List<String> script = null;
+                List<String> needs = null;
+                
+                for (Object item : jobList) {
+                    if (item instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> jobMap = (Map<String, Object>) item;
+                        
+                        if (jobMap.containsKey("stage")) {
+                            stageName = (String) jobMap.get("stage");
+                        }
+                        if (jobMap.containsKey("image")) {
+                            image = (String) jobMap.get("image");
+                        }
+                        if (jobMap.containsKey("script")) {
+                            Object scriptObj = jobMap.get("script");
+                            if (scriptObj instanceof List) {
+                                @SuppressWarnings("unchecked")
+                                List<String> scriptList = (List<String>) scriptObj;
+                                script = scriptList;
+                            }
+                        }
+                        if (jobMap.containsKey("needs")) {
+                            Object needsObj = jobMap.get("needs");
+                            if (needsObj instanceof List) {
+                                @SuppressWarnings("unchecked")
+                                List<String> needsList = (List<String>) needsObj;
+                                needs = needsList;
+                            }
+                        }
+                    }
+                }
+                
+                if (stageName != null) {
+                    // Create Job object
+                    Job job = new Job(jobName, stageName, script);
+                    if (image != null) {
+                        job.setImage(image);
+                    }
+                    if (needs != null) {
+                        job.setNeeds(needs);
+                    }
+                    
+                    // Add to stage
+                    stageJobs.computeIfAbsent(stageName, k -> new ArrayList<>()).add(job);
+                }
+            }
+        }
+        
+        // Create Stage objects
+        List<Stage> stages = new ArrayList<>();
+        for (Map.Entry<String, List<Job>> entry : stageJobs.entrySet()) {
+            String stageName = entry.getKey();
+            List<Job> stageJobList = entry.getValue();
+            Stage stage = new Stage(stageName, stageJobList);
+            stages.add(stage);
+        }
+        
+        return stages;
+    }
+    
+    /**
+     * Parses YAML content and extracts job positions for better error reporting.
+     * This method analyzes the raw YAML content to find line numbers for each job.
+     */
+    public Map<String, Integer> extractJobPositions(String yamlContent) {
+        Map<String, Integer> jobPositions = new HashMap<>();
+        String[] lines = yamlContent.split("\n");
+        
+        String currentJob = null;
+        
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            String trimmedLine = line.trim();
+            
+            // Check if this line looks like a job definition (not indented, ends with colon)
+            if (!trimmedLine.isEmpty() && !line.startsWith(" ") && !line.startsWith("\t") && 
+                trimmedLine.endsWith(":") && !trimmedLine.equals("pipeline:") && !trimmedLine.equals("stages:")) {
+                String jobName = trimmedLine.substring(0, trimmedLine.length() - 1).trim();
+                // Skip comments
+                if (!jobName.startsWith("#")) {
+                    currentJob = jobName;
+                    jobPositions.put(jobName, i + 1); // Convert to 1-based line number
+                }
+            } else if (currentJob != null && line.startsWith("  - ") && !trimmedLine.isEmpty()) {
+                // Extract field name before the colon, removing the leading dash
+                if (trimmedLine.contains(":")) {
+                    String fieldName = trimmedLine.split(":")[0].trim();
+                    // Remove leading dash if present
+                    if (fieldName.startsWith("- ")) {
+                        fieldName = fieldName.substring(2).trim();
+                    }
+                    String key = currentJob + ":" + fieldName;
+                    jobPositions.put(key, i + 1);
+                }
+            }
+        }
+        
+        return jobPositions;
     }
     
     /**
@@ -215,5 +381,67 @@ public class YamlParser {
             }
         }
         return "Missing required field error";
+    }
+    
+    /**
+     * Checks for duplicate job names in the YAML content.
+     */
+    private List<ValidationError> checkDuplicateJobNames(Map<String, Object> jobs) {
+        List<ValidationError> errors = new ArrayList<>();
+        Set<String> seenJobNames = new HashSet<>();
+        
+        logger.debug("Checking for duplicate job names in {} jobs", jobs.size());
+        
+        for (Map.Entry<String, Object> entry : jobs.entrySet()) {
+            String jobName = entry.getKey();
+            logger.debug("Processing job: {}", jobName);
+            
+            if (!seenJobNames.add(jobName)) {
+                // This is a duplicate job name
+                logger.debug("Found duplicate job name: {}", jobName);
+                int jobLine = 1; // Default line number
+                errors.add(new ValidationError(
+                    "unknown", jobLine, 1,
+                    "duplicate job name `" + jobName + "`",
+                    ValidationError.ErrorType.DUPLICATE_NAME
+                ));
+            }
+        }
+        
+        logger.debug("Found {} duplicate job errors", errors.size());
+        return errors;
+    }
+    
+    /**
+     * Checks for duplicate keys in YAML content by parsing it line by line.
+     */
+    private List<ValidationError> checkDuplicateKeys(String yamlContent, String filename) {
+        List<ValidationError> errors = new ArrayList<>();
+        Set<String> seenKeys = new HashSet<>();
+        String[] lines = yamlContent.split("\n");
+        
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            String trimmedLine = line.trim();
+            
+            // Check if this is a top-level key (not indented)
+            if (!trimmedLine.isEmpty() && !line.startsWith(" ") && !line.startsWith("\t") && 
+                trimmedLine.endsWith(":") && !trimmedLine.equals("pipeline:") && !trimmedLine.equals("stages:")) {
+                
+                String key = trimmedLine.substring(0, trimmedLine.length() - 1).trim();
+                if (!key.startsWith("#")) {
+                    if (!seenKeys.add(key)) {
+                        // This is a duplicate key
+                        errors.add(new ValidationError(
+                            filename, i + 1, 1,
+                            "duplicate job name `" + key + "`",
+                            ValidationError.ErrorType.DUPLICATE_NAME
+                        ));
+                    }
+                }
+            }
+        }
+        
+        return errors;
     }
 }

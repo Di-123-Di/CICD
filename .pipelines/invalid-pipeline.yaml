@@ -1,40 +1,52 @@
+pipeline:
+  name: invalid-pipeline
+  description: Pipeline with various validation errors
+
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        script:
-          - mvn compile
-      - name: compile  # Duplicate job name
-        stage: build
-        script:
-          - mvn package
-        needs:
-          - compile
+  - build
+  - test
+  - empty-stage
+  - circular-dependency
 
-  - name: build  # Duplicate stage name
-    jobs:
-      - name: test
-        stage: test
-        script:
-          - mvn test
-        needs:
-          - nonexistent-job  # References non-existent job
+# First compile job
+compile:
+  - stage: build
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn compile
 
-  - name: empty-stage  # Empty stage
-    jobs: []
+# Second compile job (duplicate name)
+compile:
+  - stage: build
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn package
+  - needs:
+    - compile
 
-  - name: circular-dependency
-    jobs:
-      - name: job1
-        stage: circular-dependency
-        script:
-          - echo "job1"
-        needs:
-          - job2
-      - name: job2
-        stage: circular-dependency
-        script:
-          - echo "job2"
-        needs:
-          - job1
+# Test job
+test:
+  - stage: test
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn test
+  - needs:
+    - nonexistent-job  # References non-existent job
+
+# Job 1 in circular dependency
+job1:
+  - stage: circular-dependency
+  - image: ubuntu:20.04
+  - script:
+    - echo "job1"
+  - needs:
+    - job2
+
+# Job 2 in circular dependency
+job2:
+  - stage: circular-dependency
+  - image: ubuntu:20.04
+  - script:
+    - echo "job2"
+  - needs:
+    - job1

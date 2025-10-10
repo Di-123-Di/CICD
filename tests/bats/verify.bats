@@ -11,73 +11,77 @@ setup() {
     
     # Create a valid YAML file for testing
     cat > valid-pipeline.yaml << 'EOF'
-name: "Test Pipeline"
-description: "Test pipeline for Bats testing"
+pipeline:
+  name: "Test Pipeline"
+  description: "Test pipeline for Bats testing"
 
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Building..."
-      - name: package
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Packaging..."
-        needs:
-          - compile
+  - build
+  - test
 
-  - name: test
-    jobs:
-      - name: unit-test
-        stage: test
-        image: "openjdk:21"
-        script:
-          - echo "Testing..."
-        needs:
-          - package
+compile:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Building..."
+
+package:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Packaging..."
+  - needs:
+    - compile
+
+unit-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - echo "Testing..."
+  - needs:
+    - package
 EOF
 
     # Create an invalid YAML file for testing
     cat > invalid-pipeline.yaml << 'EOF'
-name: 123  # Invalid: should be string
-description: "Invalid pipeline"
+pipeline:
+  name: 123  # Invalid: should be string
+  description: "Invalid pipeline"
 
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Building..."
+  - build
+
+compile:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Building..."
 EOF
 
     # Create a pipeline with circular dependency
     cat > circular-pipeline.yaml << 'EOF'
-name: "Circular Pipeline"
-description: "Pipeline with circular dependency"
+pipeline:
+  name: "Circular Pipeline"
+  description: "Pipeline with circular dependency"
 
 stages:
-  - name: build
-    jobs:
-      - name: job1
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Job 1"
-        needs:
-          - job2
-      - name: job2
-        stage: build
-        image: "openjdk:21"
-        script:
-          - echo "Job 2"
-        needs:
-          - job1
+  - build
+
+job1:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Job 1"
+  - needs:
+    - job2
+
+job2:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - echo "Job 2"
+  - needs:
+    - job1
 EOF
 }
 

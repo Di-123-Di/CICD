@@ -13,10 +13,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Pipeline validator that provides detailed error reporting with location information.
@@ -27,6 +28,7 @@ public class PipelineValidator {
     private static final Logger logger = LoggerFactory.getLogger(PipelineValidator.class);
     
     private final String filename;
+    private final Map<String, Integer> jobPositions;
     
     /**
      * Constructor.
@@ -35,6 +37,40 @@ public class PipelineValidator {
      */
     public PipelineValidator(String filename) {
         this.filename = filename;
+        this.jobPositions = new HashMap<>();
+    }
+    
+    /**
+     * Constructor with job positions for better error reporting.
+     *
+     * @param filename the filename for error reporting
+     * @param jobPositions map of job names to their line numbers
+     */
+    public PipelineValidator(String filename, Map<String, Integer> jobPositions) {
+        this.filename = filename;
+        if (jobPositions != null) {
+            this.jobPositions = new HashMap<>(jobPositions);
+        } else {
+            this.jobPositions = new HashMap<>();
+        }
+    }
+    
+    /**
+     * Gets the line number for a job name, or returns 1 if not found.
+     *
+     * @param jobName the job name
+     * @return the line number (1-based)
+     */
+    private int getJobLine(String jobName) {
+        return jobPositions.getOrDefault(jobName, 1);
+    }
+    
+    /**
+     * Gets the line number for a specific field within a job.
+     */
+    private int getJobFieldLine(String jobName, String fieldName) {
+        String key = jobName + ":" + fieldName;
+        return jobPositions.getOrDefault(key, getJobLine(jobName));
     }
     
     /**
@@ -62,6 +98,9 @@ public class PipelineValidator {
         
         // Validate jobs
         errors.addAll(validateJobs(config));
+        
+        // Validate duplicate job names across all jobs
+        errors.addAll(validateDuplicateJobNames(config));
         
         // Validate type mismatches
         errors.addAll(validateTypeMismatches(config));
@@ -273,8 +312,9 @@ public class PipelineValidator {
                     if (job != null && job.getNeeds() != null) {
                         for (String neededJob : job.getNeeds()) {
                             if (!allJobNames.contains(neededJob)) {
+                                int needsLine = getJobFieldLine(job.getName(), "needs");
                                 ValidationError error = new ValidationError(
-                                    filename, stageIndex + 1, jobIndex + 1,
+                                    filename, needsLine, 1,
                                     "job `" + job.getName() + "` references non-existent job `" + neededJob + "`",
                                     ValidationError.ErrorType.MISSING_REFERENCE
                                 );
@@ -310,7 +350,8 @@ public class PipelineValidator {
                         for (String neededJob : job.getNeeds()) {
                             // Only add edge if both jobs exist in the graph
                             if (allJobNames.contains(neededJob) && allJobNames.contains(job.getName())) {
-                                dependencyGraph.addEdge(neededJob, job.getName());
+                                // Add edge in the direction of dependency: job.getName() -> neededJob
+                                dependencyGraph.addEdge(job.getName(), neededJob);
                             }
                         }
                     }
@@ -327,8 +368,15 @@ public class PipelineValidator {
             // Try to find a complete cycle path
             List<String> cyclePath = findCyclePath(dependencyGraph, cycleJobs);
             
+            // Use the first job in the cycle for line number
+            int cycleLine;
+            if (cyclePath.isEmpty()) {
+                cycleLine = 1;
+            } else {
+                cycleLine = getJobLine(cyclePath.get(0));
+            }
             ValidationError error = new ValidationError(
-                filename, 1, 1,
+                filename, cycleLine, 1,
                 formatCycleMessage(cyclePath),
                 ValidationError.ErrorType.CYCLE_DETECTED
             );
@@ -346,44 +394,62 @@ public class PipelineValidator {
             return cycleVertices;
         }
         
-        // Start from the first vertex and try to find a path back to itself
-        String start = cycleVertices.get(0);
-        List<String> path = new ArrayList<>();
-        path.add(start);
-        
-        // Simple cycle detection - find a path from start back to start
-        Set<String> visited = new HashSet<>();
-        visited.add(start);
-        
-        String current = start;
-        while (path.size() < cycleVertices.size()) {
-            Set<DefaultEdge> outgoingEdges = graph.outgoingEdgesOf(current);
-            for (DefaultEdge edge : outgoingEdges) {
-                String target = graph.getEdgeTarget(edge);
-                if (cycleVertices.contains(target) && !visited.contains(target)) {
-                    path.add(target);
-                    visited.add(target);
-                    current = target;
-                    break;
-                } else if (target.equals(start) && path.size() > 1) {
-                    // Found a cycle back to start
-                    return path;
-                }
-            }
-            
-            // If no outgoing edges or all targets visited, break
-            if (outgoingEdges.isEmpty() || visited.containsAll(
-                outgoingEdges.stream()
-                    .map(graph::getEdgeTarget)
-                    .filter(cycleVertices::contains)
-                    .collect(Collectors.toSet())
-            )) {
-                break;
+        // Try to find a cycle starting from each vertex
+        for (String start : cycleVertices) {
+            List<String> cycle = findCycleFromStart(graph, start, cycleVertices);
+            if (cycle.size() > 1 && cycle.get(0).equals(cycle.get(cycle.size() - 1))) {
+                return cycle;
             }
         }
         
-        // If we couldn't find a complete cycle, return the vertices we found
-        return path;
+        // If no complete cycle found, return the vertices we have
+        return cycleVertices;
+    }
+    
+    /**
+     * Finds a cycle starting from a specific vertex.
+     */
+    private List<String> findCycleFromStart(Graph<String, DefaultEdge> graph, String start, List<String> cycleVertices) {
+        List<String> path = new ArrayList<>();
+        Set<String> visited = new HashSet<>();
+        
+        return findCycleDFS(graph, start, start, path, visited, cycleVertices);
+    }
+    
+    /**
+     * DFS to find a cycle.
+     */
+    private List<String> findCycleDFS(Graph<String, DefaultEdge> graph, String current, String start, 
+                                    List<String> path, Set<String> visited, List<String> cycleVertices) {
+        if (path.contains(current)) {
+            // Found a cycle
+            int cycleStart = path.indexOf(current);
+            List<String> cycle = new ArrayList<>(path.subList(cycleStart, path.size()));
+            cycle.add(current); // Complete the cycle
+            return cycle;
+        }
+        
+        if (visited.contains(current)) {
+            return new ArrayList<>(); // Already visited, no cycle here
+        }
+        
+        visited.add(current);
+        path.add(current);
+        
+        // Check all outgoing edges
+        Set<DefaultEdge> outgoingEdges = graph.outgoingEdgesOf(current);
+        for (DefaultEdge edge : outgoingEdges) {
+            String target = graph.getEdgeTarget(edge);
+            if (cycleVertices.contains(target)) {
+                List<String> result = findCycleDFS(graph, target, start, path, visited, cycleVertices);
+                if (!result.isEmpty()) {
+                    return result;
+                }
+            }
+        }
+        
+        path.remove(path.size() - 1);
+        return new ArrayList<>();
     }
     
     /**
@@ -454,19 +520,56 @@ public class PipelineValidator {
     }
     
     /**
+     * Validates for duplicate job names across all jobs in the pipeline.
+     */
+    private List<ValidationError> validateDuplicateJobNames(PipelineConfiguration config) {
+        List<ValidationError> errors = new ArrayList<>();
+        Set<String> jobNames = new HashSet<>();
+        List<String> duplicateJobs = new ArrayList<>();
+        
+        // Collect all job names from all stages
+        for (Stage stage : config.getStages()) {
+            if (stage != null && stage.getJobs() != null) {
+                for (Job job : stage.getJobs()) {
+                    if (job != null && job.getName() != null) {
+                        if (!jobNames.add(job.getName())) {
+                            duplicateJobs.add(job.getName());
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Report duplicate job names
+        for (String duplicateJob : duplicateJobs) {
+            int jobLine = getJobLine(duplicateJob);
+            errors.add(new ValidationError(
+                filename, jobLine, 1,
+                "duplicate job name `" + duplicateJob + "`",
+                ValidationError.ErrorType.DUPLICATE_NAME
+            ));
+        }
+        
+        return errors;
+    }
+    
+    /**
      * Validates type mismatches for pipeline-level fields.
      */
     private void validatePipelineTypeMismatches(PipelineConfiguration config, List<ValidationError> errors) {
+        final int pipelineNameLine = 2;
+        final int pipelineDescriptionLine = 3;
+        
         // Check if pipeline name is numeric (indicating a type mismatch)
         if (config.getName() != null && isNumeric(config.getName())) {
-            errors.add(new ValidationError(filename, 1, 1, 
+            errors.add(new ValidationError(filename, pipelineNameLine, 1, 
                 "wrong type of value given for `name` key. Expected value of type String, given " + config.getName(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
         
         // Check if pipeline description is numeric (indicating a type mismatch)
         if (config.getDescription() != null && isNumeric(config.getDescription())) {
-            errors.add(new ValidationError(filename, 1, 1, 
+            errors.add(new ValidationError(filename, pipelineDescriptionLine, 1, 
                 "wrong type of value given for `description` key. Expected value of type String, given " + config.getDescription(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
@@ -488,23 +591,27 @@ public class PipelineValidator {
      * Validates type mismatches for job-level fields.
      */
     private void validateJobTypeMismatches(Job job, List<ValidationError> errors) {
+        int jobLine = getJobLine(job.getName());
+        
         // Check if job name is numeric (indicating a type mismatch)
         if (job.getName() != null && isNumeric(job.getName())) {
-            errors.add(new ValidationError(filename, 1, 1, 
-                "wrong type of value given for `name` key. Expected value of type String, given " + job.getName(),
+            errors.add(new ValidationError(filename, jobLine, 1, 
+                "wrong type of value given for job name. Expected value of type String, given " + job.getName(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
         
         // Check if job stage is numeric (indicating a type mismatch)
         if (job.getStage() != null && isNumeric(job.getStage())) {
-            errors.add(new ValidationError(filename, 1, 1, 
+            int stageLine = getJobFieldLine(job.getName(), "stage");
+            errors.add(new ValidationError(filename, stageLine, 1, 
                 "wrong type of value given for `stage` key. Expected value of type String, given " + job.getStage(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
         
         // Check if job image is numeric (indicating a type mismatch)
         if (job.getImage() != null && isNumeric(job.getImage())) {
-            errors.add(new ValidationError(filename, 1, 1, 
+            int imageLine = getJobFieldLine(job.getName(), "image");
+            errors.add(new ValidationError(filename, imageLine, 1, 
                 "wrong type of value given for `image` key. Expected value of type String, given " + job.getImage(),
                 ValidationError.ErrorType.TYPE_MISMATCH));
         }
@@ -513,7 +620,8 @@ public class PipelineValidator {
         if (job.getScript() != null && job.getScript().size() == 1) {
             String scriptItem = job.getScript().get(0);
             if (scriptItem != null && isNumeric(scriptItem)) {
-                errors.add(new ValidationError(filename, 1, 1, 
+                int scriptLine = getJobFieldLine(job.getName(), "script");
+                errors.add(new ValidationError(filename, scriptLine, 1, 
                     "wrong type of value given for `script` key. Expected value of type List<String>, given " + scriptItem,
                     ValidationError.ErrorType.TYPE_MISMATCH));
             }
@@ -523,7 +631,8 @@ public class PipelineValidator {
         if (job.getNeeds() != null && job.getNeeds().size() == 1) {
             String needItem = job.getNeeds().get(0);
             if (needItem != null && isNumeric(needItem)) {
-                errors.add(new ValidationError(filename, 1, 1, 
+                int needsLine = getJobFieldLine(job.getName(), "needs");
+                errors.add(new ValidationError(filename, needsLine, 1, 
                     "wrong type of value given for `needs` key. Expected value of type List<String>, given " + needItem,
                     ValidationError.ErrorType.TYPE_MISMATCH));
             }

@@ -1,6 +1,7 @@
 package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -162,5 +163,22 @@ public class PipelineConfiguration {
                ", stages=" + stages +
                ", defaultConfig=" + defaultConfig +
                '}';
+    }
+    
+    /**
+     * Creates a deep copy of this PipelineConfiguration.
+     * This method uses Jackson ObjectMapper to perform deep copying.
+     *
+     * @return a deep copy of this PipelineConfiguration
+     * @throws RuntimeException if deep copying fails
+     */
+    public PipelineConfiguration deepCopy() {
+        try {
+            ObjectMapper mapper = new ObjectMapper();
+            String json = mapper.writeValueAsString(this);
+            return mapper.readValue(json, PipelineConfiguration.class);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to create deep copy of PipelineConfiguration", e);
+        }
     }
 }

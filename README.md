@@ -47,7 +47,7 @@ Choose the option that best fits your workflow and system setup.
 **For macOS/Linux:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Install globally (macOS - no sudo required)
@@ -60,7 +60,7 @@ sudo ./install.sh
 **For Windows:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Build the project
@@ -92,7 +92,7 @@ If you prefer not to install globally, you can use the wrapper scripts directly:
 **For Unix/macOS/Linux:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Build the project
@@ -107,7 +107,7 @@ cd tb-cicd
 **For Windows:**
 ```bash
 # Clone the repository
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 
 # Build the project
@@ -144,7 +144,7 @@ java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml --no-color
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
+git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
 ```
 
@@ -205,25 +205,29 @@ cicd dryrun .pipelines/pipeline.yaml --no-color
 ```yaml
 execution_plan:
   stages:
-    - name: "build"
-      jobs:
-        - name: "compile"
-          image: "openjdk:21"
-          script:
-            - "mvn clean compile"
-          needs: []
-        - name: "test"
-          image: "openjdk:21"
-          script:
-            - "mvn test"
-          needs: ["compile"]
-    - name: "deploy"
-      jobs:
-        - name: "package"
-          image: "openjdk:21"
-          script:
-            - "mvn package"
-          needs: ["test"]
+    - "build"
+    - "deploy"
+  
+  compile:
+    - stage: "build"
+    - image: "openjdk:21"
+    - script:
+      - "mvn clean compile"
+    - needs: []
+  
+  test:
+    - stage: "build"
+    - image: "openjdk:21"
+    - script:
+      - "mvn test"
+    - needs: ["compile"]
+  
+  package:
+    - stage: "deploy"
+    - image: "openjdk:21"
+    - script:
+      - "mvn package"
+    - needs: ["test"]
 ```
 
 **Validation Errors:**
@@ -275,44 +279,44 @@ execution_plan:
 The validator supports YAML configuration files with the following structure:
 
 ```yaml
-name: "CI/CD Pipeline"
-description: "Example pipeline for Java project"
+pipeline:
+  name: "CI/CD Pipeline"
+  description: "Example pipeline for Java project"
 
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: "openjdk:21"
-        script:
-          - mvn compile
-      - name: package
-        stage: build
-        image: "openjdk:21"
-        script:
-          - mvn package
-        needs:
-          - compile
+  - build
+  - test
+  - deploy
 
-  - name: test
-    jobs:
-      - name: unit-test
-        stage: test
-        image: "openjdk:21"
-        script:
-          - mvn test
-        needs:
-          - package
+compile:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - mvn compile
 
-  - name: deploy
-    jobs:
-      - name: deploy-staging
-        stage: deploy
-        image: "openjdk:21"
-        script:
-          - mvn deploy
-        needs:
-          - unit-test
+package:
+  - stage: build
+  - image: "openjdk:21"
+  - script:
+    - mvn package
+  - needs:
+    - compile
+
+unit-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - mvn test
+  - needs:
+    - package
+
+deploy-staging:
+  - stage: deploy
+  - image: "openjdk:21"
+  - script:
+    - mvn deploy
+  - needs:
+    - unit-test
 ```
 
 ## Project Structure
@@ -451,6 +455,7 @@ bats tests/bats/dryrun.bats
 - **Target**: 70% line coverage
 - **Tools**: JaCoCo Maven plugin
 - **Reports**: Generated in `target/site/jacoco/`
+- **Note**: `com.company.cicd.cli` branch coverage is below 70% due to production-only code paths (e.g., `System.exit()` in `main()` method and unreachable `return false` branch in `isTestEnvironment()` method). This is acceptable per testing best practices.
 
 ## Technology Stack
 

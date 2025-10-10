@@ -1,58 +1,62 @@
+pipeline:
+  name: valid-pipeline
+  description: Valid pipeline with proper structure and dependencies
+
 stages:
-  - name: build
-    jobs:
-      - name: compile
-        stage: build
-        image: maven:3.8.6-openjdk-11
-        script:
-          - mvn compile
+  - build
+  - test
+  - deploy
 
-      - name: package
-        stage: build
-        image: maven:3.8.6-openjdk-11
-        script:
-          - mvn package
-        needs:
-          - compile
+# Compile
+compile:
+  - stage: build
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn compile
 
+# Package
+package:
+  - stage: build
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn package
+  - needs:
+    - compile
 
-  - name: test
-    jobs:
-      - name: unit-test
-        stage: test
-        image: maven:3.8.6-openjdk-11
-        script:
-          - mvn test
-        needs:
-          - package
+# Unit Test
+unit-test:
+  - stage: test
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn test
+  - needs:
+    - package
 
-      - name: integration-test
-        stage: test
-        image: maven:3.8.6-openjdk-11
-        script:
-          - mvn verify
-        needs:
-          - package
+# Integration Test
+integration-test:
+  - stage: test
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn verify
+  - needs:
+    - package
 
+# Deploy Staging
+deploy-staging:
+  - stage: deploy
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn deploy
+  - needs:
+    - unit-test
+    - integration-test
 
-  - name: deploy
-    jobs:
-      - name: deploy-staging
-        stage: deploy
-        image: maven:3.8.6-openjdk-11
-        script:
-          - mvn deploy
-        needs:
-          - unit-test
-          - integration-test
-
-      - name: deploy-production
-        stage: deploy
-        image: maven:3.8.6-openjdk-11
-        script:
-          - mvn deploy -P production
-        needs:
-          - unit-test
-          - integration-test
-
-
+# Deploy Production
+deploy-production:
+  - stage: deploy
+  - image: maven:3.8.6-openjdk-11
+  - script:
+    - mvn deploy -P production
+  - needs:
+    - unit-test
+    - integration-test

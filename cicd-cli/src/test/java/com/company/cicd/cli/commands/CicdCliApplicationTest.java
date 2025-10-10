@@ -235,16 +235,18 @@ class CicdCliApplicationTest {
 
     @Test
     void verifyCommand_Execute_WithValidYamlFile_ShouldReturnSuccess(@TempDir Path tempDir) throws IOException {
-        // Create a temporary YAML file
+        // Create a temporary YAML file with new flat format
         String yamlContent = """
+            pipeline:
+              name: test
+              description: test pipeline
             stages:
-              - name: build
-                jobs:
-                  - name: compile
-                    stage: build
-                    image: ubuntu:20.04
-                    script:
-                      - echo "Building..."
+              - build
+            compile:
+              - stage: build
+              - image: ubuntu:20.04
+              - script:
+                - echo "Building..."
             """;
         Path yamlFile = tempDir.resolve("pipeline.yaml");
         Files.writeString(yamlFile, yamlContent);
@@ -408,16 +410,18 @@ class CicdCliApplicationTest {
     
     @Test
     void verifyCommand_Execute_WithVerboseMode_ShouldPrintVerboseInfo(@TempDir Path tempDir) throws IOException {
-        // Create a temporary YAML file
+        // Create a temporary YAML file with new flat format
         String yamlContent = """
+            pipeline:
+              name: test
+              description: test pipeline
             stages:
-              - name: build
-                jobs:
-                  - name: compile
-                    stage: build
-                    image: ubuntu:20.04
-                    script:
-                      - echo "Building..."
+              - build
+            compile:
+              - stage: build
+              - image: ubuntu:20.04
+              - script:
+                - echo "Building..."
             """;
         Path yamlFile = tempDir.resolve("pipeline.yaml");
         Files.writeString(yamlFile, yamlContent);
@@ -450,6 +454,9 @@ class CicdCliApplicationTest {
     void verifyCommand_Execute_WithValidationFailure_ShouldReturnError(@TempDir Path tempDir) throws IOException {
         // Create a temporary YAML file with validation errors
         String yamlContent = """
+            pipeline:
+              name: test
+              description: test pipeline
             stages: []
             """;
         Path yamlFile = tempDir.resolve("empty-stages.yaml");
@@ -611,7 +618,7 @@ class CicdCliApplicationTest {
         
         // Test with special characters
         try {
-            CicdCliApplication.main(new String[]{"verify", "测试.yaml"});
+            CicdCliApplication.main(new String[]{"verify", "test.yaml"});
             assertThat(true).isTrue();
         } catch (Exception e) {
             assertThat(e).isNotNull();

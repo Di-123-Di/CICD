@@ -295,8 +295,8 @@ public class DryrunCommandTest {
         // When
         int result = defaultCommand.execute();
         
-        // Then - should fail because we don't have real YAML content, but should reach validator creation
-        assertThat(result).isEqualTo(1);
+        // Then - should succeed with valid YAML content
+        assertThat(result).isEqualTo(0);
     }
     
     @Test
@@ -460,20 +460,23 @@ public class DryrunCommandTest {
     
     private Path createValidYamlFile() throws IOException {
         String yamlContent = """
+                pipeline:
+                  name: test
+                  description: test pipeline
                 stages:
                   - build
                   - test
                 
                 compile:
-                  stage: build
-                  image: gradle:8.12-jdk21
-                  script:
+                  - stage: build
+                  - image: gradle:8.12-jdk21
+                  - script:
                     - gradle build
                 
                 test:
-                  stage: test
-                  image: gradle:8.12-jdk21
-                  script:
+                  - stage: test
+                  - image: gradle:8.12-jdk21
+                  - script:
                     - gradle test
                 """;
         

@@ -2,6 +2,9 @@ package com.company.cicd.cli;
 
 import com.company.cicd.cli.commands.DryrunCommand;
 import com.company.cicd.cli.commands.VerifyCommand;
+import org.slf4j.LoggerFactory;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 
@@ -24,6 +27,10 @@ public class CicdCliApplication {
      * @param args command line arguments
      */
     public static void main(String[] args) {
+        // Set log level to WARN to suppress DEBUG and INFO messages
+        Logger rootLogger = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
+        rootLogger.setLevel(Level.WARN);
+        
         int exitCode = executeCommandLine(args);
         
         // Check if we're running in a test environment

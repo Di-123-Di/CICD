@@ -1,6 +1,12 @@
+pipeline:
+  name: type-mismatch
+  description: Pipeline with type mismatch errors
+
 stages:
-  - name: Build
-    jobs:
-      - name: 123 # This should be a string, not an integer
-        script:
-          - echo "Building..."
+  - Build
+
+# Job with numeric name (should be string)
+123:
+  - stage: Build
+  - script:
+    - echo "Building..."
