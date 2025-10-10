@@ -1,0 +1,149 @@
+package com.company.cicd.pipeline.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Request DTO for pipeline execution with pre-validated job data.
+ * The CLI handles parsing and validation, this service only orchestrates execution.
+ */
+public class PipelineExecutionRequest {
+
+    @JsonProperty("pipelineName")
+    @NotBlank(message = "Pipeline name is required")
+    private String pipelineName;
+
+    @JsonProperty("pipelineDescription")
+    private String pipelineDescription;
+
+    @JsonProperty("jobs")
+    @NotEmpty(message = "At least one job is required")
+    private List<JobExecutionRequest> jobs;
+
+    @JsonProperty("requestedAt")
+    private LocalDateTime requestedAt;
+
+    /**
+     * Default constructor for Jackson deserialization.
+     */
+    public PipelineExecutionRequest() {
+        this.requestedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Constructor for creating a pipeline execution request.
+     *
+     * @param pipelineName the name of the pipeline
+     * @param pipelineDescription the description of the pipeline
+     * @param jobs the list of jobs to execute
+     */
+    public PipelineExecutionRequest(String pipelineName, String pipelineDescription, List<JobExecutionRequest> jobs) {
+        this();
+        this.pipelineName = pipelineName;
+        this.pipelineDescription = pipelineDescription;
+        this.jobs = jobs;
+    }
+
+    /**
+     * Gets the pipeline name.
+     *
+     * @return the pipeline name
+     */
+    public String getPipelineName() {
+        return pipelineName;
+    }
+
+    /**
+     * Sets the pipeline name.
+     *
+     * @param pipelineName the pipeline name
+     */
+    public void setPipelineName(String pipelineName) {
+        this.pipelineName = pipelineName;
+    }
+
+    /**
+     * Gets the pipeline description.
+     *
+     * @return the pipeline description
+     */
+    public String getPipelineDescription() {
+        return pipelineDescription;
+    }
+
+    /**
+     * Sets the pipeline description.
+     *
+     * @param pipelineDescription the pipeline description
+     */
+    public void setPipelineDescription(String pipelineDescription) {
+        this.pipelineDescription = pipelineDescription;
+    }
+
+    /**
+     * Gets the list of jobs to execute.
+     *
+     * @return the list of jobs
+     */
+    public List<JobExecutionRequest> getJobs() {
+        return jobs;
+    }
+
+    /**
+     * Sets the list of jobs to execute.
+     *
+     * @param jobs the list of jobs
+     */
+    public void setJobs(List<JobExecutionRequest> jobs) {
+        this.jobs = jobs;
+    }
+
+    /**
+     * Gets the request timestamp.
+     *
+     * @return the request timestamp
+     */
+    public LocalDateTime getRequestedAt() {
+        return requestedAt;
+    }
+
+    /**
+     * Sets the request timestamp.
+     *
+     * @param requestedAt the request timestamp
+     */
+    public void setRequestedAt(LocalDateTime requestedAt) {
+        this.requestedAt = requestedAt;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        PipelineExecutionRequest that = (PipelineExecutionRequest) o;
+        return Objects.equals(pipelineName, that.pipelineName) &&
+               Objects.equals(pipelineDescription, that.pipelineDescription) &&
+               Objects.equals(jobs, that.jobs) &&
+               Objects.equals(requestedAt, that.requestedAt);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt);
+    }
+
+    @Override
+    public String toString() {
+        return "PipelineExecutionRequest{" +
+                "pipelineName='" + pipelineName + '\'' +
+                ", pipelineDescription='" + pipelineDescription + '\'' +
+                ", jobs=" + jobs +
+                ", requestedAt=" + requestedAt +
+                '}';
+    }
+}

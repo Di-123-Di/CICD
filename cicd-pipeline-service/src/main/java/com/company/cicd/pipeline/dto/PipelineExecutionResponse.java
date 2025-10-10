@@ -1,0 +1,248 @@
+package com.company.cicd.pipeline.dto;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Response DTO for pipeline execution status.
+ */
+public class PipelineExecutionResponse {
+
+    @JsonProperty("executionId")
+    private String executionId;
+
+    @JsonProperty("status")
+    private String status;
+
+    @JsonProperty("message")
+    private String message;
+
+    @JsonProperty("pipelineName")
+    private String pipelineName;
+
+    @JsonProperty("totalJobs")
+    private Integer totalJobs;
+
+    @JsonProperty("completedJobs")
+    private Integer completedJobs;
+
+    @JsonProperty("failedJobs")
+    private Integer failedJobs;
+
+    @JsonProperty("startedAt")
+    private LocalDateTime startedAt;
+
+    @JsonProperty("completedAt")
+    private LocalDateTime completedAt;
+
+    @JsonProperty("orderedJobs")
+    private List<JobExecutionRequest> orderedJobs;
+
+    /**
+     * Default constructor for Jackson deserialization.
+     */
+    public PipelineExecutionResponse() {
+        this.startedAt = LocalDateTime.now();
+        this.completedJobs = 0;
+        this.failedJobs = 0;
+    }
+
+    /**
+     * Constructor for creating a pipeline execution response.
+     *
+     * @param executionId the execution ID
+     * @param status the execution status
+     * @param message the status message
+     */
+    public PipelineExecutionResponse(String executionId, String status, String message) {
+        this();
+        this.executionId = executionId;
+        this.status = status;
+        this.message = message;
+    }
+
+    /**
+     * Builder pattern for creating responses.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private PipelineExecutionResponse response = new PipelineExecutionResponse();
+
+        public Builder executionId(String executionId) {
+            response.executionId = executionId;
+            return this;
+        }
+
+        public Builder status(String status) {
+            response.status = status;
+            return this;
+        }
+
+        public Builder message(String message) {
+            response.message = message;
+            return this;
+        }
+
+        public Builder pipelineName(String pipelineName) {
+            response.pipelineName = pipelineName;
+            return this;
+        }
+
+        public Builder totalJobs(Integer totalJobs) {
+            response.totalJobs = totalJobs;
+            return this;
+        }
+
+        public Builder completedJobs(Integer completedJobs) {
+            response.completedJobs = completedJobs;
+            return this;
+        }
+
+        public Builder failedJobs(Integer failedJobs) {
+            response.failedJobs = failedJobs;
+            return this;
+        }
+
+        public Builder startedAt(LocalDateTime startedAt) {
+            response.startedAt = startedAt;
+            return this;
+        }
+
+        public Builder completedAt(LocalDateTime completedAt) {
+            response.completedAt = completedAt;
+            return this;
+        }
+
+        public Builder orderedJobs(List<JobExecutionRequest> orderedJobs) {
+            response.orderedJobs = orderedJobs;
+            return this;
+        }
+
+        public PipelineExecutionResponse build() {
+            return response;
+        }
+    }
+
+    // Getters and setters
+    public String getExecutionId() {
+        return executionId;
+    }
+
+    public void setExecutionId(String executionId) {
+        this.executionId = executionId;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public String getPipelineName() {
+        return pipelineName;
+    }
+
+    public void setPipelineName(String pipelineName) {
+        this.pipelineName = pipelineName;
+    }
+
+    public Integer getTotalJobs() {
+        return totalJobs;
+    }
+
+    public void setTotalJobs(Integer totalJobs) {
+        this.totalJobs = totalJobs;
+    }
+
+    public Integer getCompletedJobs() {
+        return completedJobs;
+    }
+
+    public void setCompletedJobs(Integer completedJobs) {
+        this.completedJobs = completedJobs;
+    }
+
+    public Integer getFailedJobs() {
+        return failedJobs;
+    }
+
+    public void setFailedJobs(Integer failedJobs) {
+        this.failedJobs = failedJobs;
+    }
+
+    public LocalDateTime getStartedAt() {
+        return startedAt;
+    }
+
+    public void setStartedAt(LocalDateTime startedAt) {
+        this.startedAt = startedAt;
+    }
+
+    public LocalDateTime getCompletedAt() {
+        return completedAt;
+    }
+
+    public void setCompletedAt(LocalDateTime completedAt) {
+        this.completedAt = completedAt;
+    }
+
+    public List<JobExecutionRequest> getOrderedJobs() {
+        return orderedJobs;
+    }
+
+    public void setOrderedJobs(List<JobExecutionRequest> orderedJobs) {
+        this.orderedJobs = orderedJobs;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        PipelineExecutionResponse that = (PipelineExecutionResponse) o;
+        return Objects.equals(executionId, that.executionId) &&
+               Objects.equals(status, that.status) &&
+               Objects.equals(message, that.message) &&
+               Objects.equals(pipelineName, that.pipelineName) &&
+               Objects.equals(totalJobs, that.totalJobs) &&
+               Objects.equals(completedJobs, that.completedJobs) &&
+               Objects.equals(failedJobs, that.failedJobs) &&
+               Objects.equals(startedAt, that.startedAt) &&
+               Objects.equals(completedAt, that.completedAt);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(executionId, status, message, pipelineName, totalJobs, completedJobs, failedJobs, startedAt, completedAt);
+    }
+
+    @Override
+    public String toString() {
+        return "PipelineExecutionResponse{" +
+                "executionId='" + executionId + '\'' +
+                ", status='" + status + '\'' +
+                ", message='" + message + '\'' +
+                ", pipelineName='" + pipelineName + '\'' +
+                ", totalJobs=" + totalJobs +
+                ", completedJobs=" + completedJobs +
+                ", failedJobs=" + failedJobs +
+                ", startedAt=" + startedAt +
+                ", completedAt=" + completedAt +
+                '}';
+    }
+}

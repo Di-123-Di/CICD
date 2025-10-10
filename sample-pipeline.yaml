@@ -1,0 +1,36 @@
+pipeline:
+  name: sample-pipeline
+  description: A sample pipeline for testing CLI and Pipeline Service integration
+
+stages:
+  - build
+  - test
+  - deploy
+
+# Build job
+build-job:
+  - stage: build
+  - image: alpine:latest
+  - script:
+    - echo "Building application"
+    - echo "Build completed"
+
+# Test job
+test-job:
+  - stage: test
+  - image: node:18
+  - script:
+    - echo "Running tests"
+    - echo "Tests completed"
+  - needs:
+    - build-job
+
+# Deploy job
+deploy-job:
+  - stage: deploy
+  - image: docker:latest
+  - script:
+    - echo "Deploying to production"
+    - echo "Deployment completed"
+  - needs:
+    - test-job
