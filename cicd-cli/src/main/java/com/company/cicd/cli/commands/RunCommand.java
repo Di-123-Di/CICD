@@ -45,8 +45,6 @@ public class RunCommand implements Runnable {
     @Option(names = { "--no-color" }, description = "Disable colored output")
     boolean noColor = false;
 
-    @Option(names = { "--service-url" }, description = "URL of the Pipeline Service (default: http://localhost:8080)")
-    String serviceUrl = "http://localhost:8080";
 
     @Option(names = {
             "--branch" }, description = "The Git branch to be used to obtain files for the pipeline run (default: main)")
@@ -69,7 +67,7 @@ public class RunCommand implements Runnable {
         this.yamlParser = new YamlParser();
         this.validator = null; // Will be initialized with filename in execute()
         this.planGenerator = new ExecutionPlanGenerator();
-        this.serviceClient = null; // Will be initialized with serviceUrl in execute()
+        this.serviceClient = null; // Will be initialized with localhost URL in execute()
     }
 
     /**
@@ -285,20 +283,20 @@ public class RunCommand implements Runnable {
         // Initialize service client if not already set
         PipelineServiceClient client = this.serviceClient;
         if (client == null) {
-            client = new PipelineServiceClient(serviceUrl);
+            client = new PipelineServiceClient("http://localhost:8080");
         }
 
         try {
             // Check if service is healthy
             if (!client.isHealthy()) {
                 System.err
-                        .println(colorize("Error: Pipeline Service is not available at " + serviceUrl, Ansi.Color.RED));
+                        .println(colorize("Error: Pipeline Service is not available at http://localhost:8080", Ansi.Color.RED));
                 System.err.println("Please ensure the Pipeline Service is running and accessible.");
                 return 1;
             }
 
             if (verbose) {
-                printVerboseInfo("Pipeline Service is healthy at " + serviceUrl);
+                printVerboseInfo("Pipeline Service is healthy at http://localhost:8080");
             }
 
             // Send pipeline execution request to service
