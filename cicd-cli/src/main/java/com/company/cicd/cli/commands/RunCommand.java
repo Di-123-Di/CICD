@@ -6,8 +6,7 @@ import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import com.company.cicd.cli.service.PipelineServiceClient;
 import com.company.cicd.cli.util.PipelineConverter;
 import com.company.cicd.cli.validation.PipelineValidator;
-import com.company.cicd.common.execution.ExecutionPlanGenerator;
-import com.company.cicd.common.model.ExecutionPlan;
+import com.company.cicd.common.execution.ExecutionPlanGenerator; // NOSONAR keep signature compatibility
 import com.company.cicd.common.model.ExecutionJob;
 import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.validation.ValidationError;
@@ -51,7 +50,8 @@ public class RunCommand implements Runnable {
 
     private final YamlParser yamlParser;
     private final PipelineValidator validator;
-    private final ExecutionPlanGenerator planGenerator;
+    private final ExecutionPlanGenerator planGenerator; // retained for backwards compatibility; not used after service
+                                                        // integration
     private final PipelineServiceClient serviceClient;
 
     /**
@@ -304,38 +304,83 @@ public class RunCommand implements Runnable {
                 return 1;
             }
 
-            // Display the ordered jobs from the service
-            System.out.println(colorize("Pipeline Service returned ordered jobs:", Ansi.Color.GREEN));
-            System.out.println(colorize("Execution ID: " + response.getExecutionId(), Ansi.Color.CYAN));
-            System.out.println(colorize("Status: " + response.getStatus(), Ansi.Color.CYAN));
-            System.out.println(colorize("Message: " + response.getMessage(), Ansi.Color.CYAN));
-            System.out.println(colorize("Total Jobs: " + response.getTotalJobs(), Ansi.Color.CYAN));
+            String executionId = response.getExecutionId();
+            String status = response.getStatus();
 
-            if (response.getOrderedJobs() != null && !response.getOrderedJobs().isEmpty()) {
-                System.out.println(colorize("\n=== Ordered Jobs for Docker Execution ===", Ansi.Color.BLUE));
-                for (int i = 0; i < response.getOrderedJobs().size(); i++) {
-                    JobExecutionRequest job = response.getOrderedJobs().get(i);
-                    System.out.println(colorize((i + 1) + ". " + job.getJobName() + " (stage: " + job.getStage() + ")",
-                            Ansi.Color.WHITE));
-                    if (verbose) {
-                        printVerboseInfo("    Image: " + job.getImage());
-                        printVerboseInfo("    Script: " + String.join(" && ", job.getScript()));
-                        if (job.getNeeds() != null && !job.getNeeds().isEmpty()) {
-                            printVerboseInfo("    Dependencies: " + String.join(", ", job.getNeeds()));
+            System.out.println(colorize("Execution ID: " + executionId, Ansi.Color.CYAN));
+            System.out.println(colorize("Status: " + status, Ansi.Color.CYAN));
+            if (response.getMessage() != null) {
+                System.out.println(colorize("Message: " + response.getMessage(), Ansi.Color.CYAN));
+            }
+
+            // Polling until terminal state (READY_FOR_DOCKER/FAILED/ERROR/NOT_FOUND)
+            int pollIntervalMs = 2000; // 2s per high-level design
+            long timeoutMs = 5 * 60 * 1000; // 5 minutes safety timeout
+            long deadline = System.currentTimeMillis() + timeoutMs;
+
+            while (status != null && !("READY_FOR_DOCKER".equals(status)
+                    || "FAILED".equals(status)
+                    || "ERROR".equals(status)
+                    || "NOT_FOUND".equals(status))) {
+                if (System.currentTimeMillis() > deadline) {
+                    System.err.println(colorize("Error: Status polling timed out", Ansi.Color.RED));
+                    return 1;
+                }
+
+                try {
+                    Thread.sleep(pollIntervalMs);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    System.err.println(colorize("Error: Polling interrupted", Ansi.Color.RED));
+                    return 1;
+                }
+
+                PipelineExecutionResponse polled = client.getExecutionStatus(executionId);
+                if (polled == null) {
+                    System.err.println(colorize("Error: Execution not found (" + executionId + ")", Ansi.Color.RED));
+                    return 1;
+                }
+                status = polled.getStatus();
+                if (verbose) {
+                    printVerboseInfo("Polled status: " + status);
+                }
+                response = polled;
+            }
+
+            if ("READY_FOR_DOCKER".equals(status)) {
+                // Display the ordered jobs from the service
+                System.out.println(colorize("Pipeline Service returned ordered jobs:", Ansi.Color.GREEN));
+                System.out.println(colorize("Total Jobs: " + response.getTotalJobs(), Ansi.Color.CYAN));
+
+                if (response.getOrderedJobs() != null && !response.getOrderedJobs().isEmpty()) {
+                    System.out.println(colorize("\n=== Ordered Jobs for Docker Execution ===", Ansi.Color.BLUE));
+                    for (int i = 0; i < response.getOrderedJobs().size(); i++) {
+                        JobExecutionRequest job = response.getOrderedJobs().get(i);
+                        System.out.println(
+                                colorize((i + 1) + ". " + job.getJobName() + " (stage: " + job.getStage() + ")",
+                                        Ansi.Color.WHITE));
+                        if (verbose) {
+                            printVerboseInfo("    Image: " + job.getImage());
+                            printVerboseInfo("    Script: " + String.join(" && ", job.getScript()));
+                            if (job.getNeeds() != null && !job.getNeeds().isEmpty()) {
+                                printVerboseInfo("    Dependencies: " + String.join(", ", job.getNeeds()));
+                            }
                         }
                     }
                 }
+
+                System.out.println(colorize("\n✓ Pipeline job ordering completed successfully", Ansi.Color.GREEN));
+                System.out.println(colorize("Jobs are now ready for Docker execution", Ansi.Color.GREEN));
+                System.out.println(
+                        colorize("(Docker execution will be implemented in a future iteration)", Ansi.Color.YELLOW));
+                return 0;
             }
 
-            // For now, just display the ordered jobs
-            // TODO: In the future, this is where we would send the ordered jobs to Docker
-            // for execution
-            System.out.println(colorize("\n✓ Pipeline job ordering completed successfully", Ansi.Color.GREEN));
-            System.out.println(colorize("Jobs are now ready for Docker execution", Ansi.Color.GREEN));
-            System.out.println(
-                    colorize("(Docker execution will be implemented in a future iteration)", Ansi.Color.YELLOW));
-
-            return 0;
+            System.err.println(colorize("Error: Ordering failed with status: " + status, Ansi.Color.RED));
+            if (response.getMessage() != null) {
+                System.err.println(colorize(response.getMessage(), Ansi.Color.RED));
+            }
+            return 1;
 
         } catch (IOException e) {
             System.err

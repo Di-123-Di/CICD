@@ -39,56 +39,92 @@ public class PipelineExecutionService {
      */
     public PipelineExecutionResponse executePipeline(PipelineExecutionRequest request) {
         logger.info("Starting pipeline job ordering for: {}", request.getPipelineName());
-        
+
         // Generate unique execution ID
         String executionId = UUID.randomUUID().toString();
-        
+
         try {
             // Validate that we have jobs to execute
             if (request.getJobs() == null || request.getJobs().isEmpty()) {
                 String errorMessage = "No jobs provided for execution";
                 logger.error("Pipeline job ordering failed for execution {}: {}", executionId, errorMessage);
-                
+
                 PipelineExecutionResponse errorResponse = PipelineExecutionResponse.builder()
                         .executionId(executionId)
                         .status("FAILED")
                         .message(errorMessage)
+                        .pipelineName(request.getPipelineName())
+                        .totalJobs(0)
                         .build();
-                
+
                 executionStatus.put(executionId, errorResponse);
                 return errorResponse;
             }
-            
-            // Create execution plan by ordering jobs based on dependencies
-            List<JobExecutionRequest> orderedJobs = createExecutionPlan(request.getJobs());
-            
-            logger.info("Job ordering completed with {} jobs in dependency order", orderedJobs.size());
-            
-            // Create response with ordered jobs ready for Docker
-            PipelineExecutionResponse response = PipelineExecutionResponse.builder()
+
+            // Queue ordering: set initial status PENDING and return immediately
+            PipelineExecutionResponse queued = PipelineExecutionResponse.builder()
                     .executionId(executionId)
-                    .status("READY_FOR_DOCKER")
-                    .message("Jobs ordered and ready for Docker execution")
+                    .status("PENDING")
+                    .message("Job ordering queued")
                     .pipelineName(request.getPipelineName())
-                    .totalJobs(orderedJobs.size())
-                    .orderedJobs(orderedJobs) // Include ordered jobs for Docker
+                    .totalJobs(request.getJobs().size())
                     .build();
-            
-            // Store status
-            executionStatus.put(executionId, response);
-            
-            logger.info("Pipeline job ordering completed with ID: {}", executionId);
-            return response;
-            
+            executionStatus.put(executionId, queued);
+
+            // Perform ordering asynchronously (no @Async to keep config minimal)
+            new Thread(() -> {
+                try {
+                    // Mark RUNNING
+                    PipelineExecutionResponse running = PipelineExecutionResponse.builder()
+                            .executionId(executionId)
+                            .status("RUNNING")
+                            .message("Job ordering in progress")
+                            .pipelineName(request.getPipelineName())
+                            .totalJobs(request.getJobs().size())
+                            .build();
+                    executionStatus.put(executionId, running);
+
+                    // Create execution plan by ordering jobs based on dependencies
+                    List<JobExecutionRequest> orderedJobs = createExecutionPlan(request.getJobs());
+
+                    logger.info("Job ordering completed with {} jobs in dependency order", orderedJobs.size());
+
+                    // Mark READY_FOR_DOCKER with ordered jobs
+                    PipelineExecutionResponse completed = PipelineExecutionResponse.builder()
+                            .executionId(executionId)
+                            .status("READY_FOR_DOCKER")
+                            .message("Jobs ordered and ready for Docker execution")
+                            .pipelineName(request.getPipelineName())
+                            .totalJobs(orderedJobs.size())
+                            .orderedJobs(orderedJobs)
+                            .build();
+                    executionStatus.put(executionId, completed);
+
+                    logger.info("Pipeline job ordering completed with ID: {}", executionId);
+                } catch (Exception ex) {
+                    logger.error("Unexpected error during async pipeline job ordering", ex);
+                    PipelineExecutionResponse failed = PipelineExecutionResponse.builder()
+                            .executionId(executionId)
+                            .status("FAILED")
+                            .message("Unexpected error: " + ex.getMessage())
+                            .pipelineName(request.getPipelineName())
+                            .build();
+                    executionStatus.put(executionId, failed);
+                }
+            }, "pipeline-ordering-" + executionId).start();
+
+            return queued;
+
         } catch (Exception e) {
             logger.error("Unexpected error during pipeline job ordering", e);
-            
+
             PipelineExecutionResponse errorResponse = PipelineExecutionResponse.builder()
                     .executionId(executionId)
                     .status("FAILED")
                     .message("Unexpected error: " + e.getMessage())
+                    .pipelineName(request.getPipelineName())
                     .build();
-            
+
             executionStatus.put(executionId, errorResponse);
             return errorResponse;
         }
