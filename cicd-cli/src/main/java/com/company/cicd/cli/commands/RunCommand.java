@@ -353,15 +353,17 @@ public class RunCommand implements Runnable {
                     return 1;
                 }
                 status = polled.getStatus();
-                
+
                 // Show progress for job execution
                 if ("EXECUTING".equals(status)) {
                     int completed = polled.getCompletedJobs() != null ? polled.getCompletedJobs() : 0;
                     int failed = polled.getFailedJobs() != null ? polled.getFailedJobs() : 0;
                     int total = polled.getTotalJobs() != null ? polled.getTotalJobs() : 0;
-                    System.out.println(colorize(String.format("Progress: %d/%d jobs completed, %d failed", completed, total, failed), Ansi.Color.BLUE));
+                    System.out.println(colorize(
+                            String.format("Progress: %d/%d jobs completed, %d failed", completed, total, failed),
+                            Ansi.Color.BLUE));
                 }
-                
+
                 if (verbose) {
                     printVerboseInfo("Polled status: " + status);
                 }
@@ -371,7 +373,9 @@ public class RunCommand implements Runnable {
             if ("SUCCESS".equals(status)) {
                 System.out.println(colorize("\n✓ Pipeline execution completed successfully", Ansi.Color.GREEN));
                 if (response.getCompletedJobs() != null && response.getTotalJobs() != null) {
-                    System.out.println(colorize(String.format("Completed %d/%d jobs", response.getCompletedJobs(), response.getTotalJobs()), Ansi.Color.GREEN));
+                    System.out.println(colorize(
+                            String.format("Completed %d/%d jobs", response.getCompletedJobs(), response.getTotalJobs()),
+                            Ansi.Color.GREEN));
                 }
                 return 0;
             } else if ("FAILED".equals(status)) {
@@ -380,11 +384,14 @@ public class RunCommand implements Runnable {
                     System.err.println(colorize("Error message: " + response.getMessage(), Ansi.Color.RED));
                 }
                 if (response.getFailedJobs() != null && response.getTotalJobs() != null) {
-                    System.err.println(colorize(String.format("Failed %d/%d jobs", response.getFailedJobs(), response.getTotalJobs()), Ansi.Color.RED));
+                    System.err.println(colorize(
+                            String.format("Failed %d/%d jobs", response.getFailedJobs(), response.getTotalJobs()),
+                            Ansi.Color.RED));
                 }
                 return 1;
             } else {
-                System.err.println(colorize("Pipeline execution ended with unexpected status: " + status, Ansi.Color.RED));
+                System.err.println(
+                        colorize("Pipeline execution ended with unexpected status: " + status, Ansi.Color.RED));
                 if (response.getMessage() != null) {
                     System.err.println(colorize("Message: " + response.getMessage(), Ansi.Color.RED));
                 }
