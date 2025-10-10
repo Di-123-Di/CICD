@@ -8,7 +8,6 @@ import com.company.cicd.cli.util.GitUtil;
 import com.company.cicd.cli.util.PipelineConverter;
 import com.company.cicd.cli.validation.PipelineValidator;
 import com.company.cicd.common.execution.ExecutionPlanGenerator; // NOSONAR keep signature compatibility
-import com.company.cicd.common.model.ExecutionJob;
 import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.validation.ValidationError;
 import com.company.cicd.common.validation.ValidationResult;
@@ -414,33 +413,6 @@ public class RunCommand implements Runnable {
         }
     }
 
-    /**
-     * Simulates job execution for now.
-     * TODO: Replace with actual job execution logic.
-     *
-     * @param job the job to execute
-     * @return true if job succeeded, false otherwise
-     */
-    protected boolean simulateJobExecution(ExecutionJob job) {
-        if (verbose) {
-            printVerboseInfo("  Image: " + job.getImage());
-            printVerboseInfo("  Script: " + String.join(" && ", job.getScript()));
-            if (job.getNeeds() != null && !job.getNeeds().isEmpty()) {
-                printVerboseInfo("  Dependencies: " + String.join(", ", job.getNeeds()));
-            }
-        }
-
-        // Simulate execution time
-        try {
-            Thread.sleep(1000); // 1 second simulation
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return false;
-        }
-
-        // For now, always succeed
-        return true;
-    }
 
     /**
      * Prints validation errors to stderr in the required format.
