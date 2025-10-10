@@ -4,6 +4,7 @@ import com.company.cicd.cli.dto.JobExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import com.company.cicd.cli.service.PipelineServiceClient;
+import com.company.cicd.cli.util.GitUtil;
 import com.company.cicd.cli.util.PipelineConverter;
 import com.company.cicd.cli.validation.PipelineValidator;
 import com.company.cicd.common.execution.ExecutionPlanGenerator; // NOSONAR keep signature compatibility
@@ -47,6 +48,14 @@ public class RunCommand implements Runnable {
 
     @Option(names = { "--service-url" }, description = "URL of the Pipeline Service (default: http://localhost:8080)")
     String serviceUrl = "http://localhost:8080";
+
+    @Option(names = {
+            "--branch" }, description = "The Git branch to be used to obtain files for the pipeline run (default: main)")
+    String branch;
+
+    @Option(names = {
+            "--commit" }, description = "The Git commit on the branch to be used to obtain files for the pipeline run (default: latest commit on branch)")
+    String commit;
 
     private final YamlParser yamlParser;
     private final PipelineValidator validator;
@@ -147,6 +156,12 @@ public class RunCommand implements Runnable {
 
             if (verbose) {
                 printVerboseInfo("Running pipeline: " + resolvedPath);
+            }
+
+            // Validate Git state - always check for uncommitted changes
+            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
+            if (!validateGitState(workingDirectory)) {
+                return 1;
             }
 
             // Parse the YAML file with location information
@@ -449,6 +464,83 @@ public class RunCommand implements Runnable {
      */
     protected void printVerboseInfo(String message) {
         System.out.println(message);
+    }
+
+    /**
+     * Validates the Git state against the specified branch and commit options.
+     * Always checks for uncommitted changes and returns an error if found.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return true if validation passes, false otherwise
+     */
+    private boolean validateGitState(Path workingDirectory) {
+        try {
+            // Check if we're in a Git repository
+            if (!GitUtil.isGitRepository(workingDirectory)) {
+                System.err.println(colorize("Error: Not in a Git repository", Ansi.Color.RED));
+                return false;
+            }
+
+            // Always check for uncommitted changes first
+            if (GitUtil.hasUncommittedChanges(workingDirectory)) {
+                System.err.println(colorize("Error: Uncommitted changes detected", Ansi.Color.RED));
+                System.err.println(colorize("The CI/CD system only works with committed code to ensure reproducibility.", Ansi.Color.RED));
+                System.err.println();
+                
+                String uncommittedStatus = GitUtil.getUncommittedChangesStatus(workingDirectory);
+                if (uncommittedStatus != null) {
+                    System.err.println(colorize(uncommittedStatus, Ansi.Color.YELLOW));
+                }
+                
+                System.err.println(colorize("Please commit or stash your changes before running the pipeline.", Ansi.Color.RED));
+                return false;
+            }
+
+            // Get current branch and commit
+            String currentBranch = GitUtil.getCurrentBranch(workingDirectory);
+            String currentCommit = GitUtil.getCurrentCommit(workingDirectory);
+
+            if (verbose) {
+                printVerboseInfo("Current Git state - Branch: " + currentBranch + ", Commit: " + currentCommit);
+            }
+
+            // Validate branch if specified
+            if (branch != null) {
+                if (!branch.equals(currentBranch)) {
+                    System.err.println(colorize("Error: Branch mismatch", Ansi.Color.RED));
+                    System.err.println(colorize("  Expected: " + branch, Ansi.Color.RED));
+                    System.err.println(colorize("  Current:  " + currentBranch, Ansi.Color.RED));
+                    System.err.println(colorize("  Please checkout the correct branch before running the pipeline",
+                            Ansi.Color.RED));
+                    return false;
+                }
+            }
+
+            // Validate commit if specified
+            if (commit != null) {
+                if (!commit.equals(currentCommit)) {
+                    System.err.println(colorize("Error: Commit mismatch", Ansi.Color.RED));
+                    System.err.println(colorize("  Expected: " + commit, Ansi.Color.RED));
+                    System.err.println(colorize("  Current:  " + currentCommit, Ansi.Color.RED));
+                    System.err.println(colorize("  Please checkout the correct commit before running the pipeline",
+                            Ansi.Color.RED));
+                    return false;
+                }
+            }
+
+            if (verbose) {
+                printVerboseInfo("Git state validation passed - no uncommitted changes");
+            }
+
+            return true;
+
+        } catch (IOException e) {
+            System.err.println(colorize("Error: Failed to access Git repository: " + e.getMessage(), Ansi.Color.RED));
+            if (verbose) {
+                e.printStackTrace();
+            }
+            return false;
+        }
     }
 
     /**
