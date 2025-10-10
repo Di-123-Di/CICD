@@ -149,18 +149,18 @@ public class RunCommand implements Runnable {
         }
 
         try {
+            // Validate Git state first - always check for uncommitted changes
+            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
+            if (!validateGitState(workingDirectory)) {
+                return 1;
+            }
+
             // Resolve the pipeline file path
             Path resolvedPath = resolvePipelinePath();
             String filename = resolvedPath.toString();
 
             if (verbose) {
                 printVerboseInfo("Running pipeline: " + resolvedPath);
-            }
-
-            // Validate Git state - always check for uncommitted changes
-            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
-            if (!validateGitState(workingDirectory)) {
-                return 1;
             }
 
             // Parse the YAML file with location information
