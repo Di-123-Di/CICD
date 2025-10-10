@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# 测试所有 .pipelines 目录下的 YAML 文件
-# 这个脚本会验证所有管道配置文件并显示结果
+# Test all YAML files in .pipelines directory
+# This script validates all pipeline configuration files and displays results
 
 echo "=== CI/CD Pipeline Validation Test Suite ==="
 echo ""

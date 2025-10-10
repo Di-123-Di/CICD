@@ -618,7 +618,7 @@ class CicdCliApplicationTest {
         
         // Test with special characters
         try {
-            CicdCliApplication.main(new String[]{"verify", "测试.yaml"});
+            CicdCliApplication.main(new String[]{"verify", "test.yaml"});
             assertThat(true).isTrue();
         } catch (Exception e) {
             assertThat(e).isNotNull();

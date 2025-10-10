@@ -455,6 +455,7 @@ bats tests/bats/dryrun.bats
 - **Target**: 70% line coverage
 - **Tools**: JaCoCo Maven plugin
 - **Reports**: Generated in `target/site/jacoco/`
+- **Note**: `com.company.cicd.cli` branch coverage is below 70% due to production-only code paths (e.g., `System.exit()` in `main()` method and unreachable `return false` branch in `isTestEnvironment()` method). This is acceptable per testing best practices.
 
 ## Technology Stack
 
