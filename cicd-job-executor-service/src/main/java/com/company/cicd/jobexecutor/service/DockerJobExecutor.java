@@ -30,6 +30,11 @@ public class DockerJobExecutor {
         this.dockerClient = DockerClientBuilder.getInstance().build();
     }
     
+    // Constructor for testing with dependency injection
+    public DockerJobExecutor(DockerClient dockerClient) {
+        this.dockerClient = dockerClient;
+    }
+    
     /**
      * Execute a job in a Docker container.
      *
@@ -223,6 +228,13 @@ public class DockerJobExecutor {
      */
     public JobExecutionResponse getJobStatus(String jobId) {
         try {
+            // Validate jobId is not null or empty
+            if (jobId == null || jobId.trim().isEmpty()) {
+                JobExecutionResponse errorResponse = new JobExecutionResponse(jobId, JobStatus.FAILED);
+                errorResponse.setMessage("Job ID is required");
+                return errorResponse;
+            }
+            
             // Find container by name
             List<Container> containers = dockerClient.listContainersCmd()
                     .withNameFilter(List.of("job-executor-" + jobId))
