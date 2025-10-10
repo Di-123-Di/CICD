@@ -62,16 +62,12 @@ print_step "Creating installation directories..."
 mkdir -p "$INSTALL_DIR"
 mkdir -p "$PROJECT_DIR"
 
-# Build the project if needed
+# Build the project
 print_step "Building the project..."
 cd "$SCRIPT_DIR"
-if [ ! -f "cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar" ]; then
-    print_step "JAR file not found, building project..."
-    ./mvnw clean package -q
-    print_success "Project built successfully"
-else
-    print_success "JAR file already exists"
-fi
+print_step "Building project with latest changes..."
+./mvnw clean package -q
+print_success "Project built successfully"
 
 # Copy project files to installation directory
 print_step "Installing project files..."

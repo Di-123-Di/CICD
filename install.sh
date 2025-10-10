@@ -58,16 +58,12 @@ if [ "$JAVA_VERSION" -lt 21 ]; then
     exit 1
 fi
 
-# Build the project if needed
+# Build the project
 print_step "Building the project..."
 cd "$SCRIPT_DIR"
-if [ ! -f "cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar" ]; then
-    print_step "JAR file not found, building project..."
-    ./mvnw clean package -q
-    print_success "Project built successfully"
-else
-    print_success "JAR file already exists"
-fi
+print_step "Building project with latest changes..."
+./mvnw clean package -q
+print_success "Project built successfully"
 
 # Create the wrapper script
 print_step "Creating wrapper script..."
