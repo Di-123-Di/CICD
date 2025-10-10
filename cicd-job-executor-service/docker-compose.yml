@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  job-executor-service:
+    build: .
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - docker-dind
+    networks:
+      - job-executor-network
+
+  docker-dind:
+    image: docker:dind
+    privileged: true
+    ports:
+      - "2376:2376"
+    environment:
+      - DOCKER_TLS_CERTDIR=/certs
+    volumes:
+      - docker-certs-ca:/certs/ca
+      - docker-certs-client:/certs/client
+    networks:
+      - job-executor-network
+
+  # Example job execution container
+  job-runner:
+    image: openjdk:21-jdk-slim
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./workspace:/workspace
+    networks:
+      - job-executor-network
+
+networks:
+  job-executor-network:
+    driver: bridge
+
+volumes:
+  docker-certs-ca:
+  docker-certs-client:

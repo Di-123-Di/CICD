@@ -21,7 +21,8 @@
         <picocli.version>4.7.5</picocli.version>
         <snakeyaml.version>2.2</snakeyaml.version>
         <junit.version>5.10.0</junit.version>
-        <mockito.version>5.5.0</mockito.version>
+        <mockito.version>5.18.0</mockito.version>
+        <bytebuddy.version>1.15.3</bytebuddy.version>
         <assertj.version>3.24.2</assertj.version>
         <jgit.version>6.7.0.202309050840-r</jgit.version>
         <jackson.version>2.15.2</jackson.version>
@@ -43,6 +44,7 @@
     <modules>
         <module>cicd-common</module>
         <module>cicd-cli</module>
+        <module>cicd-job-executor-service</module>
     </modules>
 
     <dependencyManagement>
@@ -114,6 +116,11 @@
                 <artifactId>assertj-core</artifactId>
                 <version>${assertj.version}</version>
                 <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>net.bytebuddy</groupId>
+                <artifactId>byte-buddy</artifactId>
+                <version>${bytebuddy.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
