@@ -9,7 +9,7 @@ stages:
 
 build-job:
   - stage: build
-  - image: alpine:latest
+  - image: ubuntu:20.04
   - script:
     - echo "Building application..."
     - sleep 2
@@ -17,7 +17,7 @@ build-job:
 
 test-job:
   - stage: test
-  - image: alpine:latest
+  - image: ubuntu:20.04
   - script:
     - echo "Running tests..."
     - sleep 3
@@ -27,7 +27,7 @@ test-job:
 
 deploy-job:
   - stage: deploy
-  - image: alpine:latest
+  - image: ubuntu:20.04
   - script:
     - echo "Deploying application..."
     - sleep 1
