@@ -22,7 +22,7 @@ graph TB
     
     %% Centralized Service
     subgraph CentralService["🌐 Centralized Service"]
-        PipelineService[Pipeline Service<br/>Spring Boot 3.2+<br/>HTTP API<br/>Pipeline Management<br/>Job Orchestration]
+        PipelineService[Pipeline Service<br/>Spring Boot 3.2.5<br/>HTTP API<br/>Pipeline Management<br/>Job Orchestration]
         RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing]
     end
     
