@@ -379,6 +379,7 @@ public class RunCommand implements Runnable {
 
                 // Show status changes
                 if (!status.equals(previousStatus)) {
+                    System.out.println(colorize("Status: " + status, Ansi.Color.CYAN));
                     if (verbose) {
                         printVerboseInfo("Status changed: " + previousStatus + " → " + status);
                     }
