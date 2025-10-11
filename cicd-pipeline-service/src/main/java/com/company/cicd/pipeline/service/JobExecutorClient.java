@@ -102,7 +102,7 @@ public class JobExecutorClient {
         new Thread(() -> {
             try {
                 // Simulate job startup delay
-                Thread.sleep(1000 + random.nextInt(2000)); // 1-3 seconds
+                Thread.sleep(2000 + random.nextInt(3000)); // 2-5 seconds
 
                 // Update to RUNNING
                 JobStatus runningStatus = JobStatus.builder()
@@ -115,7 +115,7 @@ public class JobExecutorClient {
                 mockJobStatuses.put(jobId, runningStatus);
 
                 // Simulate job execution time
-                Thread.sleep(2000 + random.nextInt(3000)); // 2-5 seconds
+                Thread.sleep(5000 + random.nextInt(5000)); // 5-10 seconds
 
                 // Simulate success/failure (90% success rate)
                 boolean success = random.nextDouble() < 0.9;

@@ -149,18 +149,29 @@ class PipelineExecutionServiceTest {
         // Act
         PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
 
-        // Assert
+        // Assert initial response
         assertNotNull(response);
         assertEquals("PENDING", response.getStatus());
-        assertNotNull(response.getOrderedJobs());
-        assertEquals(3, response.getOrderedJobs().size());
+        assertNull(response.getOrderedJobs()); // orderedJobs not available yet
+        
+        // Wait for async processing to complete
+        Thread.sleep(1000);
+        
+        // Get updated status
+        PipelineExecutionResponse updatedResponse = pipelineExecutionService.getExecutionStatus(response.getExecutionId());
+        assertNotNull(updatedResponse);
+        assertTrue("READY_FOR_DOCKER".equals(updatedResponse.getStatus()) || 
+                  "EXECUTING".equals(updatedResponse.getStatus()),
+                  "Status should be READY_FOR_DOCKER or EXECUTING, but was: " + updatedResponse.getStatus());
+        assertNotNull(updatedResponse.getOrderedJobs());
+        assertEquals(3, updatedResponse.getOrderedJobs().size());
         
         // Verify job ordering: build-job should come first (no dependencies)
-        assertEquals("build-job", response.getOrderedJobs().get(0).getJobName());
+        assertEquals("build-job", updatedResponse.getOrderedJobs().get(0).getJobName());
         // test-job and deploy-job can be in any order after build-job
-        assertTrue(response.getOrderedJobs().get(1).getJobName().equals("test-job") || 
-                  response.getOrderedJobs().get(1).getJobName().equals("deploy-job"));
-        assertTrue(response.getOrderedJobs().get(2).getJobName().equals("test-job") || 
-                  response.getOrderedJobs().get(2).getJobName().equals("deploy-job"));
+        assertTrue(updatedResponse.getOrderedJobs().get(1).getJobName().equals("test-job") || 
+                  updatedResponse.getOrderedJobs().get(1).getJobName().equals("deploy-job"));
+        assertTrue(updatedResponse.getOrderedJobs().get(2).getJobName().equals("test-job") || 
+                  updatedResponse.getOrderedJobs().get(2).getJobName().equals("deploy-job"));
     }
 }
