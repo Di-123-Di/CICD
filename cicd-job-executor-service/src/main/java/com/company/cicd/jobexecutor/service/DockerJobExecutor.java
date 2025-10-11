@@ -185,9 +185,10 @@ public class DockerJobExecutor {
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
         
         try {
-            // Prepare the command
+            // Prepare the command - join script lines with && and execute via bash
             List<String> script = request.getScript();
-            String[] command = script.toArray(new String[0]);
+            String scriptCommand = String.join(" && ", script);
+            String[] command = {"bash", "-c", scriptCommand};
             
             // Create exec command
             ExecCreateCmdResponse execResponse = dockerClient.execCreateCmd(containerId)

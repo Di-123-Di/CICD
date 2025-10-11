@@ -21,7 +21,7 @@ graph TB
     %% Single Application Instance
     subgraph AppInstance["🖥️ Application Instance"]
         CLI[CLI Tool<br/>Java 21 + Picocli]
-        App[CI/CD Application<br/>Spring Boot 3.2+<br/>All Components in One JAR]
+        App[CI/CD Application<br/>Spring Boot 3.2.5<br/>All Components in One JAR]
     end
     
     %% External Database
@@ -74,8 +74,8 @@ graph TB
     %% Single Application Instance
     subgraph AppInstance["🖥️ Application Instance"]
         CLI[CLI Tool<br/>Java 21 + Picocli]
-        PipelineService[Pipeline Service<br/>Spring Boot 3.2+<br/>Validation & Planning]
-        JobConsumerService[Job Consumer Service<br/>Spring Boot 3.2+<br/>Job Execution]
+        PipelineService[Pipeline Service<br/>Spring Boot 3.2.5<br/>Validation & Planning]
+        JobConsumerService[Job Consumer Service<br/>Spring Boot 3.2.5<br/>Job Execution]
         RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing]
         Redis[Redis<br/>Cache Store<br/>Performance Optimization]
     end

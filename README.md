@@ -336,6 +336,21 @@ cicd-system/
 │   │       ├── commands/        # CLI commands
 │   │       └── validation/      # Pipeline validation logic
 │   └── pom.xml
+├── cicd-job-executor-service/  # Job execution microservice
+│   ├── src/main/java/
+│   │   └── com/company/cicd/jobexecutor/
+│   │       ├── controller/      # REST API controllers
+│   │       ├── model/           # Data transfer objects
+│   │       ├── service/         # Docker job execution logic
+│   │       └── JobExecutorServiceApplication.java
+│   ├── src/test/java/
+│   │   └── com/company/cicd/jobexecutor/
+│   │       ├── controller/      # Unit tests (mocked)
+│   │       ├── model/           # Unit tests
+│   │       └── integration/     # Docker integration tests
+│   ├── docker-compose.yml       # Local development setup
+│   ├── Dockerfile              # Container image
+│   └── pom.xml
 ├── tests/                # Test files
 │   └── bats/             # Bats integration tests
 │       ├── cli.bats      # CLI functionality tests
@@ -436,7 +451,9 @@ The project includes comprehensive testing at multiple levels:
 ./mvnw clean verify
 ```
 
-### Integration Tests (Bats)
+### Integration Tests
+
+#### BATS Tests (CLI Integration)
 ```bash
 # Install Bats (if not already installed)
 # macOS: brew install bats-core
@@ -449,6 +466,22 @@ The project includes comprehensive testing at multiple levels:
 bats tests/bats/cli.bats
 bats tests/bats/verify.bats
 bats tests/bats/dryrun.bats
+```
+
+#### Docker Integration Tests (Job Executor Service)
+```bash
+# Prerequisites: Docker must be running
+# Pull required images first
+docker pull ubuntu:20.04
+docker pull alpine:3.18
+docker pull centos:7
+
+# Run Docker integration tests
+cd cicd-job-executor-service
+./run-integration-tests.sh
+
+# Or run with Maven
+mvn verify -P integration-tests
 ```
 
 ### Test Coverage

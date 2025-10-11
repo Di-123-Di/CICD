@@ -61,8 +61,8 @@ GET /api/jobs/active
 ### Prerequisites
 - Java 21+
 - Maven 3.6+
-- Docker
-- Docker Compose
+- Docker (for integration tests)
+- Docker Compose (for local development)
 
 ### Local Development
 
@@ -83,15 +83,34 @@ GET /api/jobs/active
 
 ### Testing
 
-Run the test suite:
+The project includes comprehensive testing with both unit tests and Docker integration tests:
+
+#### Unit Tests (Fast)
+Run unit tests with mocked dependencies:
 ```bash
 mvn test
 ```
 
-Run with coverage:
+#### Integration Tests (Requires Docker)
+Run Docker integration tests with real containers:
+```bash
+# Run all integration tests
+mvn verify -P integration-tests
+
+# Or use the convenience script
+./run-integration-tests.sh
+```
+
+#### Test Coverage
+Generate coverage reports:
 ```bash
 mvn clean test jacoco:report
 ```
+
+#### Test Types
+- **Unit Tests**: Fast tests using mocks, no Docker required
+- **Integration Tests**: Real Docker container tests, requires Docker running
+- **BATS Tests**: CLI integration tests (in parent project)
 
 ## Sequential Execution
 
@@ -125,12 +144,10 @@ docker:
 
 ## Docker Images
 
-The service supports various Docker images for different job types:
+The service currently supports Ubuntu-based Docker images for CI/CD pipeline execution:
 
-- **Java**: `openjdk:21-jdk-slim`
-- **Node.js**: `node:18-alpine`
-- **Python**: `python:3.11-slim`
-- **Maven**: `maven:3.9-openjdk-21`
+- **Primary**: `ubuntu:20.04` - Used for main pipeline and PR jobs
+- Future support planned for language-specific images (Java, Node.js, Python, Maven)
 
 ## Architecture
 
@@ -183,8 +200,12 @@ src/
 └── test/
     └── java/
         └── com/company/cicd/jobexecutor/
-            ├── controller/     # Controller tests
-            └── model/          # Model tests
+            ├── controller/     # Unit tests (mocked)
+            ├── model/          # Unit tests
+            └── integration/    # Docker integration tests
+                ├── DockerJobExecutorIntegrationTest.java
+                ├── JobControllerIntegrationTest.java
+                └── DockerJobExecutorSimpleIntegrationTest.java
 ```
 
 ## License

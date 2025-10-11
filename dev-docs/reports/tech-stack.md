@@ -67,14 +67,14 @@ Our system consists of two specialized services, each with specific responsibili
 
 #### **Pipeline Service**
 - **Purpose**: Pipeline validation, planning, and job publishing
-- **Technology**: Spring Boot 3.2+ with Java 21
+- **Technology**: Spring Boot 3.2.5 with Java 21
 - **Functions**: YAML parsing, validation, dependency resolution, job queuing, report generation
 - **Connections**: PostgreSQL, RabbitMQ
 - **Deployment**: Standalone JAR
 
 #### **Job Consumer Service**
 - **Purpose**: Job consumption and internal execution
-- **Technology**: Spring Boot 3.2+ with Java 21
+- **Technology**: Spring Boot 3.2.5 with Java 21
 - **Functions**: Job consumption from queue, internal job execution, result collection
 - **Connections**: RabbitMQ, PostgreSQL
 - **Deployment**: Standalone JAR or Docker container for better isolation and portability
@@ -99,10 +99,11 @@ Our system consists of two specialized services, each with specific responsibili
     - `maven-failsafe-plugin` (3.1.2): Integration test execution
 
 ### Key Libraries
-- **Spring Boot 3.2+**: Application framework and dependency injection
+- **Spring Boot 3.2.5**: Application framework and dependency injection
 - **Spring Data JPA 3.2+**: Database abstraction layer
-- **Testcontainers 1.19+**: Integration testing with real databases
+- **Testcontainers 1.19.8**: Integration testing with real databases and Docker containers
 - **Spring AMQP**: RabbitMQ integration for job queues
+- **Docker Java API**: Direct Docker container management for job execution
 - **Micrometer 1.11+**: Application metrics and monitoring
 
 ### Framework
@@ -149,9 +150,10 @@ Our system consists of two specialized services, each with specific responsibili
 ### Development Tools
 - **Git 2.40+**: Version control integration
 - **Maven Wrapper**: Consistent build tool version across environments
-- **Docker Engine 24.0+**: Optional container runtime for Job Consumer Service
-  - Used for better isolation and portability
-  - Optional deployment method for Job Consumer Service
+- **Docker Engine 24.0+**: Container runtime for Job Executor Service
+  - Used for job execution isolation and portability
+  - Required for integration testing
+  - Supports multiple base images (Ubuntu, Alpine, CentOS)
 
 ### Monitoring and Logging
 - **Micrometer 1.11+**: Application metrics and monitoring
@@ -199,6 +201,23 @@ tb-cicd/                       # Maven multi-module project
 │   │   └── logback-spring.xml # Logging configuration
 │   ├── src/test/java/         # Unit and integration tests
 │   └── pom.xml                # Pipeline Service POM
+├── cicd-job-executor-service/ # Job Executor Service (Spring Boot)
+│   ├── src/main/java/
+│   │   └── com/company/cicd/jobexecutor/
+│   │       ├── controller/    # REST API endpoints
+│   │       ├── model/         # Data transfer objects
+│   │       ├── service/       # Docker job execution logic
+│   │       └── JobExecutorServiceApplication.java
+│   ├── src/test/java/
+│   │   └── com/company/cicd/jobexecutor/
+│   │       ├── controller/    # Unit tests (mocked)
+│   │       ├── model/         # Unit tests
+│   │       └── integration/   # Docker integration tests
+│   ├── src/main/resources/
+│   │   └── application.yml    # Spring Boot configuration
+│   ├── docker-compose.yml     # Local development setup
+│   ├── Dockerfile             # Service container image
+│   └── pom.xml                # Job Executor POM
 ├── cicd-job-consumer/         # Job Consumer Service (Spring Boot)
 │   ├── src/main/java/
 │   │   └── com/company/cicd/jobconsumer/
