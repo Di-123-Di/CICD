@@ -329,7 +329,7 @@ public class RunCommand implements Runnable {
             int pollIntervalMs = 2000; // 2s per high-level design
             long timeoutMs = 10 * 60 * 1000; // 10 minutes for job execution
             long deadline = System.currentTimeMillis() + timeoutMs;
-            
+
             // Track previous values to only show updates when they change
             String previousStatus = null;
             int previousCompleted = -1;
@@ -365,7 +365,7 @@ public class RunCommand implements Runnable {
                     int completed = polled.getCompletedJobs() != null ? polled.getCompletedJobs() : 0;
                     int failed = polled.getFailedJobs() != null ? polled.getFailedJobs() : 0;
                     int total = polled.getTotalJobs() != null ? polled.getTotalJobs() : 0;
-                    
+
                     // Only print if progress has changed
                     if (completed != previousCompleted || failed != previousFailed || total != previousTotal) {
                         System.out.println(colorize(
