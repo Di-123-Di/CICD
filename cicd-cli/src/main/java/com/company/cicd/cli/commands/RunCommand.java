@@ -329,6 +329,12 @@ public class RunCommand implements Runnable {
             int pollIntervalMs = 2000; // 2s per high-level design
             long timeoutMs = 10 * 60 * 1000; // 10 minutes for job execution
             long deadline = System.currentTimeMillis() + timeoutMs;
+            
+            // Track previous values to only show updates when they change
+            String previousStatus = null;
+            int previousCompleted = -1;
+            int previousFailed = -1;
+            int previousTotal = -1;
 
             while (status != null && !("SUCCESS".equals(status)
                     || "FAILED".equals(status)
@@ -354,19 +360,31 @@ public class RunCommand implements Runnable {
                 }
                 status = polled.getStatus();
 
-                // Show progress for job execution
+                // Show progress for job execution only when values change
                 if ("EXECUTING".equals(status)) {
                     int completed = polled.getCompletedJobs() != null ? polled.getCompletedJobs() : 0;
                     int failed = polled.getFailedJobs() != null ? polled.getFailedJobs() : 0;
                     int total = polled.getTotalJobs() != null ? polled.getTotalJobs() : 0;
-                    System.out.println(colorize(
-                            String.format("Progress: %d/%d jobs completed, %d failed", completed, total, failed),
-                            Ansi.Color.BLUE));
+                    
+                    // Only print if progress has changed
+                    if (completed != previousCompleted || failed != previousFailed || total != previousTotal) {
+                        System.out.println(colorize(
+                                String.format("Progress: %d/%d jobs completed, %d failed", completed, total, failed),
+                                Ansi.Color.BLUE));
+                        previousCompleted = completed;
+                        previousFailed = failed;
+                        previousTotal = total;
+                    }
                 }
 
-                if (verbose) {
-                    printVerboseInfo("Polled status: " + status);
+                // Show status changes
+                if (!status.equals(previousStatus)) {
+                    if (verbose) {
+                        printVerboseInfo("Status changed: " + previousStatus + " → " + status);
+                    }
+                    previousStatus = status;
                 }
+
                 response = polled;
             }
 
