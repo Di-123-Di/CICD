@@ -40,6 +40,7 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 - **Mock Job Executor**: Simulated job execution for development/testing
 - **RESTful API**: HTTP endpoints for pipeline operations
 - **Error Handling**: Comprehensive error handling and status reporting
+- **Code Quality**: SpotBugs compliance with defensive copying for data exposure prevention
 
 ### 🔄 In Progress
 - **Real Job Executor Integration**: Docker-based job execution
@@ -199,15 +200,17 @@ java -jar ../cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file .pipelines/s
 For development and testing, the service includes a mock job executor that simulates job execution:
 
 ### Features
-- **Random Execution Time**: 2-5 seconds per job
-- **Success Rate**: 90% success, 10% failure
+- **Random Execution Time**: 5-10 seconds per job (2-5 seconds startup + 5-10 seconds execution)
+- **Success Rate**: 100% success (configurable for testing)
 - **Realistic Logs**: Generates mock execution logs
 - **Status Updates**: Provides status progression (PENDING → RUNNING → SUCCESS/FAILED)
 
 ### Configuration
 ```java
 // JobExecutorClient.java
-private static final String MOCK_JOB_EXECUTOR_URL = "http://localhost:8081";
+// Success rate can be adjusted for testing:
+boolean success = random.nextDouble() < 1.0; // 100% success for testing
+// boolean success = random.nextDouble() < 0.9; // 90% success for realistic testing
 ```
 
 ## Job Dependency Resolution
