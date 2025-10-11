@@ -2,6 +2,7 @@ package com.company.cicd.cli.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -45,8 +46,8 @@ public class JobExecutionRequest {
         this.jobName = jobName;
         this.stage = stage;
         this.image = image;
-        this.script = script;
-        this.needs = needs;
+        this.script = script != null ? new ArrayList<>(script) : null;
+        this.needs = needs != null ? new ArrayList<>(needs) : null;
     }
 
     // Getters and setters
@@ -75,19 +76,19 @@ public class JobExecutionRequest {
     }
 
     public List<String> getScript() {
-        return script;
+        return script != null ? new ArrayList<>(script) : null;
     }
 
     public void setScript(List<String> script) {
-        this.script = script;
+        this.script = script != null ? new ArrayList<>(script) : null;
     }
 
     public List<String> getNeeds() {
-        return needs;
+        return needs != null ? new ArrayList<>(needs) : null;
     }
 
     public void setNeeds(List<String> needs) {
-        this.needs = needs;
+        this.needs = needs != null ? new ArrayList<>(needs) : null;
     }
 
     @Override

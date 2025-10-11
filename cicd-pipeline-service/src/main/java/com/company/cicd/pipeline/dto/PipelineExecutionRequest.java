@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -46,7 +47,7 @@ public class PipelineExecutionRequest {
         this();
         this.pipelineName = pipelineName;
         this.pipelineDescription = pipelineDescription;
-        this.jobs = jobs;
+        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
     }
 
     /**
@@ -91,7 +92,7 @@ public class PipelineExecutionRequest {
      * @return the list of jobs
      */
     public List<JobExecutionRequest> getJobs() {
-        return jobs;
+        return jobs != null ? new ArrayList<>(jobs) : null;
     }
 
     /**
@@ -100,7 +101,7 @@ public class PipelineExecutionRequest {
      * @param jobs the list of jobs
      */
     public void setJobs(List<JobExecutionRequest> jobs) {
-        this.jobs = jobs;
+        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
     }
 
     /**

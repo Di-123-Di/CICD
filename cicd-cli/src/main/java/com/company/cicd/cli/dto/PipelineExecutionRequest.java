@@ -2,6 +2,7 @@ package com.company.cicd.cli.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -36,7 +37,7 @@ public class PipelineExecutionRequest {
     public PipelineExecutionRequest(String pipelineName, String pipelineDescription, List<JobExecutionRequest> jobs) {
         this.pipelineName = pipelineName;
         this.pipelineDescription = pipelineDescription;
-        this.jobs = jobs;
+        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
     }
 
     // Getters and setters
@@ -57,11 +58,11 @@ public class PipelineExecutionRequest {
     }
 
     public List<JobExecutionRequest> getJobs() {
-        return jobs;
+        return jobs != null ? new ArrayList<>(jobs) : null;
     }
 
     public void setJobs(List<JobExecutionRequest> jobs) {
-        this.jobs = jobs;
+        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
     }
 
     @Override

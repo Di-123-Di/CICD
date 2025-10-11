@@ -28,10 +28,11 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getCurrentBranch(Path workingDirectory) throws IOException {
-        try (Repository repository = getRepository(workingDirectory)) {
-            if (repository == null) {
-                return null;
-            }
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+        try (repository) {
             return repository.getBranch();
         }
     }
@@ -46,10 +47,11 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getCurrentCommit(Path workingDirectory) throws IOException {
-        try (Repository repository = getRepository(workingDirectory)) {
-            if (repository == null) {
-                return null;
-            }
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+        try (repository) {
             ObjectId head = repository.resolve("HEAD");
             if (head == null) {
                 return null;
@@ -72,11 +74,12 @@ public class GitUtil {
      */
     public static boolean isCurrentState(Path workingDirectory, String expectedBranch, String expectedCommit)
             throws IOException {
-        try (Repository repository = getRepository(workingDirectory)) {
-            if (repository == null) {
-                return false;
-            }
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return false;
+        }
 
+        try (repository) {
             // Check branch if specified
             if (expectedBranch != null) {
                 String currentBranch = repository.getBranch();
@@ -151,11 +154,12 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static boolean hasUncommittedChanges(Path workingDirectory) throws IOException {
-        try (Repository repository = getRepository(workingDirectory)) {
-            if (repository == null) {
-                return false;
-            }
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return false;
+        }
 
+        try (repository) {
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
                 return !status.isClean();
@@ -174,11 +178,12 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getUncommittedChangesStatus(Path workingDirectory) throws IOException {
-        try (Repository repository = getRepository(workingDirectory)) {
-            if (repository == null) {
-                return null;
-            }
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
 
+        try (repository) {
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
 

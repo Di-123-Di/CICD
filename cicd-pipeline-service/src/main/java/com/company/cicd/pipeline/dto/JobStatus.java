@@ -41,6 +41,20 @@ public class JobStatus {
     }
 
     /**
+     * Copy constructor for defensive copying.
+     */
+    public JobStatus(JobStatus other) {
+        this.jobId = other.jobId;
+        this.jobName = other.jobName;
+        this.status = other.status;
+        this.message = other.message;
+        this.startedAt = other.startedAt;
+        this.completedAt = other.completedAt;
+        this.exitCode = other.exitCode;
+        this.logs = other.logs;
+    }
+
+    /**
      * Constructor for creating a job status.
      *
      * @param jobId   the job ID
@@ -106,7 +120,7 @@ public class JobStatus {
         }
 
         public JobStatus build() {
-            return jobStatus;
+            return new JobStatus(jobStatus);
         }
     }
 

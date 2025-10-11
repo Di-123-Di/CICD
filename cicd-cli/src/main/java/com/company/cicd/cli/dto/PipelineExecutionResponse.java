@@ -2,6 +2,7 @@ package com.company.cicd.cli.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -101,11 +102,11 @@ public class PipelineExecutionResponse {
     }
 
     public List<JobExecutionRequest> getOrderedJobs() {
-        return orderedJobs;
+        return orderedJobs != null ? new ArrayList<>(orderedJobs) : null;
     }
 
     public void setOrderedJobs(List<JobExecutionRequest> orderedJobs) {
-        this.orderedJobs = orderedJobs;
+        this.orderedJobs = orderedJobs != null ? new ArrayList<>(orderedJobs) : null;
     }
 
     @Override

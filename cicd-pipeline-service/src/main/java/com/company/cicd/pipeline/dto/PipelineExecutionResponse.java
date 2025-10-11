@@ -3,6 +3,7 @@ package com.company.cicd.pipeline.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -62,6 +63,22 @@ public class PipelineExecutionResponse {
         this.executionId = executionId;
         this.status = status;
         this.message = message;
+    }
+
+    /**
+     * Copy constructor for defensive copying.
+     */
+    public PipelineExecutionResponse(PipelineExecutionResponse other) {
+        this.executionId = other.executionId;
+        this.status = other.status;
+        this.message = other.message;
+        this.pipelineName = other.pipelineName;
+        this.totalJobs = other.totalJobs;
+        this.completedJobs = other.completedJobs;
+        this.failedJobs = other.failedJobs;
+        this.startedAt = other.startedAt;
+        this.completedAt = other.completedAt;
+        this.orderedJobs = other.orderedJobs != null ? new ArrayList<>(other.orderedJobs) : null;
     }
 
     /**
@@ -125,7 +142,7 @@ public class PipelineExecutionResponse {
         }
 
         public PipelineExecutionResponse build() {
-            return response;
+            return new PipelineExecutionResponse(response);
         }
     }
 
@@ -203,11 +220,11 @@ public class PipelineExecutionResponse {
     }
 
     public List<JobExecutionRequest> getOrderedJobs() {
-        return orderedJobs;
+        return orderedJobs != null ? new ArrayList<>(orderedJobs) : null;
     }
 
     public void setOrderedJobs(List<JobExecutionRequest> orderedJobs) {
-        this.orderedJobs = orderedJobs;
+        this.orderedJobs = orderedJobs != null ? new ArrayList<>(orderedJobs) : null;
     }
 
     @Override

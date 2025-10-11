@@ -3,7 +3,10 @@ package com.company.cicd.pipeline.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -55,8 +58,8 @@ public class JobExecutionRequest {
         this.jobName = jobName;
         this.stage = stage;
         this.image = image;
-        this.script = script;
-        this.needs = needs;
+        this.script = script != null ? new ArrayList<>(script) : null;
+        this.needs = needs != null ? new ArrayList<>(needs) : null;
     }
 
     /**
@@ -119,7 +122,7 @@ public class JobExecutionRequest {
      * @return the script commands
      */
     public List<String> getScript() {
-        return script;
+        return script != null ? new ArrayList<>(script) : null;
     }
 
     /**
@@ -128,7 +131,7 @@ public class JobExecutionRequest {
      * @param script the script commands
      */
     public void setScript(List<String> script) {
-        this.script = script;
+        this.script = script != null ? new ArrayList<>(script) : null;
     }
 
     /**
@@ -137,7 +140,7 @@ public class JobExecutionRequest {
      * @return the job dependencies
      */
     public List<String> getNeeds() {
-        return needs;
+        return needs != null ? new ArrayList<>(needs) : null;
     }
 
     /**
@@ -146,7 +149,7 @@ public class JobExecutionRequest {
      * @param needs the job dependencies
      */
     public void setNeeds(List<String> needs) {
-        this.needs = needs;
+        this.needs = needs != null ? new ArrayList<>(needs) : null;
     }
 
     /**
@@ -173,7 +176,7 @@ public class JobExecutionRequest {
      * @return the environment variables
      */
     public java.util.Map<String, String> getEnvironment() {
-        return environment;
+        return environment != null ? new java.util.HashMap<>(environment) : null;
     }
 
     /**
@@ -182,7 +185,7 @@ public class JobExecutionRequest {
      * @param environment the environment variables
      */
     public void setEnvironment(java.util.Map<String, String> environment) {
-        this.environment = environment;
+        this.environment = environment != null ? new java.util.HashMap<>(environment) : null;
     }
 
     @Override

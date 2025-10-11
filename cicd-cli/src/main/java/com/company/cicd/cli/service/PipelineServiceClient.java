@@ -100,10 +100,9 @@ public class PipelineServiceClient {
                 throw new IOException("Pipeline service returned error status: " + responseCode +
                         " - " + responseBody);
             }
+        } catch (IOException e) {
+            throw e;
         } catch (Exception e) {
-            if (e instanceof IOException) {
-                throw (IOException) e;
-            }
             throw new IOException("Request failed", e);
         }
     }
@@ -161,10 +160,9 @@ public class PipelineServiceClient {
                 throw new IOException("Pipeline service returned error status: " + responseCode +
                         " - " + responseBody);
             }
+        } catch (IOException e) {
+            throw e;
         } catch (Exception e) {
-            if (e instanceof IOException) {
-                throw (IOException) e;
-            }
             throw new IOException("Request failed", e);
         }
     }
