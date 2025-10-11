@@ -13,9 +13,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.stream.Collectors;
 
 /**
  * Service for pipeline job ordering and Docker integration.
@@ -172,9 +172,10 @@ public class PipelineExecutionService {
             
             // If no progress was made, there might be a circular dependency
             if (!progressMade && !remainingJobs.isEmpty()) {
-                logger.warn("Circular dependency detected, adding remaining jobs in original order");
-                orderedJobs.addAll(remainingJobs);
-                break;
+                logger.error("Circular dependency detected in jobs: {}", 
+                    remainingJobs.stream().map(JobExecutionRequest::getJobName).collect(Collectors.toList()));
+                throw new IllegalStateException("Circular dependency detected in pipeline jobs: " + 
+                    remainingJobs.stream().map(JobExecutionRequest::getJobName).collect(Collectors.joining(", ")));
             }
         }
         

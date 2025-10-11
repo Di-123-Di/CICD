@@ -251,10 +251,9 @@ deploy-job:
 ## Error Handling
 
 ### Common Error Scenarios
-- **Invalid Pipeline**: Malformed YAML or missing required fields
-- **Circular Dependencies**: Jobs with circular dependency chains
-- **Job Executor Unavailable**: External job executor service down
-- **Timeout**: Job execution exceeds timeout limits
+- **Invalid Pipeline**: Empty job lists or missing required fields 
+- **Circular Dependencies**: Jobs with circular dependency chains 
+- **Job Executor Unavailable**: External job executor service down 
 
 ### Error Responses
 ```json
@@ -299,22 +298,3 @@ deploy-job:
 - **Notification Service**: Email/Slack notifications
 - **Artifact Storage**: S3/MinIO for build artifacts
 - **Secret Management**: Vault integration
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests
-5. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support
-
-For questions or issues:
-- Create an issue in the repository
-- Contact the development team
-- Check the documentation wiki
