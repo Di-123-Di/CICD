@@ -117,8 +117,8 @@ public class JobExecutorClient {
                 // Simulate job execution time
                 Thread.sleep(5000 + random.nextInt(5000)); // 5-10 seconds
 
-                // Simulate success/failure (90% success rate)
-                boolean success = random.nextDouble() < 0.9;
+                // Simulate success/failure (100% success rate for testing)
+                boolean success = random.nextDouble() < 1.0;
                 String finalStatus = success ? "SUCCESS" : "FAILED";
                 String message = success ? "Job completed successfully" : "Job failed during execution";
                 int exitCode = success ? 0 : random.nextInt(10) + 1;
