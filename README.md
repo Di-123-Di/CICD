@@ -584,10 +584,8 @@ bats tests/bats/run.bats
 #### Docker Integration Tests (Job Executor Service)
 ```bash
 # Prerequisites: Docker must be running
-# Pull required images first
+# Pull required image first
 docker pull ubuntu:20.04
-docker pull alpine:3.18
-docker pull centos:7
 
 # Run Docker integration tests
 cd cicd-job-executor-service
