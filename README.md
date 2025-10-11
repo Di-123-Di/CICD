@@ -22,6 +22,11 @@ A Java-based command-line tool for validating YAML pipeline configuration files.
   - Preview pipeline execution without running jobs
   - Validate configuration and show execution plan
   - Safe testing of pipeline configurations
+- **Run Command**: 
+  - Execute pipelines locally with Git validation
+  - Support for `--branch` and `--commit` options
+  - Validates Git state before execution (no uncommitted changes)
+  - Integrates with Pipeline Service for job ordering
 - **Error Reporting**: Structured error messages with file, line, and column information
 - **CLI Interface**: User-friendly command-line interface with colored output and verbose mode
 
@@ -81,6 +86,12 @@ cicd verify .pipelines/pipeline.yaml -v
 # Disable colored output
 cicd verify .pipelines/pipeline.yaml --no-color
 
+# Run pipeline locally
+cicd run --name "My Pipeline"
+
+# Run with specific branch and commit
+cicd run --name "My Pipeline" --branch main --commit abc123
+
 # Show help
 cicd --help
 ```
@@ -101,6 +112,7 @@ cd tb-cicd
 # Use the wrapper script
 ./cicd verify .pipelines/pipeline.yaml
 ./cicd verify .pipelines/pipeline.yaml -v
+./cicd run --name "My Pipeline"
 ./cicd --help
 ```
 
@@ -116,6 +128,7 @@ mvnw.cmd clean package
 # Use the wrapper script
 cicd.bat verify .pipelines/pipeline.yaml
 cicd.bat verify .pipelines/pipeline.yaml -v
+cicd.bat run --name "My Pipeline"
 cicd.bat --help
 ```
 
@@ -132,6 +145,12 @@ java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml
 
 # Generate execution plan (dryrun)
 java -jar cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml
+
+# Run pipeline locally
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar run --name "My Pipeline"
+
+# Run with specific branch and commit
+java -jar cicd-cli-1.0.0-SNAPSHOT.jar run --name "My Pipeline" --branch main --commit abc123
 
 # Enable verbose output
 java -jar cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline.yaml -v
@@ -160,6 +179,9 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/pipeline
 
 # Generate execution plan
 java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar dryrun .pipelines/pipeline.yaml
+
+# Run pipeline locally
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --name "My Pipeline"
 ```
 
 ## Usage
@@ -197,6 +219,100 @@ cicd dryrun .pipelines/pipeline.yaml -v
 
 # Dryrun with no colored output
 cicd dryrun .pipelines/pipeline.yaml --no-color
+```
+
+### Run Command
+
+The `run` command executes a pipeline locally with Git validation and integration with the Pipeline Service for job ordering.
+
+```bash
+# Run pipeline by name (from .pipelines directory)
+cicd run --name "My Pipeline"
+
+# Run pipeline by file path
+cicd run --file .pipelines/my-pipeline.yaml
+
+# Run with specific Git branch
+cicd run --name "My Pipeline" --branch main
+
+# Run with specific Git branch and commit
+cicd run --name "My Pipeline" --branch main --commit abc123
+
+# Run with verbose output
+cicd run --name "My Pipeline" -v
+
+# Run with no colored output
+cicd run --name "My Pipeline" --no-color
+```
+
+#### Run Command Options
+
+- `--name <name>`: Name of the pipeline to run (looks in `.pipelines/` directory)
+- `--file <path>`: Path to the pipeline YAML file
+- `--branch <branch>`: Git branch to validate against (defaults to current branch)
+- `--commit <commit>`: Git commit to validate against (defaults to current commit)
+- `-v, --verbose`: Enable verbose output
+- `--no-color`: Disable colored output
+
+**Note**: Either `--name` or `--file` must be specified, but not both.
+
+#### Git Validation
+
+The `run` command includes comprehensive Git validation:
+
+1. **Uncommitted Changes Check**: Ensures no uncommitted changes exist before execution
+2. **Branch Validation**: Validates current branch matches `--branch` option (if specified)
+3. **Commit Validation**: Validates current commit matches `--commit` option (if specified)
+
+**Example Error Messages:**
+```bash
+# Uncommitted changes detected
+Error: Uncommitted changes detected
+The CI/CD system only works with committed code to ensure reproducibility.
+
+Uncommitted changes detected:
+  Modified files:
+    src/main/java/MyClass.java
+  Added files:
+    new-file.txt
+
+Please commit or stash your changes before running the pipeline.
+
+# Branch mismatch
+Error: Branch mismatch
+  Expected: main
+  Current:  feature-branch
+  Please checkout the correct branch before running the pipeline
+
+# Commit mismatch
+Error: Commit mismatch
+  Expected: abc123
+  Current:  def456
+  Please checkout the correct commit before running the pipeline
+```
+
+#### Run Command Example Output
+
+**Successful Pipeline Execution:**
+```bash
+$ cicd run --name "CI/CD Pipeline Example"
+Starting pipeline execution via Pipeline Service...
+Sending pipeline to Pipeline Service for job ordering...
+Execution ID: 3d1eeebe-fa5f-449e-9573-84d4eec5e2a0
+Status: READY_FOR_DOCKER
+Message: Jobs ordered and ready for Docker execution
+Pipeline Service returned ordered jobs:
+Total Jobs: 4
+
+=== Ordered Jobs for Docker Execution ===
+1. compile (stage: build)
+2. package (stage: build)
+3. unit-test (stage: test)
+4. deploy-staging (stage: deploy)
+
+✓ Pipeline job ordering completed successfully
+Jobs are now ready for Docker execution
+(Docker execution will be implemented in a future iteration)
 ```
 
 #### Dryrun Example Output
@@ -239,12 +355,6 @@ execution_plan:
 .pipelines/invalid-pipeline.yaml:1:1: cycle detected in `needs` requirements. job2 -> job1 -> job2
 ```
 
-### Command Options
-
-- `-v, --verbose`: Enable verbose output with additional information
-- `--no-color`: Disable colored output
-- `-h, --help`: Show help message
-- `-V, --version`: Show version information
 
 ### Example Output
 
@@ -333,14 +443,16 @@ cicd-system/
 ├── cicd-cli/             # Command-line interface
 │   ├── src/main/java/
 │   │   └── com/company/cicd/cli/
-│   │       ├── commands/        # CLI commands
-│   │       └── validation/      # Pipeline validation logic
+│   │       ├── commands/        # CLI commands (verify, dryrun, run)
+│   │       ├── validation/      # Pipeline validation logic
+│   │       └── util/           # Utility classes (GitUtil, etc.)
 │   └── pom.xml
 ├── tests/                # Test files
 │   └── bats/             # Bats integration tests
 │       ├── cli.bats      # CLI functionality tests
 │       ├── verify.bats   # Verify command tests
 │       ├── dryrun.bats   # Dryrun command tests
+│       ├── run.bats      # Run command tests
 │       └── test_helper/  # Bats test helpers
 ├── .pipelines/           # Example pipeline configurations
 │   ├── valid-pipeline.yaml      # Complete valid pipeline example
@@ -449,6 +561,7 @@ The project includes comprehensive testing at multiple levels:
 bats tests/bats/cli.bats
 bats tests/bats/verify.bats
 bats tests/bats/dryrun.bats
+bats tests/bats/run.bats
 ```
 
 ### Test Coverage
@@ -483,4 +596,4 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 ## Support
 
-For issues and questions, please create an issue in the repository or contact the development team.
+For issues and questions, please create an issue in the repository or contact the development team.# Local uncommitted change

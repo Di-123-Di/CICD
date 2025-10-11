@@ -43,6 +43,7 @@
     <modules>
         <module>cicd-common</module>
         <module>cicd-cli</module>
+        <module>cicd-pipeline-service</module>
     </modules>
 
     <dependencyManagement>
