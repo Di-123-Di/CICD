@@ -10,20 +10,19 @@ import java.util.Objects;
  * A stage contains a list of jobs that can run in parallel.
  */
 public class Stage {
-    
+
     @JsonProperty("name")
     private String name;
-    
+
     @JsonProperty("jobs")
     private List<Job> jobs;
-    
-    
+
     /**
      * Default constructor for Jackson deserialization.
      */
     public Stage() {
     }
-    
+
     /**
      * Constructor for creating a stage.
      *
@@ -38,7 +37,7 @@ public class Stage {
             this.jobs = null;
         }
     }
-    
+
     /**
      * Gets the name of the stage.
      *
@@ -47,7 +46,7 @@ public class Stage {
     public String getName() {
         return name;
     }
-    
+
     /**
      * Sets the name of the stage.
      *
@@ -56,7 +55,7 @@ public class Stage {
     public void setName(String name) {
         this.name = name;
     }
-    
+
     /**
      * Gets the list of jobs in this stage.
      *
@@ -69,7 +68,7 @@ public class Stage {
             return null;
         }
     }
-    
+
     /**
      * Sets the list of jobs in this stage.
      *
@@ -82,8 +81,7 @@ public class Stage {
             this.jobs = null;
         }
     }
-    
-    
+
     /**
      * Checks if this stage is empty (has no jobs).
      *
@@ -92,7 +90,7 @@ public class Stage {
     public boolean isEmpty() {
         return jobs == null || jobs.isEmpty();
     }
-    
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -103,19 +101,19 @@ public class Stage {
         }
         Stage stage = (Stage) o;
         return Objects.equals(name, stage.name) &&
-               Objects.equals(jobs, stage.jobs);
+                Objects.equals(jobs, stage.jobs);
     }
-    
+
     @Override
     public int hashCode() {
         return Objects.hash(name, jobs);
     }
-    
+
     @Override
     public String toString() {
         return "Stage{" +
-               "name='" + name + '\'' +
-               ", jobs=" + jobs +
-               '}';
+                "name='" + name + '\'' +
+                ", jobs=" + jobs +
+                '}';
     }
 }

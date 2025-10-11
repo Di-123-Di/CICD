@@ -1,32 +1,36 @@
 pipeline:
   name: sample-pipeline
   description: Sample pipeline for testing job execution polling
-  stages:
-    - name: build
-      jobs:
-        - name: build-job
-          image: alpine:latest
-          script:
-            - echo "Building application..."
-            - sleep 2
-            - echo "Build completed"
-    - name: test
-      jobs:
-        - name: test-job
-          image: alpine:latest
-          script:
-            - echo "Running tests..."
-            - sleep 3
-            - echo "Tests completed"
-          needs:
-            - build-job
-    - name: deploy
-      jobs:
-        - name: deploy-job
-          image: alpine:latest
-          script:
-            - echo "Deploying application..."
-            - sleep 1
-            - echo "Deployment completed"
-          needs:
-            - test-job
+
+stages:
+  - build
+  - test
+  - deploy
+
+build-job:
+  - stage: build
+  - image: alpine:latest
+  - script:
+    - echo "Building application..."
+    - sleep 2
+    - echo "Build completed"
+
+test-job:
+  - stage: test
+  - image: alpine:latest
+  - script:
+    - echo "Running tests..."
+    - sleep 3
+    - echo "Tests completed"
+  - needs:
+    - build-job
+
+deploy-job:
+  - stage: deploy
+  - image: alpine:latest
+  - script:
+    - echo "Deploying application..."
+    - sleep 1
+    - echo "Deployment completed"
+  - needs:
+    - test-job
