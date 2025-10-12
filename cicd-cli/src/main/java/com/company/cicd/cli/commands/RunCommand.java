@@ -319,6 +319,7 @@ public class RunCommand implements Runnable {
             String executionId = response.getExecutionId();
             String status = response.getStatus();
 
+            System.out.println(colorize("✓ Jobs ordered and ready for execution", Ansi.Color.GREEN));
             System.out.println(colorize("Execution ID: " + executionId, Ansi.Color.CYAN));
             System.out.println(colorize("Status: " + status, Ansi.Color.CYAN));
             if (response.getMessage() != null) {

@@ -522,6 +522,57 @@ java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/missing-
 java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar verify .pipelines/duplicate-names.yaml
 ```
 
+## Running Services with Docker
+
+### Architecture Overview
+
+Based on the system design, services are deployed as follows:
+
+```
+Local Environment:
+├── CLI Tool (local execution)
+├── Pipeline Service (Spring Boot - port 8081)
+└── RabbitMQ (optional)
+
+Docker/Kubernetes:
+└── Job Executor Service (Docker container - port 8082)
+```
+
+### Starting Services
+
+**Terminal 1: Pipeline Service**
+```bash
+cd cicd-pipeline-service
+mvn spring-boot:run
+# Runs on http://localhost:8081
+```
+
+**Terminal 2: Job Executor Service**
+```bash
+# At project root
+docker-compose up job-executor-service
+# Runs on http://localhost:8082
+```
+
+**Terminal 3: Use CLI**
+```bash
+./cicd run --name sample-pipeline --branch main
+```
+
+### Stopping Services
+
+```bash
+# Stop Job Executor Service
+docker-compose down
+
+# Stop Pipeline Service (Ctrl+C in Terminal 1)
+```
+
+### Why This Setup?
+
+- **Pipeline Service**: Runs locally for easier development and debugging
+- **Job Executor Service**: Runs in Docker to manage Docker containers for job execution
+
 ## Development
 
 ### Code Quality
@@ -582,6 +633,11 @@ bats tests/bats/run.bats
 ```
 
 #### Docker Integration Tests (Job Executor Service)
+
+For detailed Docker integration testing instructions, see:
+- [Job Executor Service Docker Integration Tests](cicd-job-executor-service/DOCKER_INTEGRATION_TESTS.md)
+
+Quick start:
 ```bash
 # Prerequisites: Docker must be running
 # Pull required image first

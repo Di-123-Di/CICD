@@ -99,8 +99,13 @@ print_step "Demo 3: Running pipeline end-to-end"
 echo ""
 
 print_warning "This demo requires Pipeline Service and Job Executor Service to be running."
+echo ""
+echo "Setup Instructions:"
+echo "  1. Terminal 1: cd cicd-pipeline-service && mvn spring-boot:run (Pipeline Service - port 8081)"
+echo "  2. Terminal 2: docker-compose up job-executor-service (Job Executor Service - port 8082)"
+echo ""
 echo "Would you like to:"
-echo "  1) Start services with Docker Compose (recommended)"
+echo "  1) Start Job Executor Service with Docker Compose (requires Pipeline Service running separately)"
 echo "  2) Skip this demo (if services are not needed)"
 echo "  3) Exit"
 echo ""
@@ -108,7 +113,7 @@ read -p "Choose option [1-3]: " choice
 
 case $choice in
     1)
-        print_step "Starting services with Docker Compose..."
+        print_step "Starting Job Executor Service with Docker Compose..."
         
         # Check if docker-compose.yml exists
         if [ ! -f "docker-compose.yml" ]; then
@@ -116,12 +121,17 @@ case $choice in
             exit 1
         fi
         
-        # Start services
-        docker-compose up -d
+        print_warning "Note: Please ensure Pipeline Service is running in another terminal"
+        echo "  Run: cd cicd-pipeline-service && mvn spring-boot:run"
+        echo ""
+        read -p "Press Enter when Pipeline Service is ready..."
         
-        print_success "Services started"
-        print_step "Waiting for services to be ready (30 seconds)..."
-        sleep 30
+        # Start Job Executor Service only
+        docker-compose up -d job-executor-service
+        
+        print_success "Job Executor Service started"
+        print_step "Waiting for service to be ready (15 seconds)..."
+        sleep 15
         
         # Run the pipeline
         print_step "Executing pipeline..."
@@ -137,9 +147,10 @@ case $choice in
         echo ""
         read -p "Press Enter to stop services and continue..."
         
-        print_step "Stopping services..."
+        print_step "Stopping Job Executor Service..."
         docker-compose down
-        print_success "Services stopped"
+        print_success "Job Executor Service stopped"
+        print_warning "Remember to stop Pipeline Service manually (Ctrl+C in its terminal)"
         ;;
     2)
         print_warning "Skipping pipeline execution demo"

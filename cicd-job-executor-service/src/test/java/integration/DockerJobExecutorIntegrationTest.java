@@ -44,7 +44,7 @@ class DockerJobExecutorIntegrationTest {
         JobExecutionRequest request = new JobExecutionRequest();
         request.setJobId("integration-test-echo");
         request.setJobName("Echo Test");
-        request.setScript(List.of("echo", "Hello from Docker Integration Test!"));
+        request.setScript(List.of("echo 'Hello from Docker Integration Test!'"));
         request.setImage("ubuntu:20.04");
         request.setWorkingDirectory("/tmp");
 
@@ -147,17 +147,17 @@ class DockerJobExecutorIntegrationTest {
         // Given - Create multiple job requests
         JobExecutionRequest request1 = new JobExecutionRequest();
         request1.setJobId("concurrent-test-1");
-        request1.setScript(List.of("echo", "Job 1 - Start", "sleep", "2", "echo", "Job 1 - End"));
+        request1.setScript(List.of("echo 'Job 1 - Start'", "sleep 2", "echo 'Job 1 - End'"));
         request1.setImage("ubuntu:20.04");
 
         JobExecutionRequest request2 = new JobExecutionRequest();
         request2.setJobId("concurrent-test-2");
-        request2.setScript(List.of("echo", "Job 2 - Start", "sleep", "1", "echo", "Job 2 - End"));
+        request2.setScript(List.of("echo 'Job 2 - Start'", "sleep 1", "echo 'Job 2 - End'"));
         request2.setImage("ubuntu:20.04");
 
         JobExecutionRequest request3 = new JobExecutionRequest();
         request3.setJobId("concurrent-test-3");
-        request3.setScript(List.of("echo", "Job 3 - Start", "sleep", "1", "echo", "Job 3 - End"));
+        request3.setScript(List.of("echo 'Job 3 - Start'", "sleep 1", "echo 'Job 3 - End'"));
         request3.setImage("ubuntu:20.04");
 
         // When - Execute jobs sequentially (as per current implementation)
@@ -209,8 +209,9 @@ class DockerJobExecutorIntegrationTest {
         assertThat(response.getStatus()).isEqualTo(JobStatus.SUCCESS);
         assertThat(response.getExitCode()).isEqualTo(0);
         assertThat(response.getOutput()).contains("Generating large output...");
-        assertThat(response.getOutput()).contains("Line 1 - This is a test line");
-        assertThat(response.getOutput()).contains("Line 100 - This is a test line");
+        // Note: The shell adds a space between 'Line ' and the number
+        assertThat(response.getOutput()).contains("Line  1  - This is a test line");
+        assertThat(response.getOutput()).contains("Line  100  - This is a test line");
         assertThat(response.getOutput()).contains("Large output generation completed");
     }
 }

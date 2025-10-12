@@ -1,30 +1,10 @@
 # Complete Docker Compose configuration for CI/CD Pipeline Management System
-# This includes Pipeline Service, Job Executor Service, and supporting services
+# This configuration is for local development and testing
+#
+# Note: Pipeline Service runs locally (mvn spring-boot:run), not in Docker
+# Only Job Executor Service needs to be containerized for Docker-based job execution
 
 services:
-  # Pipeline Service - Orchestrates pipeline execution
-  pipeline-service:
-    build:
-      context: ./cicd-pipeline-service
-      dockerfile: Dockerfile
-    container_name: cicd-pipeline-service
-    ports:
-      - "8081:8081"
-    environment:
-      - SPRING_PROFILES_ACTIVE=docker
-      - JOB_EXECUTOR_SERVICE_URL=http://job-executor-service:8082
-      - LOGGING_LEVEL_COM_COMPANY_CICD=DEBUG
-    depends_on:
-      - job-executor-service
-    networks:
-      - cicd-network
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
   # Job Executor Service - Executes individual jobs in Docker containers
   job-executor-service:
     build:

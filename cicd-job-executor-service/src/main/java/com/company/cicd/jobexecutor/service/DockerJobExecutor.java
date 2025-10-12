@@ -6,7 +6,6 @@ import com.company.cicd.jobexecutor.model.JobStatus;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.command.ExecCreateCmdResponse;
-import com.github.dockerjava.api.model.Container;
 import com.github.dockerjava.core.DockerClientBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Service;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Service for executing jobs using Docker containers.
@@ -91,63 +89,6 @@ public class DockerJobExecutor {
         }
         
         return response;
-    }
-    
-    /**
-     * Execute a job in a Docker container asynchronously (deprecated for this week).
-     * This method is kept for backward compatibility but should not be used.
-     *
-     * @param request the job execution request
-     * @return CompletableFuture containing the execution response
-     * @deprecated Use executeJobSync for sequential execution
-     */
-    @Deprecated
-    public CompletableFuture<JobExecutionResponse> executeJob(JobExecutionRequest request) {
-        return CompletableFuture.supplyAsync(() -> {
-            // Validate request is not null
-            if (request == null) {
-                JobExecutionResponse errorResponse = new JobExecutionResponse("unknown", JobStatus.FAILED);
-                errorResponse.setMessage("JobExecutionRequest cannot be null");
-                return errorResponse;
-            }
-            
-            JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
-            response.setStartTime(LocalDateTime.now());
-            
-            try {
-                logger.info("Starting job execution for jobId: {}", request.getJobId());
-                
-                // Create and start container
-                String containerId = createAndStartContainer(request);
-                response.setMessage("Container created and started");
-                
-                // Execute the script in the container
-                JobExecutionResponse executionResult = executeScriptInContainer(containerId, request);
-                
-                // Merge results
-                response.setStatus(executionResult.getStatus());
-                response.setExitCode(executionResult.getExitCode());
-                response.setOutput(executionResult.getOutput());
-                response.setError(executionResult.getError());
-                response.setMessage(executionResult.getMessage());
-                
-                // Clean up container
-                cleanupContainer(containerId);
-                
-                response.setEndTime(LocalDateTime.now());
-                logger.info("Job execution completed for jobId: {}, status: {}", 
-                           request.getJobId(), response.getStatus());
-                
-            } catch (Exception e) {
-                logger.error("Error executing job {}: {}", request.getJobId(), e.getMessage(), e);
-                response.setStatus(JobStatus.FAILED);
-                response.setError(e.getMessage());
-                response.setMessage("Job execution failed: " + e.getMessage());
-                response.setEndTime(LocalDateTime.now());
-            }
-            
-            return response;
-        });
     }
     
     /**
@@ -283,51 +224,5 @@ public class DockerJobExecutor {
                     .toArray(String[]::new);
         }
         return new String[0];
-    }
-    
-    /**
-     * Get the status of a running job.
-     */
-    public JobExecutionResponse getJobStatus(String jobId) {
-        try {
-            // Validate jobId is not null or empty
-            if (jobId == null || jobId.trim().isEmpty()) {
-                JobExecutionResponse errorResponse = new JobExecutionResponse(jobId, JobStatus.FAILED);
-                errorResponse.setMessage("Job ID is required");
-                return errorResponse;
-            }
-            
-            // Find container by name
-            List<Container> containers = dockerClient.listContainersCmd()
-                    .withNameFilter(List.of("job-executor-" + jobId))
-                    .withShowAll(true)
-                    .exec();
-            
-            if (containers.isEmpty()) {
-                return new JobExecutionResponse(jobId, JobStatus.FAILED);
-            }
-            
-            Container container = containers.get(0);
-            String state = container.getState();
-            
-            JobStatus status;
-            switch (state) {
-                case "running":
-                    status = JobStatus.RUNNING;
-                    break;
-                case "exited":
-                    status = JobStatus.SUCCESS;
-                    break;
-                default:
-                    status = JobStatus.FAILED;
-                    break;
-            }
-            
-            return new JobExecutionResponse(jobId, status);
-            
-        } catch (Exception e) {
-            logger.error("Error getting status for job {}: {}", jobId, e.getMessage());
-            return new JobExecutionResponse(jobId, JobStatus.FAILED);
-        }
     }
 }

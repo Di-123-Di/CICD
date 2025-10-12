@@ -146,7 +146,7 @@ class DockerJobExecutorSimpleIntegrationTest {
             // Create a simple test request
             JobExecutionRequest testRequest = new JobExecutionRequest();
             testRequest.setJobId("docker-availability-test");
-            testRequest.setScript(List.of("echo", "test"));
+            testRequest.setScript(List.of("echo 'test'"));
             testRequest.setImage("ubuntu:20.04");
             
             // Try to execute a simple job with a timeout
