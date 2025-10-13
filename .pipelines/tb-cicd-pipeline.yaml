@@ -1,0 +1,70 @@
+pipeline:
+  name: tb-cicd-pipeline
+  description: CI/CD pipeline for TB-CICD Java Maven multi-module project - Testing Docker access to local code
+
+stages:
+  - validate
+  - compile
+  - test
+
+# Code quality checks and validation
+code-quality:
+  - stage: validate
+  - image: openjdk:21-jdk-slim
+  - script:
+    - echo "=== VALIDATE STAGE ==="
+    - echo "Testing Docker access to local repository files..."
+    - echo "Current working directory:"
+    - pwd
+    - echo "Listing files in current directory:"
+    - ls -la
+    - echo "Checking if Maven wrapper exists:"
+    - ls -la mvnw
+    - echo "Checking if pom.xml exists:"
+    - ls -la pom.xml
+    - echo "Checking if source directories exist:"
+    - ls -la cicd-common/src/main/java/ || echo "cicd-common source not found"
+    - ls -la cicd-cli/src/main/java/ || echo "cicd-cli source not found"
+    - echo "Running Maven wrapper version check..."
+    - ./mvnw --version
+    - echo "Running Checkstyle analysis..."
+    - ./mvnw -B checkstyle:check
+    - echo "Code quality validation completed"
+
+# Compile all modules
+compile-all:
+  - stage: compile
+  - image: openjdk:21-jdk-slim
+  - script:
+    - echo "=== COMPILE STAGE ==="
+    - echo "Testing compilation with Docker access to local files..."
+    - echo "Current working directory:"
+    - pwd
+    - echo "Listing Maven modules:"
+    - find . -name "pom.xml" -type f
+    - echo "Cleaning previous builds..."
+    - ./mvnw -B clean
+    - echo "Compiling source code..."
+    - ./mvnw -B compile
+    - echo "Checking if compilation artifacts were created:"
+    - find . -name "target" -type d
+    - find . -name "*.class" -type f | head -10
+    - echo "Compilation completed"
+
+# Unit tests
+test-all:
+  - stage: test
+  - image: openjdk:21-jdk-slim
+  - script:
+    - echo "=== TEST STAGE ==="
+    - echo "Testing unit tests with Docker access to local files..."
+    - echo "Current working directory:"
+    - pwd
+    - echo "Running all unit tests..."
+    - ./mvnw -B test
+    - echo "Checking test results:"
+    - find . -name "surefire-reports" -type d
+    - find . -name "TEST-*.xml" -type f | head -5
+    - echo "All tests completed"
+  - needs:
+    - compile-all
