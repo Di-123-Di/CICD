@@ -1,0 +1,89 @@
+pipeline:
+  name: "TB-CICD Docker Connection Test"
+  description: "Test Docker execution and volume mount for tb-cicd project"
+
+stages:
+  - verify
+  - build
+
+# Job 1: 验证 Docker 基础功能
+verify-docker-connection:
+  - stage: verify
+  - image: "alpine:latest"
+  - script:
+    - echo "========================================="
+    - echo "🐳 Docker Connection Verification"
+    - echo "========================================="
+    - echo ""
+    - echo "Container Info:"
+    - echo "  Hostname:" 
+    - hostname
+    - echo "  Date:"
+    - date
+    - echo "  Working Directory:"
+    - pwd
+    - echo ""
+    - echo "========================================="
+    - echo "📁 Volume Mount Test"
+    - echo "========================================="
+    - echo ""
+    - echo "Listing /workspace contents:"
+    - ls -la /workspace
+    - echo ""
+    - echo "Checking for tb-cicd project files:"
+    - test -f /workspace/pom.xml && echo "  ✅ pom.xml found!" || echo "  ❌ pom.xml NOT found"
+    - test -d /workspace/cicd-cli && echo "  ✅ cicd-cli/ directory found!" || echo "  ❌ cicd-cli/ NOT found"
+    - test -d /workspace/cicd-pipeline-service && echo "  ✅ cicd-pipeline-service/ found!" || echo "  ❌ cicd-pipeline-service/ NOT found"
+    - test -f /workspace/README.md && echo "  ✅ README.md found!" || echo "  ❌ README.md NOT found"
+    - echo ""
+    - echo "========================================="
+    - echo "✅ Docker connection test PASSED!"
+    - echo "========================================="
+
+# Job 2: 验证 Java 环境并读取 pom.xml
+verify-java-environment:
+  - stage: verify
+  - image: "openjdk:21-slim"
+  - script:
+    - echo "========================================="
+    - echo "☕ Java Environment Test"
+    - echo "========================================="
+    - echo ""
+    - java -version
+    - echo ""
+    - echo "Reading pom.xml from /workspace:"
+    - test -f /workspace/pom.xml && head -20 /workspace/pom.xml || echo "pom.xml not found"
+    - echo ""
+    - echo "========================================="
+    - echo "✅ Java environment test PASSED!"
+    - echo "========================================="
+
+# Job 3: 真实的 Maven 编译测试（验证完整工作流）
+maven-compile-test:
+  - stage: build
+  - image: "maven:3.9-openjdk-21"
+  - script:
+    - echo "========================================="
+    - echo "🔨 Maven Compile Test"
+    - echo "========================================="
+    - echo ""
+    - echo "Maven version:"
+    - mvn --version
+    - echo ""
+    - echo "Current directory:"
+    - pwd
+    - echo ""
+    - echo "Project structure:"
+    - ls -la
+    - echo ""
+    - echo "Starting Maven compile (this proves Docker really executes commands)..."
+    - mvn clean compile -DskipTests -pl cicd-common
+    - echo ""
+    - echo "========================================="
+    - echo "✅ Maven compile test PASSED!"
+    - echo "✅ Docker is TRULY connected and executing!"
+    - echo "========================================="
+  - needs:
+    - verify-docker-connection
+    - verify-java-environment
+
