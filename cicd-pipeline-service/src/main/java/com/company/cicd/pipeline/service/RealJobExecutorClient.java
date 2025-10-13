@@ -118,20 +118,24 @@ public class RealJobExecutorClient {
 
         try {
             // Try to get status from Job Executor Service
-            ResponseEntity<JobExecutionResponse> response = restTemplate.getForEntity(
+            ResponseEntity<Map> response = restTemplate.getForEntity(
                 JOB_STATUS_ENDPOINT.replace("{jobId}", jobId),
-                JobExecutionResponse.class
+                Map.class
             );
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                JobExecutionResponse jobResponse = response.getBody();
+                Map<String, Object> jobResponse = response.getBody();
+                
+                // Extract status information from the response
+                String statusStr = (String) jobResponse.get("status");
+                String message = (String) jobResponse.get("message");
                 
                 // Update local status
                 JobStatus status = JobStatus.builder()
-                    .jobId(jobResponse.getJobId())
-                    .jobName(jobResponse.getJobName())
-                    .status(jobResponse.getStatus().toString())
-                    .message(jobResponse.getMessage())
+                    .jobId(jobId)
+                    .jobName((String) jobResponse.get("jobId")) // Use jobId as jobName for now
+                    .status(statusStr)
+                    .message(message)
                     .startedAt(LocalDateTime.now())
                     .build();
                 jobStatuses.put(jobId, status);
