@@ -55,11 +55,23 @@ public class RealJobExecutorClient {
         try {
             // Generate job ID
             String jobId = UUID.randomUUID().toString();
+            
+            // Create a new request with the job ID for the Job Executor Service
+            JobExecutionRequest jobWithId = new JobExecutionRequest(
+                job.getJobName(),
+                job.getStage(), 
+                job.getImage(),
+                job.getScript(),
+                job.getNeeds()
+            );
+            jobWithId.setJobId(jobId);
+            jobWithId.setWorkingDirectory(job.getWorkingDirectory());
+            jobWithId.setEnvironment(job.getEnvironment());
 
             // Prepare HTTP request
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<JobExecutionRequest> request = new HttpEntity<>(job, headers);
+            HttpEntity<JobExecutionRequest> request = new HttpEntity<>(jobWithId, headers);
 
             // Call Job Executor Service
             logger.info("Calling Job Executor Service at: {}", EXECUTE_JOB_ENDPOINT);

@@ -15,6 +15,9 @@ import java.util.Objects;
  */
 public class JobExecutionRequest {
 
+    @JsonProperty("jobId")
+    private String jobId;
+
     @JsonProperty("jobName")
     @NotBlank(message = "Job name is required")
     private String jobName;
@@ -60,6 +63,24 @@ public class JobExecutionRequest {
         this.image = image;
         this.script = script != null ? new ArrayList<>(script) : null;
         this.needs = needs != null ? new ArrayList<>(needs) : null;
+    }
+
+    /**
+     * Gets the job ID.
+     *
+     * @return the job ID
+     */
+    public String getJobId() {
+        return jobId;
+    }
+
+    /**
+     * Sets the job ID.
+     *
+     * @param jobId the job ID
+     */
+    public void setJobId(String jobId) {
+        this.jobId = jobId;
     }
 
     /**
@@ -193,7 +214,8 @@ public class JobExecutionRequest {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         JobExecutionRequest that = (JobExecutionRequest) o;
-        return Objects.equals(jobName, that.jobName) &&
+        return Objects.equals(jobId, that.jobId) &&
+               Objects.equals(jobName, that.jobName) &&
                Objects.equals(stage, that.stage) &&
                Objects.equals(image, that.image) &&
                Objects.equals(script, that.script) &&
@@ -204,13 +226,14 @@ public class JobExecutionRequest {
 
     @Override
     public int hashCode() {
-        return Objects.hash(jobName, stage, image, script, needs, workingDirectory, environment);
+        return Objects.hash(jobId, jobName, stage, image, script, needs, workingDirectory, environment);
     }
 
     @Override
     public String toString() {
         return "JobExecutionRequest{" +
-                "jobName='" + jobName + '\'' +
+                "jobId='" + jobId + '\'' +
+                ", jobName='" + jobName + '\'' +
                 ", stage='" + stage + '\'' +
                 ", image='" + image + '\'' +
                 ", script=" + script +
