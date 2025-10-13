@@ -69,8 +69,12 @@ public class RealJobExecutorClient {
             
             // Add volume mounts to mount the local repository
             Map<String, String> volumeMounts = new HashMap<>();
+            // Get parent directory (project root) instead of current directory (cicd-pipeline-service)
             String currentDir = System.getProperty("user.dir");
-            volumeMounts.put(currentDir, "/workspace");
+            String projectRoot = new java.io.File(currentDir).getParent();
+            // Fallback to current directory if parent is null (shouldn't happen in normal cases)
+            String mountPath = (projectRoot != null) ? projectRoot : currentDir;
+            volumeMounts.put(mountPath, "/workspace");
             jobExecutorRequest.put("volumeMounts", volumeMounts);
 
             // Prepare HTTP request
