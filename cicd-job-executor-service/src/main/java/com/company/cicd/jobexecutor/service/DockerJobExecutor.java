@@ -110,9 +110,13 @@ public class DockerJobExecutor {
             
             // Add volume mounts if specified
             List<Bind> binds = getVolumeBinds(request);
+            logger.info("Volume mounts for job {}: {}", request.getJobId(), request.getVolumeMounts());
+            logger.info("Generated {} binds for job {}", binds.size(), request.getJobId());
             if (!binds.isEmpty()) {
                 containerCmd.withBinds(binds);
                 logger.info("Adding {} volume mounts for job {}", binds.size(), request.getJobId());
+            } else {
+                logger.warn("No volume mounts configured for job {}", request.getJobId());
             }
             
             CreateContainerResponse container = containerCmd.exec();
