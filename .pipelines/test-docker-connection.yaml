@@ -1,0 +1,55 @@
+pipeline:
+  name: "Docker Connection Test"
+  description: "Simple test to verify Docker execution"
+
+stages:
+  - test
+
+# Test 1: Basic echo
+test-echo:
+  - stage: test
+  - image: "alpine:latest"
+  - script:
+    - echo "=== Docker Connection Test ==="
+    - echo "Current directory:"
+    - pwd
+    - echo "Files in current directory:"
+    - ls -la
+    - echo "Container hostname:"
+    - hostname
+    - echo "Date and time:"
+    - date
+    - echo "✓ Docker is working!"
+
+# Test 2: Node environment
+test-node:
+  - stage: test
+  - image: "node:18-alpine"
+  - script:
+    - echo "=== Node.js Version Test ==="
+    - node --version
+    - npm --version
+    - echo "✓ Node.js container works!"
+
+# Test 3: Java environment  
+test-java:
+  - stage: test
+  - image: "openjdk:21-slim"
+  - script:
+    - echo "=== Java Version Test ==="
+    - java -version
+    - echo "✓ Java container works!"
+
+# Test 4: Check if volume mount works
+test-volume-mount:
+  - stage: test
+  - image: "alpine:latest"
+  - script:
+    - echo "=== Volume Mount Test ==="
+    - echo "Checking if we can see host files..."
+    - ls -la /workspace
+    - echo "Looking for pom.xml (should exist in tb-cicd):"
+    - test -f /workspace/pom.xml && echo "✓ pom.xml found! Volume mount works!" || echo "✗ pom.xml not found"
+    - echo "Looking for README.md:"
+    - test -f /workspace/README.md && echo "✓ README.md found!" || echo "✗ README.md not found"
+
