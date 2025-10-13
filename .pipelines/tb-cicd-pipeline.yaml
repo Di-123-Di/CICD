@@ -69,8 +69,10 @@ test-all:
     - echo "Testing unit tests with Docker access to local files..."
     - echo "Current working directory:"
     - pwd
-    - echo "Running all unit tests..."
-    - ./mvnw -B test
+    - echo "Running unit tests (skipping integration tests that require Docker)..."
+    - ./mvnw -B test -pl '!cicd-job-executor-service'
+    - echo "Running cicd-job-executor-service unit tests only..."
+    - ./mvnw -B test -pl cicd-job-executor-service -Dtest='!*IntegrationTest'
     - echo "Checking test results:"
     - find . -name "surefire-reports" -type d
     - find . -name "TEST-*.xml" -type f | head -5
