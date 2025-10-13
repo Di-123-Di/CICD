@@ -10,12 +10,12 @@ stages:
 # Code quality checks and validation
 code-quality:
   - stage: validate
-  - image: ubuntu:22.04
+  - image: ubuntu:20.04
   - script:
     - echo "=== VALIDATE STAGE ==="
-    - echo "Installing Java 21..."
+    - echo "Installing Java 11 (available in Ubuntu 20.04)..."
     - apt-get update -y
-    - apt-get install -y openjdk-21-jdk maven
+    - apt-get install -y openjdk-11-jdk maven
     - echo "Testing Docker access to local repository files..."
     - echo "Current working directory:"
     - pwd
@@ -37,12 +37,12 @@ code-quality:
 # Compile all modules
 compile-all:
   - stage: compile
-  - image: ubuntu:22.04
+  - image: ubuntu:20.04
   - script:
     - echo "=== COMPILE STAGE ==="
-    - echo "Installing Java 21..."
+    - echo "Installing Java 11 (available in Ubuntu 20.04)..."
     - apt-get update -y
-    - apt-get install -y openjdk-21-jdk maven
+    - apt-get install -y openjdk-11-jdk maven
     - echo "Testing compilation with Docker access to local files..."
     - echo "Current working directory:"
     - pwd
@@ -60,12 +60,12 @@ compile-all:
 # Unit tests
 test-all:
   - stage: test
-  - image: ubuntu:22.04
+  - image: ubuntu:20.04
   - script:
     - echo "=== TEST STAGE ==="
-    - echo "Installing Java 21..."
+    - echo "Installing Java 11 (available in Ubuntu 20.04)..."
     - apt-get update -y
-    - apt-get install -y openjdk-21-jdk maven
+    - apt-get install -y openjdk-11-jdk maven
     - echo "Testing unit tests with Docker access to local files..."
     - echo "Current working directory:"
     - pwd
