@@ -28,7 +28,7 @@ import java.util.UUID;
 public class JobExecutorClient {
 
     private static final Logger logger = LoggerFactory.getLogger(JobExecutorClient.class);
-    private static final String MOCK_JOB_EXECUTOR_URL = "http://localhost:8081"; // Mock URL
+    private static final String MOCK_JOB_EXECUTOR_URL = "http://localhost:8082"; // Job Executor Service URL
 
     private final ObjectMapper objectMapper;
     private final Random random;

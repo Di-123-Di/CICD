@@ -1,0 +1,160 @@
+package com.company.cicd.pipeline.service;
+
+import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.pipeline.dto.JobStatus;
+import com.company.cicd.common.dto.response.JobExecutionResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Real HTTP client for communicating with the Job Executor Service.
+ * This replaces the mock implementation with actual HTTP calls.
+ */
+@Service
+public class RealJobExecutorClient {
+
+    private static final Logger logger = LoggerFactory.getLogger(RealJobExecutorClient.class);
+    private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
+    private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
+    private static final String JOB_STATUS_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/{jobId}/status";
+
+    private final RestTemplate restTemplate;
+    private final ObjectMapper objectMapper;
+
+    // Track job statuses locally for status queries
+    private final Map<String, JobStatus> jobStatuses = new HashMap<>();
+
+    public RealJobExecutorClient() {
+        this.restTemplate = new RestTemplate();
+        this.objectMapper = new ObjectMapper();
+    }
+
+    /**
+     * Submit a job for execution to the Job Executor Service.
+     * 
+     * @param job the job to execute
+     * @return the job ID for tracking
+     * @throws IOException if there's an error communicating with the service
+     */
+    public String submitJob(JobExecutionRequest job) throws IOException {
+        logger.info("Submitting job for execution to Job Executor Service: {}", job.getJobName());
+
+        try {
+            // Generate job ID
+            String jobId = UUID.randomUUID().toString();
+
+            // Prepare HTTP request
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            HttpEntity<JobExecutionRequest> request = new HttpEntity<>(job, headers);
+
+            // Call Job Executor Service
+            logger.info("Calling Job Executor Service at: {}", EXECUTE_JOB_ENDPOINT);
+            ResponseEntity<JobExecutionResponse> response = restTemplate.postForEntity(
+                EXECUTE_JOB_ENDPOINT, 
+                request, 
+                JobExecutionResponse.class
+            );
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                JobExecutionResponse jobResponse = response.getBody();
+                logger.info("Job submitted successfully. Job ID: {}, Status: {}", 
+                    jobResponse.getJobId(), jobResponse.getStatus().toString());
+
+                // Store job status locally for tracking
+                JobStatus status = JobStatus.builder()
+                    .jobId(jobResponse.getJobId())
+                    .jobName(job.getJobName())
+                    .status(jobResponse.getStatus().toString())
+                    .message(jobResponse.getMessage())
+                    .startedAt(LocalDateTime.now())
+                    .build();
+                jobStatuses.put(jobId, status);
+
+                return jobResponse.getJobId();
+            } else {
+                logger.error("Failed to submit job. Status: {}", response.getStatusCode());
+                throw new IOException("Failed to submit job to Job Executor Service");
+            }
+
+        } catch (Exception e) {
+            logger.error("Error submitting job to Job Executor Service", e);
+            throw new IOException("Error communicating with Job Executor Service: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Get the status of a job.
+     * 
+     * @param jobId the job ID
+     * @return the job status
+     */
+    public JobStatus getJobStatus(String jobId) {
+        logger.info("Getting status for job: {}", jobId);
+
+        try {
+            // Try to get status from Job Executor Service
+            ResponseEntity<JobExecutionResponse> response = restTemplate.getForEntity(
+                JOB_STATUS_ENDPOINT.replace("{jobId}", jobId),
+                JobExecutionResponse.class
+            );
+
+            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                JobExecutionResponse jobResponse = response.getBody();
+                
+                // Update local status
+                JobStatus status = JobStatus.builder()
+                    .jobId(jobResponse.getJobId())
+                    .jobName(jobResponse.getJobName())
+                    .status(jobResponse.getStatus().toString())
+                    .message(jobResponse.getMessage())
+                    .startedAt(LocalDateTime.now())
+                    .build();
+                jobStatuses.put(jobId, status);
+                
+                return status;
+            }
+
+        } catch (Exception e) {
+            logger.warn("Could not get status from Job Executor Service for job {}: {}", jobId, e.getMessage());
+        }
+
+        // Fallback to local status
+        return jobStatuses.getOrDefault(jobId, JobStatus.builder()
+            .jobId(jobId)
+            .status("UNKNOWN")
+            .message("Status not available")
+            .build());
+    }
+
+    /**
+     * Check if the Job Executor Service is available.
+     * 
+     * @return true if available, false otherwise
+     */
+    public boolean isAvailable() {
+        try {
+            ResponseEntity<String> response = restTemplate.getForEntity(
+                JOB_EXECUTOR_BASE_URL + "/api/jobs/health", 
+                String.class
+            );
+            return response.getStatusCode().is2xxSuccessful();
+        } catch (Exception e) {
+            logger.warn("Job Executor Service is not available: {}", e.getMessage());
+            return false;
+        }
+    }
+}
