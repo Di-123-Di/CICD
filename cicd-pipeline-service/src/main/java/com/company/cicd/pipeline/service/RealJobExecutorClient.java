@@ -56,22 +56,21 @@ public class RealJobExecutorClient {
             // Generate job ID
             String jobId = UUID.randomUUID().toString();
             
-            // Create a new request with the job ID for the Job Executor Service
-            JobExecutionRequest jobWithId = new JobExecutionRequest(
-                job.getJobName(),
-                job.getStage(), 
-                job.getImage(),
-                job.getScript(),
-                job.getNeeds()
-            );
-            jobWithId.setJobId(jobId);
-            jobWithId.setWorkingDirectory(job.getWorkingDirectory());
-            jobWithId.setEnvironment(job.getEnvironment());
+            // Create a request that matches the Job Executor Service's expected format
+            // The Job Executor Service expects: jobId, jobName, script, workingDirectory, environment, timeout, image
+            Map<String, Object> jobExecutorRequest = new HashMap<>();
+            jobExecutorRequest.put("jobId", jobId);
+            jobExecutorRequest.put("jobName", job.getJobName());
+            jobExecutorRequest.put("script", job.getScript());
+            jobExecutorRequest.put("workingDirectory", job.getWorkingDirectory());
+            jobExecutorRequest.put("environment", job.getEnvironment());
+            jobExecutorRequest.put("timeout", 300); // 5 minutes default timeout
+            jobExecutorRequest.put("image", job.getImage());
 
             // Prepare HTTP request
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
-            HttpEntity<JobExecutionRequest> request = new HttpEntity<>(jobWithId, headers);
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(jobExecutorRequest, headers);
 
             // Call Job Executor Service
             logger.info("Calling Job Executor Service at: {}", EXECUTE_JOB_ENDPOINT);

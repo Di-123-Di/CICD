@@ -28,7 +28,7 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 ### Key Services
 
 - **PipelineExecutionService**: Main orchestration logic
-- **JobExecutorClient**: Mock HTTP client for job execution **Need to remove after connect to docker** 
+- **RealJobExecutorClient**: HTTP client for real job execution with Docker integration 
 - **PipelineController**: REST API endpoints
 
 ## Features
@@ -37,7 +37,7 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 - **Job Dependency Resolution**: Topological sorting of jobs based on `needs` requirements
 - **Non-blocking Processing**: Returns immediately while processing in background thread
 - **Status Polling**: Real-time job status tracking and aggregation
-- **Mock Job Executor**: Simulated job execution for development/testing
+- **Real Job Executor Integration**: Docker-based job execution via HTTP API
 - **RESTful API**: HTTP endpoints for pipeline operations
 - **Error Handling**: Comprehensive error handling and status reporting
 - **Code Quality**: SpotBugs compliance with defensive copying for data exposure prevention
@@ -195,22 +195,22 @@ mvn spring-boot:run
 java -jar ../cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file .pipelines/sample-pipeline.yaml --verbose
 ```
 
-## Mock Job Executor
+## Real Job Executor Integration
 
-For development and testing, the service includes a mock job executor that simulates job execution:
+The service now integrates with the real Job Executor Service for Docker-based job execution:
 
 ### Features
-- **Random Execution Time**: 5-10 seconds per job (2-5 seconds startup + 5-10 seconds execution)
-- **Success Rate**: 100% success (configurable for testing)
-- **Realistic Logs**: Generates mock execution logs
-- **Status Updates**: Provides status progression (PENDING → RUNNING → SUCCESS/FAILED)
+- **Docker Integration**: Executes jobs in Docker containers
+- **Real HTTP Communication**: Makes actual HTTP calls to Job Executor Service
+- **Status Tracking**: Real-time job status monitoring
+- **Error Handling**: Proper error handling and retry logic
 
 ### Configuration
 ```java
-// JobExecutorClient.java
-// Success rate can be adjusted for testing:
-boolean success = random.nextDouble() < 1.0; // 100% success for testing
-// boolean success = random.nextDouble() < 0.9; // 90% success for realistic testing
+// RealJobExecutorClient.java
+// Job Executor Service endpoint configuration:
+private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
+private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
 ```
 
 ## Job Dependency Resolution
