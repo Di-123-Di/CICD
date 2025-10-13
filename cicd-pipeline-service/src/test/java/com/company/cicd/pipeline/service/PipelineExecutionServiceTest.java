@@ -3,6 +3,7 @@ package com.company.cicd.pipeline.service;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.pipeline.service.RealJobExecutorClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,7 +25,7 @@ class PipelineExecutionServiceTest {
     private PipelineExecutionService pipelineExecutionService;
     
     @Mock
-    private JobExecutorClient mockJobExecutorClient;
+    private RealJobExecutorClient mockJobExecutorClient;
 
     @BeforeEach
     void setUp() {

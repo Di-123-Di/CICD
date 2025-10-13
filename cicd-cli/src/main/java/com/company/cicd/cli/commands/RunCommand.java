@@ -522,9 +522,19 @@ public class RunCommand implements Runnable {
 
             // Validate commit if specified
             if (commit != null) {
-                if (!commit.equals(currentCommit)) {
+                // Expand the provided commit hash (supports both short and full hashes)
+                String expandedCommit = GitUtil.expandCommitHash(workingDirectory, commit);
+                
+                if (expandedCommit == null) {
+                    System.err.println(colorize("Error: Invalid commit hash: " + commit, Ansi.Color.RED));
+                    System.err.println(colorize("  The specified commit could not be found in the repository",
+                            Ansi.Color.RED));
+                    return false;
+                }
+                
+                if (!expandedCommit.equals(currentCommit)) {
                     System.err.println(colorize("Error: Commit mismatch", Ansi.Color.RED));
-                    System.err.println(colorize("  Expected: " + commit, Ansi.Color.RED));
+                    System.err.println(colorize("  Expected: " + commit + " (" + expandedCommit + ")", Ansi.Color.RED));
                     System.err.println(colorize("  Current:  " + currentCommit, Ansi.Color.RED));
                     System.err.println(colorize("  Please checkout the correct commit before running the pipeline",
                             Ansi.Color.RED));

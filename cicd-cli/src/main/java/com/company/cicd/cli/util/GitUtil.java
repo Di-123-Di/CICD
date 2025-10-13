@@ -146,6 +146,35 @@ public class GitUtil {
     }
 
     /**
+     * Expands a short commit hash to its full hash.
+     * This method resolves short commit hashes (like "ae089e3") to their full SHA-1 hash.
+     * If the provided hash is already a full hash, it returns it unchanged.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @param commitHash       the commit hash (short or full)
+     * @return the full commit hash, or null if the commit cannot be resolved
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static String expandCommitHash(Path workingDirectory, String commitHash) throws IOException {
+        if (commitHash == null || commitHash.isEmpty()) {
+            return null;
+        }
+
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+
+        try (repository) {
+            ObjectId objectId = repository.resolve(commitHash);
+            if (objectId == null) {
+                return null;
+            }
+            return objectId.getName();
+        }
+    }
+
+    /**
      * Checks if there are any uncommitted changes in the working directory.
      * This includes modified, added, deleted, and untracked files.
      *
