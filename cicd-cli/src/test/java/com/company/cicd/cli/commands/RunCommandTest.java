@@ -87,7 +87,6 @@ class RunCommandTest {
         assertEquals(text, result);
     }
 
-
     @Test
     void testPrintValidationErrors_WithNullErrors_DoesNothing() {
         // Act & Assert - should not throw exception
@@ -159,11 +158,11 @@ class RunCommandTest {
         // Mock Pipeline Service response
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("READY_FOR_DOCKER");
-        mockResponse.setMessage("Jobs ordered and ready for Docker execution");
+        mockResponse.setStatus("SUCCESS");
+        mockResponse.setMessage("Pipeline completed successfully");
         mockResponse.setPipelineName("test");
         mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(0);
+        mockResponse.setCompletedJobs(1);
         mockResponse.setFailedJobs(0);
 
         List<JobExecutionRequest> orderedJobs = new ArrayList<>();
@@ -173,6 +172,8 @@ class RunCommandTest {
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
+        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -302,59 +303,57 @@ class RunCommandTest {
                 "pipeline:\n  name: test-pipeline\n  description: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
                         .getBytes());
 
-        // Change working directory to tempDir
+        // Change working directory to tempDir for .pipelines resolution
         String originalDir = System.getProperty("user.dir");
         System.setProperty("user.dir", tempDir.toString());
 
-        runCommand.pipelineName = "test-pipeline";
-        runCommand.filePath = null;
+        // Mock successful parsing and validation
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test-pipeline");
+        config.setDescription("test");
+
+        // Set up stages with jobs
+        List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
+        com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
+        buildStage.setName("build");
+
+        List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
+        com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
+        buildJob.setName("build");
+        buildJob.setImage("alpine");
+        buildJob.setScript(List.of("echo 'test'"));
+        buildJobs.add(buildJob);
+        buildStage.setJobs(buildJobs);
+        stages.add(buildStage);
+
+        config.setStages(stages);
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        ValidationResult<Void> validationResult = new ValidationResult<>();
+        when(mockValidator.validate(any())).thenReturn(validationResult);
+
+        // Mock Pipeline Service response
+        PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
+        mockResponse.setExecutionId("test-execution-id");
+        mockResponse.setStatus("SUCCESS");
+        mockResponse.setMessage("Pipeline completed successfully");
+        mockResponse.setPipelineName("test-pipeline");
+        mockResponse.setTotalJobs(1);
+        mockResponse.setCompletedJobs(1);
+        mockResponse.setFailedJobs(0);
+
+        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
+        JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
+        orderedJobs.add(job);
+        mockResponse.setOrderedJobs(orderedJobs);
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.executePipeline(any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         try {
-            // Mock successful parsing and validation
-            PipelineConfiguration config = new PipelineConfiguration();
-            config.setName("test-pipeline");
-            config.setDescription("test");
-
-            // Set up stages with jobs
-            List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
-            com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
-            buildStage.setName("build");
-
-            List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
-            com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
-            buildJob.setName("build");
-            buildJob.setImage("alpine");
-            buildJob.setScript(List.of("echo 'test'"));
-            buildJobs.add(buildJob);
-            buildStage.setJobs(buildJobs);
-            stages.add(buildStage);
-
-            config.setStages(stages);
-
-            ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
-            when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
-
-            ValidationResult<Void> validationResult = new ValidationResult<>();
-            when(mockValidator.validate(any())).thenReturn(validationResult);
-
-            // Mock Pipeline Service response
-            PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
-            mockResponse.setExecutionId("test-execution-id");
-            mockResponse.setStatus("READY_FOR_DOCKER");
-            mockResponse.setMessage("Jobs ordered and ready for Docker execution");
-            mockResponse.setPipelineName("test-pipeline");
-            mockResponse.setTotalJobs(1);
-            mockResponse.setCompletedJobs(0);
-            mockResponse.setFailedJobs(0);
-
-            List<JobExecutionRequest> orderedJobs = new ArrayList<>();
-            JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
-            orderedJobs.add(job);
-            mockResponse.setOrderedJobs(orderedJobs);
-
-            when(mockServiceClient.isHealthy()).thenReturn(true);
-            when(mockServiceClient.executePipeline(any(), any(), any())).thenReturn(mockResponse);
-
             RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator,
                     mockServiceClient);
             testCommand.pipelineName = "test-pipeline";
@@ -380,58 +379,34 @@ class RunCommandTest {
         Files.write(pipelineFile,
                 "pipeline:\n  name: other-pipeline\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
                         .getBytes());
-
-        // Change working directory to tempDir
-        String originalDir = System.getProperty("user.dir");
-        System.setProperty("user.dir", tempDir.toString());
-
         runCommand.pipelineName = "nonexistent-pipeline";
-        runCommand.filePath = null;
+        runCommand.filePath = null; // Mock parsing for the existing file
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("other-pipeline");
 
-        try {
-            // Mock parsing for the existing file
-            PipelineConfiguration config = new PipelineConfiguration();
-            config.setName("other-pipeline");
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
 
-            ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
-            when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator,
+                mockServiceClient);
+        testCommand.pipelineName = "nonexistent-pipeline";
+        testCommand.filePath = null;
 
-            RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator,
-                    mockServiceClient);
-            testCommand.pipelineName = "nonexistent-pipeline";
-            testCommand.filePath = null;
+        // Act
+        int result = testCommand.execute();
 
-            // Act
-            int result = testCommand.execute();
-
-            // Assert
-            assertEquals(1, result);
-        } finally {
-            // Restore original working directory
-            System.setProperty("user.dir", originalDir);
-        }
+        // Assert
+        assertEquals(1, result);
     }
 
     @Test
     void testExecute_WithNoPipelinesDir_ReturnsErrorCode(@TempDir Path tempDir) {
-        // Arrange
-        // Change working directory to tempDir (no .pipelines directory)
-        String originalDir = System.getProperty("user.dir");
-        System.setProperty("user.dir", tempDir.toString());
+        // Arrange runCommand.pipelineName = "test-pipeline";
+        runCommand.filePath = null; // Act
+        int result = runCommand.execute();
 
-        runCommand.pipelineName = "test-pipeline";
-        runCommand.filePath = null;
-
-        try {
-            // Act
-            int result = runCommand.execute();
-
-            // Assert
-            assertEquals(1, result);
-        } finally {
-            // Restore original working directory
-            System.setProperty("user.dir", originalDir);
-        }
+        // Assert
+        assertEquals(1, result);
     }
 
     @Test
@@ -439,24 +414,12 @@ class RunCommandTest {
         // Arrange
         Path pipelinesDir = tempDir.resolve(".pipelines");
         Files.createDirectories(pipelinesDir);
-
-        // Change working directory to tempDir
-        String originalDir = System.getProperty("user.dir");
-        System.setProperty("user.dir", tempDir.toString());
-
         runCommand.pipelineName = "test-pipeline";
-        runCommand.filePath = null;
+        runCommand.filePath = null; // Act
+        int result = runCommand.execute();
 
-        try {
-            // Act
-            int result = runCommand.execute();
-
-            // Assert
-            assertEquals(1, result);
-        } finally {
-            // Restore original working directory
-            System.setProperty("user.dir", originalDir);
-        }
+        // Assert
+        assertEquals(1, result);
     }
 
     @Test
@@ -500,11 +463,11 @@ class RunCommandTest {
         // Mock Pipeline Service response
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("READY_FOR_DOCKER");
-        mockResponse.setMessage("Jobs ordered and ready for Docker execution");
+        mockResponse.setStatus("SUCCESS");
+        mockResponse.setMessage("Pipeline completed successfully");
         mockResponse.setPipelineName("test");
         mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(0);
+        mockResponse.setCompletedJobs(1);
         mockResponse.setFailedJobs(0);
 
         List<JobExecutionRequest> orderedJobs = new ArrayList<>();
@@ -514,6 +477,7 @@ class RunCommandTest {
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -568,11 +532,11 @@ class RunCommandTest {
         // Mock Pipeline Service response
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("READY_FOR_DOCKER");
-        mockResponse.setMessage("Jobs ordered and ready for Docker execution");
+        mockResponse.setStatus("SUCCESS");
+        mockResponse.setMessage("Pipeline completed successfully");
         mockResponse.setPipelineName("test");
         mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(0);
+        mockResponse.setCompletedJobs(1);
         mockResponse.setFailedJobs(0);
 
         List<JobExecutionRequest> orderedJobs = new ArrayList<>();
@@ -582,6 +546,7 @@ class RunCommandTest {
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();

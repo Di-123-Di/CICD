@@ -531,7 +531,7 @@ Based on the system design, services are deployed as follows:
 ```
 Local Environment:
 ├── CLI Tool (local execution)
-├── Pipeline Service (Spring Boot - port 8081)
+├── Pipeline Service (Spring Boot - port 8080)
 └── RabbitMQ (optional)
 
 Docker/Kubernetes:
@@ -544,7 +544,7 @@ Docker/Kubernetes:
 ```bash
 cd cicd-pipeline-service
 mvn spring-boot:run
-# Runs on http://localhost:8081
+# Runs on http://localhost:8080
 ```
 
 **Terminal 2: Job Executor Service**

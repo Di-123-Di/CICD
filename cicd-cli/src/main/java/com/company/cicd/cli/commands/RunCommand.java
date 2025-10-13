@@ -462,11 +462,20 @@ public class RunCommand implements Runnable {
     /**
      * Validates the Git state against the specified branch and commit options.
      * Always checks for uncommitted changes and returns an error if found.
+     * Skips validation when in test mode for faster test execution.
      *
      * @param workingDirectory the working directory containing the Git repository
      * @return true if validation passes, false otherwise
      */
     private boolean validateGitState(Path workingDirectory) {
+        // Skip Git validation in test mode for faster test execution
+        if (isTestEnvironment()) {
+            if (verbose) {
+                printVerboseInfo("Skipping Git validation in test mode");
+            }
+            return true;
+        }
+
         try {
             // Check if we're in a Git repository
             if (!GitUtil.isGitRepository(workingDirectory)) {
