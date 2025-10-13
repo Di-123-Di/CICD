@@ -57,7 +57,7 @@ public class RealJobExecutorClient {
             String jobId = UUID.randomUUID().toString();
             
             // Create a request that matches the Job Executor Service's expected format
-            // The Job Executor Service expects: jobId, jobName, script, workingDirectory, environment, timeout, image
+            // The Job Executor Service expects: jobId, jobName, script, workingDirectory, environment, timeout, image, volumeMounts
             Map<String, Object> jobExecutorRequest = new HashMap<>();
             jobExecutorRequest.put("jobId", jobId);
             jobExecutorRequest.put("jobName", job.getJobName());
@@ -66,6 +66,12 @@ public class RealJobExecutorClient {
             jobExecutorRequest.put("environment", job.getEnvironment());
             jobExecutorRequest.put("timeout", 300); // 5 minutes default timeout
             jobExecutorRequest.put("image", job.getImage());
+            
+            // Add volume mounts to mount the local repository
+            Map<String, String> volumeMounts = new HashMap<>();
+            String currentDir = System.getProperty("user.dir");
+            volumeMounts.put(currentDir, "/workspace");
+            jobExecutorRequest.put("volumeMounts", volumeMounts);
 
             // Prepare HTTP request
             HttpHeaders headers = new HttpHeaders();

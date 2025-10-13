@@ -6,6 +6,8 @@ import com.company.cicd.jobexecutor.model.JobStatus;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.command.ExecCreateCmdResponse;
+import com.github.dockerjava.api.model.Bind;
+import com.github.dockerjava.api.model.Volume;
 import com.github.dockerjava.core.DockerClientBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +15,9 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Service for executing jobs using Docker containers.
@@ -96,14 +100,22 @@ public class DockerJobExecutor {
      */
     private String createAndStartContainer(JobExecutionRequest request) {
         try {
-            // Create container
-            CreateContainerResponse container = dockerClient.createContainerCmd(request.getImage())
+            // Create container with volume mounts
+            var containerCmd = dockerClient.createContainerCmd(request.getImage())
                     .withName("job-executor-" + request.getJobId())
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
                     .withTty(true)
-                    .withStdinOpen(true)
-                    .exec();
+                    .withStdinOpen(true);
+            
+            // Add volume mounts if specified
+            List<Bind> binds = getVolumeBinds(request);
+            if (!binds.isEmpty()) {
+                containerCmd.withBinds(binds);
+                logger.info("Adding {} volume mounts for job {}", binds.size(), request.getJobId());
+            }
+            
+            CreateContainerResponse container = containerCmd.exec();
             
             String containerId = container.getId();
             
@@ -224,5 +236,30 @@ public class DockerJobExecutor {
                     .toArray(String[]::new);
         }
         return new String[0];
+    }
+    
+    /**
+     * Get volume binds from request or return empty list.
+     */
+    private List<Bind> getVolumeBinds(JobExecutionRequest request) {
+        List<Bind> binds = new ArrayList<>();
+        
+        if (request.getVolumeMounts() != null) {
+            for (Map.Entry<String, String> mount : request.getVolumeMounts().entrySet()) {
+                String hostPath = mount.getKey();
+                String containerPath = mount.getValue();
+                
+                try {
+                    Bind bind = new Bind(hostPath, new Volume(containerPath));
+                    binds.add(bind);
+                    logger.debug("Added volume mount: {} -> {}", hostPath, containerPath);
+                } catch (Exception e) {
+                    logger.warn("Failed to create volume mount {} -> {}: {}", 
+                              hostPath, containerPath, e.getMessage());
+                }
+            }
+        }
+        
+        return binds;
     }
 }

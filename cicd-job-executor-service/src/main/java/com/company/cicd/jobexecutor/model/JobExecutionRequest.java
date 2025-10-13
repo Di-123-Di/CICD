@@ -38,6 +38,9 @@ public class JobExecutionRequest {
     @JsonProperty("image")
     private String image = "openjdk:21-jdk-slim";
     
+    @JsonProperty("volumeMounts")
+    private Map<String, String> volumeMounts;
+    
     // Constructors
     public JobExecutionRequest() {}
     
@@ -122,5 +125,21 @@ public class JobExecutionRequest {
     
     public void setImage(String image) {
         this.image = image;
+    }
+    
+    public Map<String, String> getVolumeMounts() {
+        if (volumeMounts != null) {
+            return new HashMap<>(volumeMounts);
+        } else {
+            return null;
+        }
+    }
+    
+    public void setVolumeMounts(Map<String, String> volumeMounts) {
+        if (volumeMounts != null) {
+            this.volumeMounts = new HashMap<>(volumeMounts);
+        } else {
+            this.volumeMounts = null;
+        }
     }
 }
