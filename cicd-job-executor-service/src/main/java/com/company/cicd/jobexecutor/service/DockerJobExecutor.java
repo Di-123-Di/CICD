@@ -105,6 +105,7 @@ public class DockerJobExecutor {
                     .withName("job-executor-" + request.getJobId())
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
+                    .withCmd("tail", "-f", "/dev/null")  // Keep container running
                     .withTty(true)
                     .withStdinOpen(true);
             
@@ -144,7 +145,9 @@ public class DockerJobExecutor {
         try {
             // Prepare the command - join script lines with && and execute via bash
             List<String> script = request.getScript();
+            logger.info("DEBUG DockerJobExecutor: job {} has script list: {}", request.getJobId(), script);
             String scriptCommand = String.join(" && ", script);
+            logger.info("DEBUG DockerJobExecutor: job {} joined command: {}", request.getJobId(), scriptCommand);
             String[] command = {"bash", "-c", scriptCommand};
             
             // Create exec command

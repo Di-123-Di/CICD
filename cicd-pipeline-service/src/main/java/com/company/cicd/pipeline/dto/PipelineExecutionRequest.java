@@ -29,6 +29,9 @@ public class PipelineExecutionRequest {
     @JsonProperty("requestedAt")
     private LocalDateTime requestedAt;
 
+    @JsonProperty("workingDirectory")
+    private String workingDirectory;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -122,6 +125,24 @@ public class PipelineExecutionRequest {
         this.requestedAt = requestedAt;
     }
 
+    /**
+     * Gets the working directory.
+     *
+     * @return the working directory
+     */
+    public String getWorkingDirectory() {
+        return workingDirectory;
+    }
+
+    /**
+     * Sets the working directory.
+     *
+     * @param workingDirectory the working directory
+     */
+    public void setWorkingDirectory(String workingDirectory) {
+        this.workingDirectory = workingDirectory;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -130,12 +151,13 @@ public class PipelineExecutionRequest {
         return Objects.equals(pipelineName, that.pipelineName) &&
                Objects.equals(pipelineDescription, that.pipelineDescription) &&
                Objects.equals(jobs, that.jobs) &&
-               Objects.equals(requestedAt, that.requestedAt);
+               Objects.equals(requestedAt, that.requestedAt) &&
+               Objects.equals(workingDirectory, that.workingDirectory);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt);
+        return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt, workingDirectory);
     }
 
     @Override
@@ -145,6 +167,7 @@ public class PipelineExecutionRequest {
                 ", pipelineDescription='" + pipelineDescription + '\'' +
                 ", jobs=" + jobs +
                 ", requestedAt=" + requestedAt +
+                ", workingDirectory='" + workingDirectory + '\'' +
                 '}';
     }
 }

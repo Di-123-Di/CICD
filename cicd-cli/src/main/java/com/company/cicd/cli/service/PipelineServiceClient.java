@@ -40,14 +40,15 @@ public class PipelineServiceClient {
      * @param pipelineName        the name of the pipeline
      * @param pipelineDescription the description of the pipeline
      * @param jobs                the list of jobs to execute
+     * @param workingDirectory    the working directory where pipeline is executed
      * @return the execution response from the service
      * @throws IOException if there's an error communicating with the service
      */
     public PipelineExecutionResponse executePipeline(String pipelineName, String pipelineDescription,
-            List<JobExecutionRequest> jobs) throws IOException {
-        logger.info("Sending pipeline execution request to service: {}", pipelineName);
+            List<JobExecutionRequest> jobs, String workingDirectory) throws IOException {
+        logger.info("Sending pipeline execution request to service: {} from directory: {}", pipelineName, workingDirectory);
 
-        PipelineExecutionRequest request = new PipelineExecutionRequest(pipelineName, pipelineDescription, jobs);
+        PipelineExecutionRequest request = new PipelineExecutionRequest(pipelineName, pipelineDescription, jobs, workingDirectory);
 
         String requestBody = objectMapper.writeValueAsString(request);
 

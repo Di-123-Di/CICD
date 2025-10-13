@@ -70,6 +70,9 @@ public class JobController {
             }
             
             logger.info("Received job execution request for jobId: {}", request.getJobId());
+            logger.info("DEBUG: Received request with script: {}", request.getScript());
+            logger.info("DEBUG: Received request full object: jobId={}, jobName={}, script={}, image={}, workingDirectory={}", 
+                request.getJobId(), request.getJobName(), request.getScript(), request.getImage(), request.getWorkingDirectory());
             
             // Validate request
             if (request.getJobId() == null || request.getJobId().trim().isEmpty()) {

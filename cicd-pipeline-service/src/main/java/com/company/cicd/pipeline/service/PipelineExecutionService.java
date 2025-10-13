@@ -112,7 +112,7 @@ public class PipelineExecutionService {
                     executionStatus.put(executionId, completed);
                     
                     // Submit jobs for execution and start monitoring
-                    submitJobsForExecution(executionId, orderedJobs);
+                    submitJobsForExecution(executionId, orderedJobs, request.getWorkingDirectory());
 
                     logger.info("Pipeline job ordering completed with ID: {}", executionId);
                 } catch (Exception ex) {
@@ -227,15 +227,15 @@ public class PipelineExecutionService {
     /**
      * Submit jobs for execution to the Job Executor Service.
      */
-    private void submitJobsForExecution(String executionId, List<JobExecutionRequest> orderedJobs) {
-        logger.info("Submitting {} jobs for execution", orderedJobs.size());
+    private void submitJobsForExecution(String executionId, List<JobExecutionRequest> orderedJobs, String workingDirectory) {
+        logger.info("Submitting {} jobs for execution from working directory: {}", orderedJobs.size(), workingDirectory);
         
         List<String> jobIds = new ArrayList<>();
         
         try {
             // Submit each job for execution
             for (JobExecutionRequest job : orderedJobs) {
-                String jobId = jobExecutorClient.submitJob(job);
+                String jobId = jobExecutorClient.submitJob(job, workingDirectory);
                 jobIds.add(jobId);
                 logger.debug("Submitted job '{}' with ID: {}", job.getJobName(), jobId);
             }

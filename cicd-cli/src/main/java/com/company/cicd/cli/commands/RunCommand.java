@@ -192,7 +192,7 @@ public class RunCommand implements Runnable {
             }
 
             // Execute the pipeline via Pipeline Service
-            return executePipelineViaService(parseResult.getResult(), jobRequests);
+            return executePipelineViaService(parseResult.getResult(), jobRequests, workingDirectory);
 
         } catch (IllegalArgumentException e) {
             System.err.println(colorize("Error: " + e.getMessage(), Ansi.Color.RED));
@@ -274,9 +274,10 @@ public class RunCommand implements Runnable {
      *
      * @param pipelineConfig the pipeline configuration
      * @param jobRequests    the list of job execution requests
+     * @param workingDirectory the working directory where the pipeline is executed
      * @return the exit code (0 for success, 1 for failure)
      */
-    private int executePipelineViaService(PipelineConfiguration pipelineConfig, List<JobExecutionRequest> jobRequests) {
+    private int executePipelineViaService(PipelineConfiguration pipelineConfig, List<JobExecutionRequest> jobRequests, Path workingDirectory) {
         System.out.println(colorize("Starting pipeline execution via Pipeline Service...", Ansi.Color.CYAN));
 
         // Initialize service client if not already set
@@ -299,17 +300,19 @@ public class RunCommand implements Runnable {
                 printVerboseInfo("Pipeline Service is healthy at http://localhost:8080");
             }
 
-            // Send pipeline execution request to service
+            // Send pipeline execution request to service with working directory
             PipelineExecutionRequest request = new PipelineExecutionRequest(
                     pipelineConfig.getName(),
                     pipelineConfig.getDescription(),
-                    jobRequests);
+                    jobRequests,
+                    workingDirectory.toString());
 
             System.out.println(colorize("Sending pipeline to Pipeline Service for job ordering...", Ansi.Color.YELLOW));
             PipelineExecutionResponse response = client.executePipeline(
                     request.getPipelineName(),
                     request.getPipelineDescription(),
-                    request.getJobs());
+                    request.getJobs(),
+                    request.getWorkingDirectory());
 
             if (response == null) {
                 System.err.println(colorize("Error: No response from Pipeline Service", Ansi.Color.RED));

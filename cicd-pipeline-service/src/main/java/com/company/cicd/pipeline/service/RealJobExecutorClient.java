@@ -46,11 +46,12 @@ public class RealJobExecutorClient {
      * Submit a job for execution to the Job Executor Service.
      * 
      * @param job the job to execute
+     * @param workingDirectory the working directory where the pipeline is executed
      * @return the job ID for tracking
      * @throws IOException if there's an error communicating with the service
      */
-    public String submitJob(JobExecutionRequest job) throws IOException {
-        logger.info("Submitting job for execution to Job Executor Service: {}", job.getJobName());
+    public String submitJob(JobExecutionRequest job, String workingDirectory) throws IOException {
+        logger.info("Submitting job for execution to Job Executor Service: {} from directory: {}", job.getJobName(), workingDirectory);
 
         try {
             // Generate job ID
@@ -67,14 +68,17 @@ public class RealJobExecutorClient {
             jobExecutorRequest.put("timeout", 300); // 5 minutes default timeout
             jobExecutorRequest.put("image", job.getImage());
             
-            // Add volume mounts to mount the local repository
+            // DEBUG: Log the script being sent
+            logger.info("DEBUG: Job {} has script: {}", job.getJobName(), job.getScript());
+            logger.info("DEBUG: Full job object: {}", job.toString());
+            
+            // Add volume mounts to mount the user's project directory
             Map<String, String> volumeMounts = new HashMap<>();
-            // Get parent directory (project root) instead of current directory (cicd-pipeline-service)
-            String currentDir = System.getProperty("user.dir");
-            String projectRoot = new java.io.File(currentDir).getParent();
-            // Fallback to current directory if parent is null (shouldn't happen in normal cases)
-            String mountPath = (projectRoot != null) ? projectRoot : currentDir;
+            // Use the working directory passed from CLI (where user executed the command)
+            // This ensures we mount the user's project directory, not the CICD system directory
+            String mountPath = (workingDirectory != null && !workingDirectory.isEmpty()) ? workingDirectory : System.getProperty("user.dir");
             volumeMounts.put(mountPath, "/workspace");
+            logger.info("Mounting volume: {} -> /workspace", mountPath);
             jobExecutorRequest.put("volumeMounts", volumeMounts);
 
             // Prepare HTTP request
