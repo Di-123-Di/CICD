@@ -1,0 +1,30 @@
+pipeline:
+  name: "Volume Mount Test"
+  description: "Test if Docker can access local files via volume mount"
+
+stages:
+  - test
+
+test-volume-access:
+  - stage: test
+  - image: "alpine:latest"
+  - script:
+    - echo "=== Testing Volume Mount ==="
+    - echo "Current directory inside container:"
+    - pwd
+    - echo ""
+    - echo "Listing files in /workspace (should show tb-cicd files):"
+    - ls -la /workspace
+    - echo ""
+    - echo "Checking for pom.xml:"
+    - ls -la /workspace/pom.xml
+    - echo ""
+    - echo "Checking for README.md:"
+    - ls -la /workspace/README.md
+    - echo ""
+    - echo "Creating a test file to prove volume mount works:"
+    - echo "Docker was here at $(date)" > /workspace/DOCKER_TEST_FILE.txt
+    - cat /workspace/DOCKER_TEST_FILE.txt
+    - echo ""
+    - echo "If you see DOCKER_TEST_FILE.txt in /Users/di/tb-cicd/, volume mount works!"
+
