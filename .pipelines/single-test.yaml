@@ -1,0 +1,24 @@
+pipeline:
+  name: "Single Docker Test"
+  description: "One simple job to verify Docker execution"
+
+stages:
+  - test
+
+simple-test:
+  - stage: test
+  - image: "alpine:latest"
+  - script:
+    - echo "======================================"
+    - echo "🐳 Docker Container Test"
+    - echo "======================================"
+    - echo "Hostname: $(hostname)"
+    - echo "Date: $(date)"
+    - echo "Working Directory: $(pwd)"
+    - echo ""
+    - echo "📁 Files in /workspace:"
+    - ls -la /workspace | head -20
+    - echo ""
+    - echo "✅ Docker execution successful!"
+    - echo "======================================"
+
