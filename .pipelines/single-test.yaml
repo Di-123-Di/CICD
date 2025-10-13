@@ -10,15 +10,16 @@ simple-test:
   - image: "alpine:latest"
   - script:
     - echo "======================================"
-    - echo "🐳 Docker Container Test"
+    - echo "Docker Container Test"
     - echo "======================================"
-    - echo "Hostname: $(hostname)"
-    - echo "Date: $(date)"
-    - echo "Working Directory: $(pwd)"
+    - hostname
+    - date
+    - pwd
     - echo ""
-    - echo "📁 Files in /workspace:"
-    - ls -la /workspace | head -20
+    - echo "Files in /workspace:"
+    - ls -la /workspace
     - echo ""
-    - echo "✅ Docker execution successful!"
+    - echo "Test if pom.xml exists:"
+    - test -f /workspace/pom.xml && echo "SUCCESS - pom.xml found!" || echo "FAILED - pom.xml not found"
     - echo "======================================"
 
