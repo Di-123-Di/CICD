@@ -1,7 +1,8 @@
 #!/bin/bash
 
-# Script to run Bats tests for the TB-CICD project
-# This script sets up the environment and runs all Bats tests
+# Script to run Bats unit tests for the TB-CICD project
+# This script runs only the unit tests (CLI, verify, dryrun)
+# For integration tests (run command), use TESTING_GUIDE.md
 
 set -e
 
@@ -9,7 +10,13 @@ set -e
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
 NC='\033[0m' # No Color
+
+echo -e "${BLUE}========================================${NC}"
+echo -e "${BLUE}BATS Unit Tests Runner${NC}"
+echo -e "${BLUE}========================================${NC}"
+echo ""
 
 echo -e "${YELLOW}Setting up Bats test environment...${NC}"
 
@@ -36,13 +43,26 @@ if [ ! -f "cicd" ] || [ ! -x "cicd" ]; then
 fi
 
 echo -e "${GREEN}Environment setup complete${NC}"
-echo -e "${YELLOW}Running Bats tests...${NC}"
+echo ""
+echo -e "${YELLOW}Running BATS unit tests (cli, verify, dryrun)...${NC}"
+echo -e "${YELLOW}Note: Skipping 'run' command integration tests (require services)${NC}"
+echo ""
 
-# Run all Bats tests
-if bats tests/bats/*.bats; then
-    echo -e "${GREEN}All Bats tests passed!${NC}"
+# Run only unit test files (exclude run.bats which requires services)
+if bats tests/bats/cli.bats tests/bats/verify.bats tests/bats/dryrun.bats; then
+    echo ""
+    echo -e "${GREEN}========================================${NC}"
+    echo -e "${GREEN}All unit tests passed! ✓${NC}"
+    echo -e "${GREEN}========================================${NC}"
+    echo ""
+    echo -e "${BLUE}For integration tests with Pipeline Service:${NC}"
+    echo -e "  See: ${YELLOW}TESTING_GUIDE.md${NC}"
+    echo ""
     exit 0
 else
-    echo -e "${RED}Some Bats tests failed!${NC}"
+    echo ""
+    echo -e "${RED}========================================${NC}"
+    echo -e "${RED}Some unit tests failed! ✗${NC}"
+    echo -e "${RED}========================================${NC}"
     exit 1
 fi

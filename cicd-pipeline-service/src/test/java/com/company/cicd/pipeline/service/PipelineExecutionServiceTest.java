@@ -43,7 +43,7 @@ class PipelineExecutionServiceTest {
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
         
         // Mock job executor client
-        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), anyString()))
+        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), nullable(String.class)))
             .thenReturn("job-id-123");
 
         // Act
@@ -57,7 +57,7 @@ class PipelineExecutionServiceTest {
         assertNotNull(response.getExecutionId());
         
         // Verify job executor was called
-        verify(mockJobExecutorClient, timeout(5000)).submitJob(any(JobExecutionRequest.class), anyString());
+        verify(mockJobExecutorClient, timeout(5000)).submitJob(any(JobExecutionRequest.class), nullable(String.class));
     }
 
     @Test
@@ -113,7 +113,7 @@ class PipelineExecutionServiceTest {
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
         
         // Mock job executor client
-        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), anyString()))
+        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), nullable(String.class)))
             .thenReturn("job-id-123");
         
         // Execute pipeline to create a response
@@ -144,7 +144,7 @@ class PipelineExecutionServiceTest {
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
         
         // Mock job executor client
-        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), anyString()))
+        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), nullable(String.class)))
             .thenReturn("job-id-123");
 
         // Act

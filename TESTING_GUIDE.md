@@ -20,7 +20,7 @@ docker-compose down
 
 ---
 
-## Testing Process - 3 Terminals
+## Testing Process - 4 Terminals (Recommended)
 
 ### Terminal 1️⃣: Pipeline Service
 
@@ -106,35 +106,101 @@ Completed 4/4 jobs
 
 ---
 
+### Terminal 4️⃣: Job Container Logs (Detailed Output)
+
+**Purpose**: View detailed execution logs from individual job containers
+
+⚠️ **This terminal shows the actual Maven output, echo statements, and detailed error messages.**
+
+**Option A - Interactive Script (Easiest)**:
+```bash
+cd /Users/di/tb-cicd
+./monitor-jobs.sh
+```
+
+Choose option 2 to watch the latest job in real-time, or option 3 to monitor container status.
+
+**Option B - Direct Command**:
+```bash
+# Watch the latest job container logs
+docker logs -f $(docker ps -a --filter "name=job-executor-" -q | head -1)
+```
+
+**Option C - Manual Selection**:
+```bash
+# Step 1: List all job containers
+docker ps -a --filter "name=job-executor-" --format "table {{.ID}}\t{{.Names}}\t{{.Status}}"
+
+# Step 2: Copy a container ID and view its logs
+docker logs -f <container-id>
+```
+
+**What you'll see in Terminal 4**:
+- ✅ All `echo` statement outputs
+- ✅ Complete Maven build logs
+- ✅ Java compilation output
+- ✅ Test execution details
+- ✅ Package artifact information
+- ✅ Detailed error messages if jobs fail
+
+**Example output**:
+```
+=== CODE QUALITY VALIDATION STAGE ===
+Checking Java version...
+openjdk version "1.8.0_402"
+Apache Maven 3.8.6
+Current working directory:
+/workspace
+Listing project structure...
+total 48
+drwxr-xr-x 13 root root  416 Oct 13 23:39 .
+drwxr-xr-x  1 root root 4096 Oct 13 23:38 ..
+-rw-r--r--  1 root root  123 Oct 13 20:15 .gitignore
+drwxr-xr-x  8 root root  256 Oct 13 20:15 .git
+...
+[INFO] Scanning for projects...
+[INFO] Building ski-resort 1.0-SNAPSHOT
+[INFO] BUILD SUCCESS
+```
+
+**macOS Note**: macOS doesn't have the `watch` command by default. Use the provided `monitor-jobs.sh` script or install it with:
+```bash
+brew install watch
+```
+
+---
+
 ## Understanding the Workflow
 
 ```
-Terminal 1                    Terminal 2                    Terminal 3
-(Pipeline Service)           (Job Executor)                (CLI)
-│                            │                             │
-├─ Starts on port 8080       ├─ Starts on port 8082        │
-│                            │                             │
-│                            │                             ├─ Submit pipeline
-│                            │                             │
-├─ Receive request ✅         │                             ├─ Status: PENDING
-├─ Order jobs (topological)  │                             │
-├─ Submit job 1 →────────────┼→ Create container           │
-│                            ├─ Execute script             │
-│                            ├─ Job 1 complete ✅          ├─ Progress: 1/4 ✅
-│                            │                             │
-├─ Submit job 2 →────────────┼→ Create container           │
-│                            ├─ Execute script             │
-│                            ├─ Job 2 complete ✅          ├─ Progress: 2/4 ✅
-│                            │                             │
-├─ Submit job 3 →────────────┼→ Create container           │
-│                            ├─ Execute script             │
-│                            ├─ Job 3 complete ✅          ├─ Progress: 3/4 ✅
-│                            │                             │
-├─ Submit job 4 →────────────┼→ Create container           │
-│                            ├─ Execute script             │
-│                            ├─ Job 4 complete ✅          ├─ Progress: 4/4 ✅
-│                            │                             │
-│                            │                             ├─ Status: SUCCESS 🎉
+Terminal 1              Terminal 2              Terminal 3         Terminal 4
+(Pipeline Service)      (Job Executor)          (CLI)              (Job Logs)
+│                       │                       │                  │
+├─ Port 8080            ├─ Port 8082            │                  │
+│                       │                       │                  │
+│                       │                       ├─ Submit pipeline  │
+│                       │                       │                  │
+├─ Receive request ✅    │                       ├─ Status: PENDING  │
+├─ Order jobs           │                       │                  │
+├─ Submit job 1 →───────┼→ Create container     │                  ├─ docker logs -f
+│                       ├─ Start container      │                  ├─ === CODE QUALITY ===
+│                       ├─ Execute script ──────┼──────────────────→├─ echo outputs
+│                       │                       │                  ├─ mvn validate
+│                       ├─ Job 1 complete ✅     ├─ Progress: 1/4 ✅ ├─ BUILD SUCCESS
+│                       │                       │                  │
+├─ Submit job 2 →───────┼→ Create container     │                  ├─ === COMPILATION ===
+│                       ├─ Execute script ──────┼──────────────────→├─ mvn clean compile
+│                       ├─ Job 2 complete ✅     ├─ Progress: 2/4 ✅ ├─ BUILD SUCCESS
+│                       │                       │                  │
+├─ Submit job 3 →───────┼→ Create container     │                  ├─ === TESTING ===
+│                       ├─ Execute script ──────┼──────────────────→├─ mvn test
+│                       ├─ Job 3 complete ✅     ├─ Progress: 3/4 ✅ ├─ Tests run: X
+│                       │                       │                  │
+├─ Submit job 4 →───────┼→ Create container     │                  ├─ === PACKAGING ===
+│                       ├─ Execute script ──────┼──────────────────→├─ mvn package
+│                       ├─ Job 4 complete ✅     ├─ Progress: 4/4 ✅ ├─ BUILD SUCCESS
+│                       │                       │                  │
+│                       │                       ├─ Status: SUCCESS  │
 ```
 
 ---
@@ -159,20 +225,31 @@ For the ski-resort-pipeline.yaml:
 - Job submission to Job Executor
 - Status polling and updates
 - Final pipeline status
+- Debug logs for job orchestration
 
-### Terminal 2 (Job Executor) Shows:
+### Terminal 2 (Job Executor Service) Shows:
 - Container creation with volume mounts
-- Real-time script execution output
-- Maven download progress
-- Build/test/package results
-- Container cleanup
+- Container lifecycle events (start/stop)
+- Job execution status (SUCCESS/FAILED)
+- Exit codes
+- Container cleanup operations
 
 ### Terminal 3 (CLI) Shows:
-- Git validation
-- Health checks
+- Git validation status
+- Service health checks
 - Job ordering confirmation
-- Real-time progress updates
+- Real-time progress updates (1/4, 2/4, etc.)
 - Final success/failure status
+- Execution time
+
+### Terminal 4 (Job Container Logs) Shows:
+- ⭐ **Detailed script output** (all echo statements)
+- ⭐ **Maven build logs** (compilation, testing, packaging)
+- ⭐ **Java compiler output**
+- ⭐ **Test execution results**
+- ⭐ **Artifact generation details**
+- ⭐ **Complete error messages** if jobs fail
+- This is where you see the actual work being done!
 
 ---
 
@@ -180,9 +257,10 @@ For the ski-resort-pipeline.yaml:
 
 When testing is complete:
 
-1. **Terminal 3**: Press `Ctrl+C` (if still running)
-2. **Terminal 2**: Press `Ctrl+C` to stop Docker Compose
-3. **Terminal 1**: Press `Ctrl+C` to stop Pipeline Service
+1. **Terminal 4**: Press `Ctrl+C` to stop log monitoring (if running)
+2. **Terminal 3**: Press `Ctrl+C` (if still running)
+3. **Terminal 2**: Press `Ctrl+C` to stop Docker Compose
+4. **Terminal 1**: Press `Ctrl+C` to stop Pipeline Service
 
 Or clean up everything at once in a new terminal:
 
@@ -261,6 +339,7 @@ Sequential job execution completed for jobId: <uuid>, status: SUCCESS
 | 1 | Pipeline Service | 8080 | `java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar` |
 | 2 | Job Executor | 8082 | `docker-compose up job-executor-service` |
 | 3 | CLI | - | `/Users/di/tb-cicd/cicd run --file .pipelines/ski-resort-pipeline.yaml -v` |
+| 4 | Job Logs Monitor | - | `./monitor-jobs.sh` or `docker logs -f <container-id>` |
 
 ---
 
