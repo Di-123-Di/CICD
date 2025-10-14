@@ -111,3 +111,4 @@ jobs:
           path: |
             */target/*.jar
             */target/*-shaded.jar
+

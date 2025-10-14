@@ -58,7 +58,11 @@ public class PipelineExecutionResponse {
         this();
         this.executionId = executionId;
         this.status = status;
-        this.results = results != null ? new ArrayList<>(results) : new ArrayList<>();
+        if (results != null) {
+            this.results = new ArrayList<>(results);
+        } else {
+            this.results = new ArrayList<>();
+        }
         this.startedAt = LocalDateTime.now();
     }
 
@@ -142,7 +146,11 @@ public class PipelineExecutionResponse {
      * @param results the job results
      */
     public void setResults(List<JobResult> results) {
-        this.results = results != null ? new ArrayList<>(results) : new ArrayList<>();
+        if (results != null) {
+            this.results = new ArrayList<>(results);
+        } else {
+            this.results = new ArrayList<>();
+        }
     }
 
     /**
@@ -277,10 +285,12 @@ public class PipelineExecutionResponse {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         PipelineExecutionResponse that = (PipelineExecutionResponse) o;
         return totalDuration == that.totalDuration &&
                 Objects.equals(executionId, that.executionId) &&

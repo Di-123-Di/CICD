@@ -11,6 +11,7 @@ Bats is a testing framework for command-line tools and shell scripts. It allows 
 - `cli.bats` - Tests for main CLI functionality (help, version, etc.)
 - `verify.bats` - Tests for the `verify` command
 - `dryrun.bats` - Tests for the `dryrun` command
+- `run.bats` - Tests for the `run` command
 
 ## Running Tests
 
@@ -53,6 +54,9 @@ bats tests/bats/verify.bats
 
 # Test dryrun command
 bats tests/bats/dryrun.bats
+
+# Test run command
+bats tests/bats/run.bats
 ```
 
 ## Test Structure
@@ -100,6 +104,14 @@ teardown() {
 - Complex dependency resolution
 - Error handling for invalid pipelines
 - Command-line options
+
+### Run Tests (`run.bats`)
+- Pipeline execution with Pipeline Service integration
+- Git validation (branch and commit matching)
+- Uncommitted changes detection
+- Command-line options (`--name`, `--file`, `--branch`, `--commit`)
+- Error handling for various scenarios
+- Verbose and no-color options
 
 ## Adding New Tests
 

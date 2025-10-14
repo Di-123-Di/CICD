@@ -322,7 +322,11 @@ public class JobResult {
      */
     @JsonIgnore
     public String getStatusString() {
-        return success ? "SUCCESS" : "FAILED";
+        if (success) {
+            return "SUCCESS";
+        } else {
+            return "FAILED";
+        }
     }
 
     /**
@@ -341,16 +345,24 @@ public class JobResult {
      */
     @JsonIgnore
     public String getSummary() {
+        String statusText;
+        if (success) {
+            statusText = "succeeded";
+        } else {
+            statusText = "failed";
+        }
         return String.format("Job '%s' %s (exit code: %d, duration: %dms)",
-                jobName, success ? "succeeded" : "failed", exitCode, duration);
+                jobName, statusText, exitCode, duration);
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         JobResult jobResult = (JobResult) o;
         return success == jobResult.success &&
                 exitCode == jobResult.exitCode &&

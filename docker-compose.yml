@@ -1,0 +1,59 @@
+# Complete Docker Compose configuration for CI/CD Pipeline Management System
+# This configuration is for local development and testing
+#
+# Note: Pipeline Service runs locally (mvn spring-boot:run), not in Docker
+# Only Job Executor Service needs to be containerized for Docker-based job execution
+
+services:
+  # Job Executor Service - Executes individual jobs in Docker containers
+  job-executor-service:
+    build:
+      context: ./cicd-job-executor-service
+      dockerfile: Dockerfile
+    container_name: cicd-job-executor-service
+    ports:
+      - "8082:8082"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - LOGGING_LEVEL_COM_COMPANY_CICD=DEBUG
+    volumes:
+      # Mount Docker socket for container management
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - cicd-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: RabbitMQ for asynchronous job queuing (future enhancement)
+  # rabbitmq:
+  #   image: rabbitmq:3.12-management
+  #   container_name: cicd-rabbitmq
+  #   ports:
+  #     - "5672:5672"   # AMQP port
+  #     - "15672:15672" # Management UI
+  #   environment:
+  #     - RABBITMQ_DEFAULT_USER=admin
+  #     - RABBITMQ_DEFAULT_PASS=admin
+  #   networks:
+  #     - cicd-network
+  #   healthcheck:
+  #     test: ["CMD", "rabbitmq-diagnostics", "ping"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 5
+
+networks:
+  cicd-network:
+    driver: bridge
+    name: cicd-network
+
+# Named volumes for persistent data (if needed in the future)
+# volumes:
+#   pipeline-data:
+#   job-data:
+

@@ -1,0 +1,262 @@
+package com.company.cicd.cli.util;
+
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.Status;
+import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.lib.ObjectId;
+import org.eclipse.jgit.lib.Repository;
+import org.eclipse.jgit.storage.file.FileRepositoryBuilder;
+
+import java.io.IOException;
+import java.nio.file.Path;
+
+/**
+ * Utility class for Git operations.
+ * Provides methods to get current branch, commit, and validate Git state.
+ * 
+ * IMPORTANT: This class only considers committed changes in the Git repository.
+ * Any local uncommitted changes are ignored by the CI/CD system to ensure
+ * reproducible builds and consistent behavior.
+ */
+public class GitUtil {
+
+    private static final int SHORT_COMMIT_LENGTH = 7;
+
+    /**
+     * Gets the current branch name of the Git repository.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return the current branch name, or null if not in a Git repository
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static String getCurrentBranch(Path workingDirectory) throws IOException {
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+        try (repository) {
+            return repository.getBranch();
+        }
+    }
+
+    /**
+     * Gets the current commit hash of the Git repository.
+     * This returns the HEAD commit (last committed state), ignoring any local
+     * uncommitted changes.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return the current commit hash, or null if not in a Git repository
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static String getCurrentCommit(Path workingDirectory) throws IOException {
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+        try (repository) {
+            ObjectId head = repository.resolve("HEAD");
+            if (head == null) {
+                return null;
+            }
+            return head.getName();
+        }
+    }
+
+    /**
+     * Checks if the current Git state matches the specified branch and commit.
+     * This compares against the committed state (HEAD), ignoring any local
+     * uncommitted changes.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @param expectedBranch   the expected branch name (null to skip branch check)
+     * @param expectedCommit   the expected commit hash (null to skip commit check)
+     * @return true if the current state matches the expected values, false
+     *         otherwise
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static boolean isCurrentState(Path workingDirectory, String expectedBranch, String expectedCommit)
+            throws IOException {
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return false;
+        }
+
+        try (repository) {
+            // Check branch if specified
+            if (expectedBranch != null) {
+                String currentBranch = repository.getBranch();
+                if (!expectedBranch.equals(currentBranch)) {
+                    return false;
+                }
+            }
+
+            // Check commit if specified
+            if (expectedCommit != null) {
+                ObjectId head = repository.resolve("HEAD");
+                if (head == null || !expectedCommit.equals(head.getName())) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
+    /**
+     * Checks if the working directory is a Git repository.
+     *
+     * @param workingDirectory the working directory to check
+     * @return true if it's a Git repository, false otherwise
+     */
+    public static boolean isGitRepository(Path workingDirectory) {
+        try (Repository repository = getRepository(workingDirectory)) {
+            return repository != null;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Gets the Git repository for the given working directory.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return the Git repository, or null if not found
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    private static Repository getRepository(Path workingDirectory) throws IOException {
+        FileRepositoryBuilder builder = new FileRepositoryBuilder();
+        return builder
+                .setGitDir(workingDirectory.resolve(".git").toFile())
+                .readEnvironment()
+                .findGitDir()
+                .build();
+    }
+
+    /**
+     * Gets the short commit hash (first 7 characters) of the current commit.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return the short commit hash, or null if not in a Git repository
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static String getCurrentShortCommit(Path workingDirectory) throws IOException {
+        String fullCommit = getCurrentCommit(workingDirectory);
+        if (fullCommit == null) {
+            return null;
+        }
+        return fullCommit.substring(0, Math.min(SHORT_COMMIT_LENGTH, fullCommit.length()));
+    }
+
+    /**
+     * Expands a short commit hash to its full hash.
+     * This method resolves short commit hashes (like "ae089e3") to their full SHA-1 hash.
+     * If the provided hash is already a full hash, it returns it unchanged.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @param commitHash       the commit hash (short or full)
+     * @return the full commit hash, or null if the commit cannot be resolved
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static String expandCommitHash(Path workingDirectory, String commitHash) throws IOException {
+        if (commitHash == null || commitHash.isEmpty()) {
+            return null;
+        }
+
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+
+        try (repository) {
+            ObjectId objectId = repository.resolve(commitHash);
+            if (objectId == null) {
+                return null;
+            }
+            return objectId.getName();
+        }
+    }
+
+    /**
+     * Checks if there are any uncommitted changes in the working directory.
+     * This includes modified, added, deleted, and untracked files.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return true if there are uncommitted changes, false otherwise
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static boolean hasUncommittedChanges(Path workingDirectory) throws IOException {
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return false;
+        }
+
+        try (repository) {
+            try (Git git = new Git(repository)) {
+                Status status = git.status().call();
+                return !status.isClean();
+            } catch (GitAPIException e) {
+                throw new IOException("Failed to check Git status: " + e.getMessage(), e);
+            }
+        }
+    }
+
+    /**
+     * Gets a detailed status of uncommitted changes in the working directory.
+     * Returns information about modified, added, deleted, and untracked files.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return a string describing the uncommitted changes, or null if no changes
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static String getUncommittedChangesStatus(Path workingDirectory) throws IOException {
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+
+        try (repository) {
+            try (Git git = new Git(repository)) {
+                Status status = git.status().call();
+
+                if (status.isClean()) {
+                    return null;
+                }
+
+                StringBuilder sb = new StringBuilder();
+                sb.append("Uncommitted changes detected:\n");
+
+                if (!status.getModified().isEmpty()) {
+                    sb.append("  Modified files:\n");
+                    for (String file : status.getModified()) {
+                        sb.append("    ").append(file).append("\n");
+                    }
+                }
+
+                if (!status.getAdded().isEmpty()) {
+                    sb.append("  Added files:\n");
+                    for (String file : status.getAdded()) {
+                        sb.append("    ").append(file).append("\n");
+                    }
+                }
+
+                if (!status.getRemoved().isEmpty()) {
+                    sb.append("  Deleted files:\n");
+                    for (String file : status.getRemoved()) {
+                        sb.append("    ").append(file).append("\n");
+                    }
+                }
+
+                if (!status.getUntracked().isEmpty()) {
+                    sb.append("  Untracked files:\n");
+                    for (String file : status.getUntracked()) {
+                        sb.append("    ").append(file).append("\n");
+                    }
+                }
+
+                return sb.toString();
+            } catch (GitAPIException e) {
+                throw new IOException("Failed to check Git status: " + e.getMessage(), e);
+            }
+        }
+    }
+}

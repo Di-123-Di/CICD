@@ -1,0 +1,277 @@
+package com.company.cicd.jobexecutor.service;
+
+import com.company.cicd.jobexecutor.model.JobExecutionRequest;
+import com.company.cicd.jobexecutor.model.JobExecutionResponse;
+import com.company.cicd.jobexecutor.model.JobStatus;
+import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.command.CreateContainerResponse;
+import com.github.dockerjava.api.command.ExecCreateCmdResponse;
+import com.github.dockerjava.api.model.Bind;
+import com.github.dockerjava.api.model.Volume;
+import com.github.dockerjava.core.DockerClientBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Service for executing jobs using Docker containers.
+ */
+@Service
+public class DockerJobExecutor {
+    
+    private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
+    
+    private final DockerClient dockerClient;
+    
+    public DockerJobExecutor() {
+        this.dockerClient = DockerClientBuilder.getInstance().build();
+    }
+    
+    // Constructor for testing with dependency injection
+    // Note: DockerClient is an interface and typically immutable, so no defensive copy needed
+    public DockerJobExecutor(DockerClient dockerClient) {
+        if (dockerClient != null) {
+            this.dockerClient = dockerClient;
+        } else {
+            this.dockerClient = DockerClientBuilder.getInstance().build();
+        }
+    }
+    
+    /**
+     * Execute a job in a Docker container synchronously (for sequential execution).
+     *
+     * @param request the job execution request
+     * @return JobExecutionResponse containing the execution result
+     */
+    public JobExecutionResponse executeJobSync(JobExecutionRequest request) {
+        // Validate request is not null
+        if (request == null) {
+            JobExecutionResponse errorResponse = new JobExecutionResponse("unknown", JobStatus.FAILED);
+            errorResponse.setMessage("JobExecutionRequest cannot be null");
+            return errorResponse;
+        }
+        
+        JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
+        response.setStartTime(LocalDateTime.now());
+        
+        try {
+            logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
+            
+            // Create and start container
+            String containerId = createAndStartContainer(request);
+            response.setMessage("Container created and started");
+            
+            // Execute the script in the container
+            JobExecutionResponse executionResult = executeScriptInContainer(containerId, request);
+            
+            // Merge results
+            response.setStatus(executionResult.getStatus());
+            response.setExitCode(executionResult.getExitCode());
+            response.setOutput(executionResult.getOutput());
+            response.setError(executionResult.getError());
+            response.setMessage(executionResult.getMessage());
+            
+            // Clean up container
+            cleanupContainer(containerId);
+            
+            response.setEndTime(LocalDateTime.now());
+            logger.info("Sequential job execution completed for jobId: {}, status: {}", 
+                       request.getJobId(), response.getStatus());
+            
+        } catch (Exception e) {
+            logger.error("Error executing job {}: {}", request.getJobId(), e.getMessage(), e);
+            response.setStatus(JobStatus.FAILED);
+            response.setError(e.getMessage());
+            response.setMessage("Job execution failed: " + e.getMessage());
+            response.setEndTime(LocalDateTime.now());
+        }
+        
+        return response;
+    }
+    
+    /**
+     * Create and start a Docker container for job execution.
+     */
+    private String createAndStartContainer(JobExecutionRequest request) {
+        try {
+            // Create container with volume mounts
+            var containerCmd = dockerClient.createContainerCmd(request.getImage())
+                    .withName("job-executor-" + request.getJobId())
+                    .withWorkingDir(getWorkingDirectory(request))
+                    .withEnv(getEnvironmentVariables(request))
+                    .withCmd("tail", "-f", "/dev/null")  // Keep container running
+                    .withTty(true)
+                    .withStdinOpen(true);
+            
+            // Add volume mounts if specified
+            List<Bind> binds = getVolumeBinds(request);
+            logger.info("Volume mounts for job {}: {}", request.getJobId(), request.getVolumeMounts());
+            logger.info("Generated {} binds for job {}", binds.size(), request.getJobId());
+            if (!binds.isEmpty()) {
+                containerCmd.withBinds(binds);
+                logger.info("Adding {} volume mounts for job {}", binds.size(), request.getJobId());
+            } else {
+                logger.warn("No volume mounts configured for job {}", request.getJobId());
+            }
+            
+            CreateContainerResponse container = containerCmd.exec();
+            
+            String containerId = container.getId();
+            
+            // Start container
+            dockerClient.startContainerCmd(containerId).exec();
+            
+            logger.info("Container {} created and started for job {}", containerId, request.getJobId());
+            return containerId;
+            
+        } catch (Exception e) {
+            logger.error("Failed to create container for job {}: {}", request.getJobId(), e.getMessage());
+            throw new RuntimeException("Failed to create Docker container", e);
+        }
+    }
+    
+    /**
+     * Execute the script in the running container.
+     */
+    private JobExecutionResponse executeScriptInContainer(String containerId, JobExecutionRequest request) {
+        JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
+        
+        try {
+            // Prepare the command - join script lines with && and execute via bash
+            List<String> script = request.getScript();
+            logger.info("DEBUG DockerJobExecutor: job {} has script list: {}", request.getJobId(), script);
+            String scriptCommand = String.join(" && ", script);
+            logger.info("DEBUG DockerJobExecutor: job {} joined command: {}", request.getJobId(), scriptCommand);
+            String[] command = {"bash", "-c", scriptCommand};
+            
+            // Create exec command
+            ExecCreateCmdResponse execResponse = dockerClient.execCreateCmd(containerId)
+                    .withCmd(command)
+                    .withAttachStdout(true)
+                    .withAttachStderr(true)
+                    .exec();
+            
+            // Execute the command
+            String execId = execResponse.getId();
+            
+            // Execute and collect output
+            StringBuilder output = new StringBuilder();
+            StringBuilder error = new StringBuilder();
+            
+            dockerClient.execStartCmd(execId).exec(new com.github.dockerjava.api.async.ResultCallback.Adapter<com.github.dockerjava.api.model.Frame>() {
+                @Override
+                public void onNext(com.github.dockerjava.api.model.Frame item) {
+                    String content = new String(item.getPayload(), StandardCharsets.UTF_8);
+                    if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDOUT) {
+                        output.append(content);
+                        // Print to stdout in real-time - visible in Terminal 2 via docker-compose logs
+                        System.out.print(content);
+                    } else if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDERR) {
+                        error.append(content);
+                        // Print to stderr in real-time - visible in Terminal 2 via docker-compose logs
+                        System.err.print(content);
+                    }
+                }
+            }).awaitCompletion();
+            
+            // Get exit code
+            Integer exitCode = dockerClient.inspectExecCmd(execId).exec().getExitCode();
+            
+            // Set response based on exit code
+            if (exitCode == null || exitCode != 0) {
+                response.setStatus(JobStatus.FAILED);
+                response.setMessage("Job execution failed with exit code: " + exitCode);
+            } else {
+                response.setStatus(JobStatus.SUCCESS);
+                response.setMessage("Job executed successfully");
+            }
+            
+            response.setExitCode(exitCode);
+            response.setOutput(output.toString());
+            response.setError(error.toString());
+            
+            logger.info("Script execution completed for job {}, exit code: {}", 
+                       request.getJobId(), exitCode);
+            
+        } catch (Exception e) {
+            logger.error("Error executing script in container {} for job {}: {}", 
+                        containerId, request.getJobId(), e.getMessage());
+            response.setStatus(JobStatus.FAILED);
+            response.setError(e.getMessage());
+            response.setMessage("Script execution failed: " + e.getMessage());
+        }
+        
+        return response;
+    }
+    
+    /**
+     * Clean up the Docker container.
+     */
+    private void cleanupContainer(String containerId) {
+        try {
+            // Stop container
+            dockerClient.stopContainerCmd(containerId).exec();
+            
+            // Remove container
+            dockerClient.removeContainerCmd(containerId).exec();
+            
+            logger.info("Container {} cleaned up successfully", containerId);
+            
+        } catch (Exception e) {
+            logger.warn("Failed to clean up container {}: {}", containerId, e.getMessage());
+        }
+    }
+    
+    /**
+     * Get working directory from request or return default.
+     */
+    private String getWorkingDirectory(JobExecutionRequest request) {
+        if (request.getWorkingDirectory() != null) {
+            return request.getWorkingDirectory();
+        }
+        return "/workspace";
+    }
+    
+    /**
+     * Get environment variables from request or return empty array.
+     */
+    private String[] getEnvironmentVariables(JobExecutionRequest request) {
+        if (request.getEnvironment() != null) {
+            return request.getEnvironment().entrySet().stream()
+                    .map(e -> e.getKey() + "=" + e.getValue())
+                    .toArray(String[]::new);
+        }
+        return new String[0];
+    }
+    
+    /**
+     * Get volume binds from request or return empty list.
+     */
+    private List<Bind> getVolumeBinds(JobExecutionRequest request) {
+        List<Bind> binds = new ArrayList<>();
+        
+        if (request.getVolumeMounts() != null) {
+            for (Map.Entry<String, String> mount : request.getVolumeMounts().entrySet()) {
+                String hostPath = mount.getKey();
+                String containerPath = mount.getValue();
+                
+                try {
+                    Bind bind = new Bind(hostPath, new Volume(containerPath));
+                    binds.add(bind);
+                    logger.debug("Added volume mount: {} -> {}", hostPath, containerPath);
+                } catch (Exception e) {
+                    logger.warn("Failed to create volume mount {} -> {}: {}", 
+                              hostPath, containerPath, e.getMessage());
+                }
+            }
+        }
+        
+        return binds;
+    }
+}

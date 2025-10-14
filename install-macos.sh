@@ -66,7 +66,7 @@ mkdir -p "$PROJECT_DIR"
 print_step "Building the project..."
 cd "$SCRIPT_DIR"
 print_step "Building project with latest changes..."
-./mvnw clean package -q
+./mvnw clean package -DskipTests -q
 print_success "Project built successfully"
 
 # Copy project files to installation directory

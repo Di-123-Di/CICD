@@ -1,0 +1,36 @@
+server:
+  port: 8082
+  servlet:
+    context-path: /job-executor
+
+spring:
+  application:
+    name: cicd-job-executor-service
+  
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    com.company.cicd.jobexecutor: DEBUG
+    com.github.dockerjava: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Docker configuration
+docker:
+  default-image: openjdk:21-jdk-slim
+  default-timeout: 300
+  cleanup-containers: true

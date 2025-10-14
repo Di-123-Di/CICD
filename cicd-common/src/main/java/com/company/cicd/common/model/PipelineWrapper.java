@@ -35,7 +35,11 @@ public class PipelineWrapper {
      * @param pipeline the pipeline configuration
      */
     public PipelineWrapper(PipelineConfiguration pipeline) {
-        this.pipeline = pipeline != null ? pipeline.deepCopy() : null;
+        if (pipeline != null) {
+            this.pipeline = pipeline.deepCopy();
+        } else {
+            this.pipeline = null;
+        }
     }
     
     /**
@@ -44,7 +48,11 @@ public class PipelineWrapper {
      * @return the pipeline configuration
      */
     public PipelineConfiguration getPipeline() {
-        return pipeline != null ? pipeline.deepCopy() : null;
+        if (pipeline != null) {
+            return pipeline.deepCopy();
+        } else {
+            return null;
+        }
     }
     
     /**
@@ -53,7 +61,11 @@ public class PipelineWrapper {
      * @param pipeline the pipeline configuration
      */
     public void setPipeline(PipelineConfiguration pipeline) {
-        this.pipeline = pipeline != null ? pipeline.deepCopy() : null;
+        if (pipeline != null) {
+            this.pipeline = pipeline.deepCopy();
+        } else {
+            this.pipeline = null;
+        }
     }
     
     /**

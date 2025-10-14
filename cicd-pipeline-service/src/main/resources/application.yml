@@ -1,0 +1,38 @@
+# Server Configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+# Application Configuration
+spring:
+  application:
+    name: cicd-pipeline-service
+  profiles:
+    active: local
+
+# Logging Configuration
+logging:
+  level:
+    com.company.cicd.pipeline: INFO
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Pipeline Service Configuration
+pipeline:
+  service:
+    execution:
+      timeout: 300
+    max-concurrent-executions: 10
+    job-timeout: 60
