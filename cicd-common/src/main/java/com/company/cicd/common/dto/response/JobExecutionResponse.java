@@ -313,10 +313,12 @@ public class JobExecutionResponse {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         JobExecutionResponse that = (JobExecutionResponse) o;
         return duration == that.duration &&
                 Objects.equals(jobId, that.jobId) &&

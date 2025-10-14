@@ -50,7 +50,11 @@ public class PipelineExecutionRequest {
         this();
         this.pipelineName = pipelineName;
         this.pipelineDescription = pipelineDescription;
-        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            this.jobs = new ArrayList<>(jobs);
+        } else {
+            this.jobs = null;
+        }
     }
 
     /**
@@ -95,7 +99,11 @@ public class PipelineExecutionRequest {
      * @return the list of jobs
      */
     public List<JobExecutionRequest> getJobs() {
-        return jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            return new ArrayList<>(jobs);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -104,7 +112,11 @@ public class PipelineExecutionRequest {
      * @param jobs the list of jobs
      */
     public void setJobs(List<JobExecutionRequest> jobs) {
-        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            this.jobs = new ArrayList<>(jobs);
+        } else {
+            this.jobs = null;
+        }
     }
 
     /**
@@ -145,8 +157,12 @@ public class PipelineExecutionRequest {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         PipelineExecutionRequest that = (PipelineExecutionRequest) o;
         return Objects.equals(pipelineName, that.pipelineName) &&
                Objects.equals(pipelineDescription, that.pipelineDescription) &&

@@ -46,8 +46,16 @@ public class JobExecutionRequest {
         this.jobName = jobName;
         this.stage = stage;
         this.image = image;
-        this.script = script != null ? new ArrayList<>(script) : null;
-        this.needs = needs != null ? new ArrayList<>(needs) : null;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
+        if (needs != null) {
+            this.needs = new ArrayList<>(needs);
+        } else {
+            this.needs = null;
+        }
     }
 
     // Getters and setters
@@ -76,27 +84,45 @@ public class JobExecutionRequest {
     }
 
     public List<String> getScript() {
-        return script != null ? new ArrayList<>(script) : null;
+        if (script != null) {
+            return new ArrayList<>(script);
+        } else {
+            return null;
+        }
     }
 
     public void setScript(List<String> script) {
-        this.script = script != null ? new ArrayList<>(script) : null;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
     }
 
     public List<String> getNeeds() {
-        return needs != null ? new ArrayList<>(needs) : null;
+        if (needs != null) {
+            return new ArrayList<>(needs);
+        } else {
+            return null;
+        }
     }
 
     public void setNeeds(List<String> needs) {
-        this.needs = needs != null ? new ArrayList<>(needs) : null;
+        if (needs != null) {
+            this.needs = new ArrayList<>(needs);
+        } else {
+            this.needs = null;
+        }
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         JobExecutionRequest that = (JobExecutionRequest) o;
         return Objects.equals(jobName, that.jobName) &&
                 Objects.equals(stage, that.stage) &&

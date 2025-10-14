@@ -24,12 +24,24 @@ import java.util.List;
 public class PipelineServiceClient {
 
     private static final Logger logger = LoggerFactory.getLogger(PipelineServiceClient.class);
+    private static final int CONNECT_TIMEOUT_MS = 30000;
+    private static final int READ_TIMEOUT_LONG_MS = 60000;
+    private static final int READ_TIMEOUT_SHORT_MS = 30000;
+    private static final int READ_TIMEOUT_HEALTH_MS = 10000;
+    private static final int HTTP_OK = 200;
+    private static final int HTTP_SUCCESS_MIN = 200;
+    private static final int HTTP_SUCCESS_MAX = 300;
+    private static final int HTTP_NOT_FOUND = 404;
 
     private final ObjectMapper objectMapper;
     private final String baseUrl;
 
     public PipelineServiceClient(String baseUrl) {
-        this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        if (baseUrl.endsWith("/")) {
+            this.baseUrl = baseUrl.substring(0, baseUrl.length() - 1);
+        } else {
+            this.baseUrl = baseUrl;
+        }
         this.objectMapper = new ObjectMapper();
         this.objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
@@ -58,8 +70,8 @@ public class PipelineServiceClient {
             connection.setRequestMethod("POST");
             connection.setRequestProperty("Content-Type", "application/json");
             connection.setRequestProperty("Accept", "application/json");
-            connection.setConnectTimeout(30000);
-            connection.setReadTimeout(60000);
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_LONG_MS);
             connection.setDoOutput(true);
 
             // Send request body
@@ -72,7 +84,7 @@ public class PipelineServiceClient {
 
             // Read response
             String responseBody;
-            if (responseCode >= 200 && responseCode < 300) {
+            if (responseCode >= HTTP_SUCCESS_MIN && responseCode < HTTP_SUCCESS_MAX) {
                 try (BufferedReader br = new BufferedReader(
                         new InputStreamReader(connection.getInputStream(), "utf-8"))) {
                     StringBuilder response = new StringBuilder();
@@ -94,7 +106,7 @@ public class PipelineServiceClient {
                 }
             }
 
-            if (responseCode == 200) {
+            if (responseCode == HTTP_OK) {
                 return objectMapper.readValue(responseBody, PipelineExecutionResponse.class);
             } else {
                 logger.error("Pipeline service returned error status: {}", responseCode);
@@ -123,14 +135,14 @@ public class PipelineServiceClient {
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setRequestProperty("Accept", "application/json");
-            connection.setConnectTimeout(30000);
-            connection.setReadTimeout(30000);
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_SHORT_MS);
 
             int responseCode = connection.getResponseCode();
 
             // Read response
             String responseBody;
-            if (responseCode >= 200 && responseCode < 300) {
+            if (responseCode >= HTTP_SUCCESS_MIN && responseCode < HTTP_SUCCESS_MAX) {
                 try (BufferedReader br = new BufferedReader(
                         new InputStreamReader(connection.getInputStream(), "utf-8"))) {
                     StringBuilder response = new StringBuilder();
@@ -152,9 +164,9 @@ public class PipelineServiceClient {
                 }
             }
 
-            if (responseCode == 200) {
+            if (responseCode == HTTP_OK) {
                 return objectMapper.readValue(responseBody, PipelineExecutionResponse.class);
-            } else if (responseCode == 404) {
+            } else if (responseCode == HTTP_NOT_FOUND) {
                 return null; // Execution not found
             } else {
                 logger.error("Pipeline service returned error status: {}", responseCode);
@@ -178,11 +190,11 @@ public class PipelineServiceClient {
             URL url = URI.create(baseUrl + "/api/pipelines/health").toURL();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
-            connection.setConnectTimeout(10000);
-            connection.setReadTimeout(10000);
+            connection.setConnectTimeout(READ_TIMEOUT_HEALTH_MS);
+            connection.setReadTimeout(READ_TIMEOUT_HEALTH_MS);
 
             int responseCode = connection.getResponseCode();
-            return responseCode == 200;
+            return responseCode == HTTP_OK;
         } catch (Exception e) {
             logger.warn("Health check failed: {}", e.getMessage());
             return false;

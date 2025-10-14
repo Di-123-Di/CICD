@@ -78,7 +78,11 @@ public class PipelineExecutionResponse {
         this.failedJobs = other.failedJobs;
         this.startedAt = other.startedAt;
         this.completedAt = other.completedAt;
-        this.orderedJobs = other.orderedJobs != null ? new ArrayList<>(other.orderedJobs) : null;
+        if (other.orderedJobs != null) {
+            this.orderedJobs = new ArrayList<>(other.orderedJobs);
+        } else {
+            this.orderedJobs = null;
+        }
     }
 
     /**
@@ -220,17 +224,29 @@ public class PipelineExecutionResponse {
     }
 
     public List<JobExecutionRequest> getOrderedJobs() {
-        return orderedJobs != null ? new ArrayList<>(orderedJobs) : null;
+        if (orderedJobs != null) {
+            return new ArrayList<>(orderedJobs);
+        } else {
+            return null;
+        }
     }
 
     public void setOrderedJobs(List<JobExecutionRequest> orderedJobs) {
-        this.orderedJobs = orderedJobs != null ? new ArrayList<>(orderedJobs) : null;
+        if (orderedJobs != null) {
+            this.orderedJobs = new ArrayList<>(orderedJobs);
+        } else {
+            this.orderedJobs = null;
+        }
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         PipelineExecutionResponse that = (PipelineExecutionResponse) o;
         return Objects.equals(executionId, that.executionId) &&
                Objects.equals(status, that.status) &&

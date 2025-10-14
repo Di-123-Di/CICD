@@ -15,6 +15,8 @@ import java.util.Objects;
  */
 public class DockerExecutionConfig {
 
+    private static final long DEFAULT_TIMEOUT_SECONDS = 300; // 5 minutes default
+
     @JsonProperty("image")
     private String image;
 
@@ -40,7 +42,7 @@ public class DockerExecutionConfig {
     private String cpuLimit;
 
     @JsonProperty("timeout")
-    private long timeout = 300; // 5 minutes default
+    private long timeout = DEFAULT_TIMEOUT_SECONDS;
 
     @JsonProperty("privileged")
     private boolean privileged = false;
@@ -153,7 +155,11 @@ public class DockerExecutionConfig {
      * @param environment the environment variables
      */
     public void setEnvironment(Map<String, String> environment) {
-        this.environment = environment != null ? new HashMap<>(environment) : new HashMap<>();
+        if (environment != null) {
+            this.environment = new HashMap<>(environment);
+        } else {
+            this.environment = new HashMap<>();
+        }
     }
 
     /**
@@ -181,7 +187,11 @@ public class DockerExecutionConfig {
      * @param volumes the volume mounts
      */
     public void setVolumes(List<VolumeMount> volumes) {
-        this.volumes = volumes != null ? new ArrayList<>(volumes) : new ArrayList<>();
+        if (volumes != null) {
+            this.volumes = new ArrayList<>(volumes);
+        } else {
+            this.volumes = new ArrayList<>();
+        }
     }
 
     /**
@@ -318,7 +328,11 @@ public class DockerExecutionConfig {
      * @param entrypoint the entrypoint
      */
     public void setEntrypoint(List<String> entrypoint) {
-        this.entrypoint = entrypoint != null ? new ArrayList<>(entrypoint) : new ArrayList<>();
+        if (entrypoint != null) {
+            this.entrypoint = new ArrayList<>(entrypoint);
+        } else {
+            this.entrypoint = new ArrayList<>();
+        }
     }
 
     /**
@@ -336,15 +350,21 @@ public class DockerExecutionConfig {
      * @param command the command
      */
     public void setCommand(List<String> command) {
-        this.command = command != null ? new ArrayList<>(command) : new ArrayList<>();
+        if (command != null) {
+            this.command = new ArrayList<>(command);
+        } else {
+            this.command = new ArrayList<>();
+        }
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         DockerExecutionConfig that = (DockerExecutionConfig) o;
         return timeout == that.timeout &&
                 privileged == that.privileged &&
@@ -473,10 +493,12 @@ public class DockerExecutionConfig {
 
         @Override
         public boolean equals(Object o) {
-            if (this == o)
+            if (this == o) {
                 return true;
-            if (o == null || getClass() != o.getClass())
+            }
+            if (o == null || getClass() != o.getClass()) {
                 return false;
+            }
             VolumeMount that = (VolumeMount) o;
             return Objects.equals(hostPath, that.hostPath) &&
                     Objects.equals(containerPath, that.containerPath) &&
