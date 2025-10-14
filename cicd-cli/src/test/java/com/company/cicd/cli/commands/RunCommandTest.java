@@ -559,4 +559,270 @@ class RunCommandTest {
         // Assert
         assertEquals(0, result);
     }
+
+    @Test
+    void testExecute_WithServiceUnhealthy_ReturnsErrorCode(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing and validation
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        // Set up stages with jobs
+        List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
+        com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
+        buildStage.setName("build");
+
+        List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
+        com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
+        buildJob.setName("build");
+        buildJob.setImage("alpine");
+        buildJob.setScript(List.of("echo 'test'"));
+        buildJobs.add(buildJob);
+        buildStage.setJobs(buildJobs);
+        stages.add(buildStage);
+
+        config.setStages(stages);
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        ValidationResult<Void> validationResult = new ValidationResult<>();
+        when(mockValidator.validate(any())).thenReturn(validationResult);
+
+        // Mock Pipeline Service is not healthy
+        when(mockServiceClient.isHealthy()).thenReturn(false);
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithNullServiceResponse_ReturnsErrorCode(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing and validation
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        // Set up stages with jobs
+        List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
+        com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
+        buildStage.setName("build");
+
+        List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
+        com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
+        buildJob.setName("build");
+        buildJob.setImage("alpine");
+        buildJob.setScript(List.of("echo 'test'"));
+        buildJobs.add(buildJob);
+        buildStage.setJobs(buildJobs);
+        stages.add(buildStage);
+
+        config.setStages(stages);
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        ValidationResult<Void> validationResult = new ValidationResult<>();
+        when(mockValidator.validate(any())).thenReturn(validationResult);
+
+        // Mock Pipeline Service returns null response
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.executePipeline(any(), any(), any(), any())).thenReturn(null);
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithIllegalArgumentException_ReturnsErrorCode(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        // Mock validation throws IllegalArgumentException
+        when(mockValidator.validate(any())).thenThrow(new IllegalArgumentException("Invalid configuration"));
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithIllegalArgumentExceptionVerbose_PrintsStackTrace(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        // Mock validation throws IllegalArgumentException
+        when(mockValidator.validate(any())).thenThrow(new IllegalArgumentException("Invalid configuration"));
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+        testCommand.verbose = true;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithUnexpectedException_ReturnsErrorCode(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock parsing throws generic exception
+        when(mockYamlParser.parseFileWithLocation(anyString()))
+                .thenThrow(new RuntimeException("Unexpected error"));
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithUnexpectedExceptionVerbose_PrintsStackTrace(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock parsing throws generic exception
+        when(mockYamlParser.parseFileWithLocation(anyString()))
+                .thenThrow(new RuntimeException("Unexpected error"));
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+        testCommand.verbose = true;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithResponseMessage_PrintsMessage(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing and validation
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
+        com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
+        buildStage.setName("build");
+
+        List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
+        com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
+        buildJob.setName("build");
+        buildJob.setImage("alpine");
+        buildJob.setScript(List.of("echo 'test'"));
+        buildJobs.add(buildJob);
+        buildStage.setJobs(buildJobs);
+        stages.add(buildStage);
+
+        config.setStages(stages);
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        ValidationResult<Void> validationResult = new ValidationResult<>();
+        when(mockValidator.validate(any())).thenReturn(validationResult);
+
+        // Mock Pipeline Service response with message
+        PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
+        mockResponse.setExecutionId("test-execution-id");
+        mockResponse.setStatus("SUCCESS");
+        mockResponse.setMessage("Pipeline completed with custom message");
+        mockResponse.setPipelineName("test");
+        mockResponse.setTotalJobs(1);
+        mockResponse.setCompletedJobs(1);
+        mockResponse.setFailedJobs(0);
+
+        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
+        JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
+        orderedJobs.add(job);
+        mockResponse.setOrderedJobs(orderedJobs);
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.executePipeline(any(), any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(0, result);
+    }
 }

@@ -20,6 +20,8 @@ import java.nio.file.Path;
  */
 public class GitUtil {
 
+    private static final int SHORT_COMMIT_LENGTH = 7;
+
     /**
      * Gets the current branch name of the Git repository.
      *
@@ -142,7 +144,7 @@ public class GitUtil {
         if (fullCommit == null) {
             return null;
         }
-        return fullCommit.substring(0, Math.min(7, fullCommit.length()));
+        return fullCommit.substring(0, Math.min(SHORT_COMMIT_LENGTH, fullCommit.length()));
     }
 
     /**

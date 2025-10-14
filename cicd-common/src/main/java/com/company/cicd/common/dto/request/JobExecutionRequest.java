@@ -15,6 +15,8 @@ import java.util.Objects;
  */
 public class JobExecutionRequest {
 
+    private static final long DEFAULT_TIMEOUT_SECONDS = 300; // 5 minutes default timeout
+
     @JsonProperty("job")
     private ExecutionJob job;
 
@@ -53,7 +55,7 @@ public class JobExecutionRequest {
      */
     public JobExecutionRequest() {
         this.requestedAt = LocalDateTime.now();
-        this.timeout = 300; // 5 minutes default timeout
+        this.timeout = DEFAULT_TIMEOUT_SECONDS;
     }
 
     /**
@@ -226,7 +228,11 @@ public class JobExecutionRequest {
      * @return the environment variables
      */
     public Map<String, String> getEnvironment() {
-        return environment != null ? new HashMap<>(environment) : null;
+        if (environment != null) {
+            return new HashMap<>(environment);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -235,7 +241,11 @@ public class JobExecutionRequest {
      * @param environment the environment variables
      */
     public void setEnvironment(Map<String, String> environment) {
-        this.environment = environment != null ? new HashMap<>(environment) : null;
+        if (environment != null) {
+            this.environment = new HashMap<>(environment);
+        } else {
+            this.environment = null;
+        }
     }
 
     /**
@@ -276,10 +286,12 @@ public class JobExecutionRequest {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         JobExecutionRequest that = (JobExecutionRequest) o;
         return timeout == that.timeout &&
                 Objects.equals(job, that.job) &&

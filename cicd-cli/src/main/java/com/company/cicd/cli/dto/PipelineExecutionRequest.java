@@ -40,7 +40,11 @@ public class PipelineExecutionRequest {
     public PipelineExecutionRequest(String pipelineName, String pipelineDescription, List<JobExecutionRequest> jobs) {
         this.pipelineName = pipelineName;
         this.pipelineDescription = pipelineDescription;
-        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            this.jobs = new ArrayList<>(jobs);
+        } else {
+            this.jobs = null;
+        }
     }
 
     /**
@@ -54,7 +58,11 @@ public class PipelineExecutionRequest {
     public PipelineExecutionRequest(String pipelineName, String pipelineDescription, List<JobExecutionRequest> jobs, String workingDirectory) {
         this.pipelineName = pipelineName;
         this.pipelineDescription = pipelineDescription;
-        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            this.jobs = new ArrayList<>(jobs);
+        } else {
+            this.jobs = null;
+        }
         this.workingDirectory = workingDirectory;
     }
 
@@ -76,11 +84,19 @@ public class PipelineExecutionRequest {
     }
 
     public List<JobExecutionRequest> getJobs() {
-        return jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            return new ArrayList<>(jobs);
+        } else {
+            return null;
+        }
     }
 
     public void setJobs(List<JobExecutionRequest> jobs) {
-        this.jobs = jobs != null ? new ArrayList<>(jobs) : null;
+        if (jobs != null) {
+            this.jobs = new ArrayList<>(jobs);
+        } else {
+            this.jobs = null;
+        }
     }
 
     public String getWorkingDirectory() {
@@ -93,10 +109,12 @@ public class PipelineExecutionRequest {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o)
+        if (this == o) {
             return true;
-        if (o == null || getClass() != o.getClass())
+        }
+        if (o == null || getClass() != o.getClass()) {
             return false;
+        }
         PipelineExecutionRequest that = (PipelineExecutionRequest) o;
         return Objects.equals(pipelineName, that.pipelineName) &&
                 Objects.equals(pipelineDescription, that.pipelineDescription) &&

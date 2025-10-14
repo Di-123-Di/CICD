@@ -40,7 +40,7 @@ public class JobExecutionRequest {
     private String workingDirectory;
 
     @JsonProperty("environment")
-    private java.util.Map<String, String> environment;
+    private Map<String, String> environment;
 
     /**
      * Default constructor for Jackson deserialization.
@@ -61,8 +61,16 @@ public class JobExecutionRequest {
         this.jobName = jobName;
         this.stage = stage;
         this.image = image;
-        this.script = script != null ? new ArrayList<>(script) : null;
-        this.needs = needs != null ? new ArrayList<>(needs) : null;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
+        if (needs != null) {
+            this.needs = new ArrayList<>(needs);
+        } else {
+            this.needs = null;
+        }
     }
 
     /**
@@ -143,7 +151,11 @@ public class JobExecutionRequest {
      * @return the script commands
      */
     public List<String> getScript() {
-        return script != null ? new ArrayList<>(script) : null;
+        if (script != null) {
+            return new ArrayList<>(script);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -152,7 +164,11 @@ public class JobExecutionRequest {
      * @param script the script commands
      */
     public void setScript(List<String> script) {
-        this.script = script != null ? new ArrayList<>(script) : null;
+        if (script != null) {
+            this.script = new ArrayList<>(script);
+        } else {
+            this.script = null;
+        }
     }
 
     /**
@@ -161,7 +177,11 @@ public class JobExecutionRequest {
      * @return the job dependencies
      */
     public List<String> getNeeds() {
-        return needs != null ? new ArrayList<>(needs) : null;
+        if (needs != null) {
+            return new ArrayList<>(needs);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -170,7 +190,11 @@ public class JobExecutionRequest {
      * @param needs the job dependencies
      */
     public void setNeeds(List<String> needs) {
-        this.needs = needs != null ? new ArrayList<>(needs) : null;
+        if (needs != null) {
+            this.needs = new ArrayList<>(needs);
+        } else {
+            this.needs = null;
+        }
     }
 
     /**
@@ -196,8 +220,12 @@ public class JobExecutionRequest {
      *
      * @return the environment variables
      */
-    public java.util.Map<String, String> getEnvironment() {
-        return environment != null ? new java.util.HashMap<>(environment) : null;
+    public Map<String, String> getEnvironment() {
+        if (environment != null) {
+            return new HashMap<>(environment);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -205,14 +233,22 @@ public class JobExecutionRequest {
      *
      * @param environment the environment variables
      */
-    public void setEnvironment(java.util.Map<String, String> environment) {
-        this.environment = environment != null ? new java.util.HashMap<>(environment) : null;
+    public void setEnvironment(Map<String, String> environment) {
+        if (environment != null) {
+            this.environment = new HashMap<>(environment);
+        } else {
+            this.environment = null;
+        }
     }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
         JobExecutionRequest that = (JobExecutionRequest) o;
         return Objects.equals(jobId, that.jobId) &&
                Objects.equals(jobName, that.jobName) &&

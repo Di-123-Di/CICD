@@ -30,6 +30,7 @@ public class RealJobExecutorClient {
     private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
     private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
     private static final String JOB_STATUS_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/{jobId}/status";
+    private static final int DEFAULT_JOB_TIMEOUT_SECONDS = 300; // 5 minutes default timeout
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
@@ -65,7 +66,7 @@ public class RealJobExecutorClient {
             jobExecutorRequest.put("script", job.getScript());
             jobExecutorRequest.put("workingDirectory", job.getWorkingDirectory());
             jobExecutorRequest.put("environment", job.getEnvironment());
-            jobExecutorRequest.put("timeout", 300); // 5 minutes default timeout
+            jobExecutorRequest.put("timeout", DEFAULT_JOB_TIMEOUT_SECONDS);
             jobExecutorRequest.put("image", job.getImage());
             
             // DEBUG: Log the script being sent
@@ -76,7 +77,12 @@ public class RealJobExecutorClient {
             Map<String, String> volumeMounts = new HashMap<>();
             // Use the working directory passed from CLI (where user executed the command)
             // This ensures we mount the user's project directory, not the CICD system directory
-            String mountPath = (workingDirectory != null && !workingDirectory.isEmpty()) ? workingDirectory : System.getProperty("user.dir");
+            String mountPath;
+            if (workingDirectory != null && !workingDirectory.isEmpty()) {
+                mountPath = workingDirectory;
+            } else {
+                mountPath = System.getProperty("user.dir");
+            }
             volumeMounts.put(mountPath, "/workspace");
             logger.info("Mounting volume: {} -> /workspace", mountPath);
             jobExecutorRequest.put("volumeMounts", volumeMounts);

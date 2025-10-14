@@ -32,6 +32,12 @@ import java.util.List;
 @Command(name = "run", description = "Run a pipeline configuration locally", mixinStandardHelpOptions = true)
 public class RunCommand implements Runnable {
 
+    private static final int POLL_INTERVAL_MS = 2000;
+    private static final int TIMEOUT_MINUTES = 10;
+    private static final int SECONDS_PER_MINUTE = 60;
+    private static final int MILLIS_PER_SECOND = 1000;
+    private static final long TIMEOUT_MS = TIMEOUT_MINUTES * SECONDS_PER_MINUTE * MILLIS_PER_SECOND;
+
     @Option(names = {
             "--name" }, description = "Name of the pipeline to run (must be defined in .pipelines/ directory)")
     String pipelineName;
@@ -89,7 +95,7 @@ public class RunCommand implements Runnable {
     @SuppressFBWarnings("DM_EXIT")
     public void run() {
         // Validate that exactly one of --name or --file is provided
-        if ((pipelineName == null && filePath == null) || (pipelineName != null && filePath != null)) {
+        if (pipelineName == null && filePath == null || pipelineName != null && filePath != null) {
             System.err.println(colorize("Error: Exactly one of --name or --file must be specified", Ansi.Color.RED));
             System.err.println("Use --help for more information.");
             System.exit(1);
@@ -331,12 +337,12 @@ public class RunCommand implements Runnable {
             }
 
             // Polling until terminal state (SUCCESS/FAILED/ERROR/NOT_FOUND)
-            int pollIntervalMs = 2000; // 2s per high-level design
-            long timeoutMs = 10 * 60 * 1000; // 10 minutes for job execution
+            int pollIntervalMs = POLL_INTERVAL_MS; // 2s per high-level design
+            long timeoutMs = TIMEOUT_MS; // 10 minutes for job execution
             long deadline = System.currentTimeMillis() + timeoutMs;
 
             // Track previous values to only show updates when they change
-            String previousStatus = null;
+            String previousStatus = status;
             int previousCompleted = -1;
             int previousFailed = -1;
             int previousTotal = -1;
@@ -367,9 +373,24 @@ public class RunCommand implements Runnable {
 
                 // Show progress for job execution only when values change
                 if ("EXECUTING".equals(status)) {
-                    int completed = polled.getCompletedJobs() != null ? polled.getCompletedJobs() : 0;
-                    int failed = polled.getFailedJobs() != null ? polled.getFailedJobs() : 0;
-                    int total = polled.getTotalJobs() != null ? polled.getTotalJobs() : 0;
+                    int completed;
+                    if (polled.getCompletedJobs() != null) {
+                        completed = polled.getCompletedJobs();
+                    } else {
+                        completed = 0;
+                    }
+                    int failed;
+                    if (polled.getFailedJobs() != null) {
+                        failed = polled.getFailedJobs();
+                    } else {
+                        failed = 0;
+                    }
+                    int total;
+                    if (polled.getTotalJobs() != null) {
+                        total = polled.getTotalJobs();
+                    } else {
+                        total = 0;
+                    }
 
                     // Only print if progress has changed
                     if (completed != previousCompleted || failed != previousFailed || total != previousTotal) {
