@@ -167,10 +167,15 @@ public class DockerJobExecutor {
             dockerClient.execStartCmd(execId).exec(new com.github.dockerjava.api.async.ResultCallback.Adapter<com.github.dockerjava.api.model.Frame>() {
                 @Override
                 public void onNext(com.github.dockerjava.api.model.Frame item) {
+                    String content = new String(item.getPayload(), StandardCharsets.UTF_8);
                     if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDOUT) {
-                        output.append(new String(item.getPayload(), StandardCharsets.UTF_8));
+                        output.append(content);
+                        // Print to stdout in real-time - visible in Terminal 2 via docker-compose logs
+                        System.out.print(content);
                     } else if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDERR) {
-                        error.append(new String(item.getPayload(), StandardCharsets.UTF_8));
+                        error.append(content);
+                        // Print to stderr in real-time - visible in Terminal 2 via docker-compose logs
+                        System.err.print(content);
                     }
                 }
             }).awaitCompletion();
