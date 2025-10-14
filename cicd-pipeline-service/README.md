@@ -18,7 +18,7 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 ```
 ┌─────────────────────┐    ┌──────────────────────┐    ┌─────────────────────┐
 │   CLI Client        │    │  Pipeline Service    │    │  Job Executor       │
-│                     │    │                      │    │  (Docker/Mock)      │
+│                     │    │                      │    │  (Docker)           │
 │  - Parse YAML       │───▶│  - Job Ordering      │───▶│  - Execute Jobs     │
 │  - Validate Config  │    │  - Status Tracking   │    │  - Return Results   │
 │  - Poll Status      │◀───│  - Result Aggregation│◀───│  - Status Updates   │

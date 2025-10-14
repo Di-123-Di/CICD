@@ -272,12 +272,13 @@ public class RunCommand implements Runnable {
     /**
      * Executes the pipeline via the Pipeline Service.
      *
-     * @param pipelineConfig the pipeline configuration
-     * @param jobRequests    the list of job execution requests
+     * @param pipelineConfig   the pipeline configuration
+     * @param jobRequests      the list of job execution requests
      * @param workingDirectory the working directory where the pipeline is executed
      * @return the exit code (0 for success, 1 for failure)
      */
-    private int executePipelineViaService(PipelineConfiguration pipelineConfig, List<JobExecutionRequest> jobRequests, Path workingDirectory) {
+    private int executePipelineViaService(PipelineConfiguration pipelineConfig, List<JobExecutionRequest> jobRequests,
+            Path workingDirectory) {
         System.out.println(colorize("Starting pipeline execution via Pipeline Service...", Ansi.Color.CYAN));
 
         // Initialize service client if not already set
@@ -527,14 +528,14 @@ public class RunCommand implements Runnable {
             if (commit != null) {
                 // Expand the provided commit hash (supports both short and full hashes)
                 String expandedCommit = GitUtil.expandCommitHash(workingDirectory, commit);
-                
+
                 if (expandedCommit == null) {
                     System.err.println(colorize("Error: Invalid commit hash: " + commit, Ansi.Color.RED));
                     System.err.println(colorize("  The specified commit could not be found in the repository",
                             Ansi.Color.RED));
                     return false;
                 }
-                
+
                 if (!expandedCommit.equals(currentCommit)) {
                     System.err.println(colorize("Error: Commit mismatch", Ansi.Color.RED));
                     System.err.println(colorize("  Expected: " + commit + " (" + expandedCommit + ")", Ansi.Color.RED));

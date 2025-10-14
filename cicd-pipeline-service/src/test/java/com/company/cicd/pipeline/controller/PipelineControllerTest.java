@@ -26,113 +26,115 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(PipelineController.class)
 class PipelineControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    @MockBean
-    private PipelineExecutionService pipelineExecutionService;
+        @MockBean
+        private PipelineExecutionService pipelineExecutionService;
 
-    @Autowired
-    private ObjectMapper objectMapper;
+        @Autowired
+        private ObjectMapper objectMapper;
 
-    @Test
-    void testExecutePipeline_Success() throws Exception {
-        // Arrange
-        List<JobExecutionRequest> jobs = Arrays.asList(
-            new JobExecutionRequest("build-job", "build", "alpine:latest", 
-                Arrays.asList("echo 'test'"), null)
-        );
-        PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+        @Test
+        void testExecutePipeline_Success() throws Exception {
+                // Arrange
+                List<JobExecutionRequest> jobs = Arrays.asList(
+                                new JobExecutionRequest("build-job", "build", "alpine:latest",
+                                                Arrays.asList("echo 'test'"), null));
+                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
 
-        PipelineExecutionResponse response = PipelineExecutionResponse.builder()
-                .executionId("test-execution-id")
-                .status("READY_FOR_DOCKER")
-                .message("Jobs ordered and ready for Docker execution")
-                .pipelineName("test-pipeline")
-                .totalJobs(1)
-                .orderedJobs(jobs)
-                .build();
+                // Mock the initial PENDING response (what the service actually returns
+                // immediately)
+                PipelineExecutionResponse response = PipelineExecutionResponse.builder()
+                                .executionId("test-execution-id")
+                                .status("PENDING")
+                                .message("Job ordering queued")
+                                .pipelineName("test-pipeline")
+                                .totalJobs(1)
+                                .build();
 
-        when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
-                .thenReturn(response);
+                when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                                .thenReturn(response);
 
-        // Act & Assert
-        mockMvc.perform(post("/pipelines/execute")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.executionId").value("test-execution-id"))
-                .andExpect(jsonPath("$.status").value("READY_FOR_DOCKER"))
-                .andExpect(jsonPath("$.message").value("Jobs ordered and ready for Docker execution"))
-                .andExpect(jsonPath("$.pipelineName").value("test-pipeline"))
-                .andExpect(jsonPath("$.totalJobs").value(1))
-                .andExpect(jsonPath("$.orderedJobs").isArray())
-                .andExpect(jsonPath("$.orderedJobs[0].jobName").value("build-job"));
-    }
+                // Act & Assert
+                mockMvc.perform(post("/pipelines/execute")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.executionId").value("test-execution-id"))
+                                .andExpect(jsonPath("$.status").value("PENDING"))
+                                .andExpect(jsonPath("$.message").value("Job ordering queued"))
+                                .andExpect(jsonPath("$.pipelineName").value("test-pipeline"))
+                                .andExpect(jsonPath("$.totalJobs").value(1))
+                                .andExpect(jsonPath("$.orderedJobs").doesNotExist()); // orderedJobs not available
+                                                                                      // initially
+        }
 
-    @Test
-    void testExecutePipeline_InvalidRequest() throws Exception {
-        // Arrange - Invalid request (missing required fields)
-        PipelineExecutionRequest request = new PipelineExecutionRequest("", "Test pipeline", null);
+        @Test
+        void testExecutePipeline_InvalidRequest() throws Exception {
+                // Arrange - Invalid request (missing required fields)
+                PipelineExecutionRequest request = new PipelineExecutionRequest("", "Test pipeline", null);
 
-        // Act & Assert - Validation happens at controller level, so we expect 400
-        mockMvc.perform(post("/pipelines/execute")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest()) // Validation error returns 400
-                .andExpect(jsonPath("$.status").value("FAILED"))
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("Validation error")));
-    }
+                // Act & Assert - Validation error returns 400 (validation happens at controller
+                // level)
+                mockMvc.perform(post("/pipelines/execute")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest()) // Validation error returns 400
+                                .andExpect(jsonPath("$.status").value("FAILED"))
+                                .andExpect(jsonPath("$.message")
+                                                .value(org.hamcrest.Matchers.containsString("Validation error")));
+        }
 
-    @Test
-    void testGetExecutionStatus_Success() throws Exception {
-        // Arrange
-        String executionId = "test-execution-id";
-        PipelineExecutionResponse response = PipelineExecutionResponse.builder()
-                .executionId(executionId)
-                .status("RUNNING")
-                .message("Pipeline execution in progress")
-                .pipelineName("test-pipeline")
-                .totalJobs(2)
-                .completedJobs(1)
-                .failedJobs(0)
-                .build();
+        @Test
+        void testGetExecutionStatus_Success() throws Exception {
+                // Arrange
+                String executionId = "test-execution-id";
+                PipelineExecutionResponse response = PipelineExecutionResponse.builder()
+                                .executionId(executionId)
+                                .status("RUNNING")
+                                .message("Pipeline execution in progress")
+                                .pipelineName("test-pipeline")
+                                .totalJobs(2)
+                                .completedJobs(1)
+                                .failedJobs(0)
+                                .build();
 
-        when(pipelineExecutionService.getExecutionStatus(executionId))
-                .thenReturn(response);
+                when(pipelineExecutionService.getExecutionStatus(executionId))
+                                .thenReturn(response);
 
-        // Act & Assert
-        mockMvc.perform(get("/pipelines/{executionId}/status", executionId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.executionId").value(executionId))
-                .andExpect(jsonPath("$.status").value("RUNNING"))
-                .andExpect(jsonPath("$.message").value("Pipeline execution in progress"))
-                .andExpect(jsonPath("$.pipelineName").value("test-pipeline"))
-                .andExpect(jsonPath("$.totalJobs").value(2))
-                .andExpect(jsonPath("$.completedJobs").value(1))
-                .andExpect(jsonPath("$.failedJobs").value(0));
-    }
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{executionId}/status", executionId))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.executionId").value(executionId))
+                                .andExpect(jsonPath("$.status").value("RUNNING"))
+                                .andExpect(jsonPath("$.message").value("Pipeline execution in progress"))
+                                .andExpect(jsonPath("$.pipelineName").value("test-pipeline"))
+                                .andExpect(jsonPath("$.totalJobs").value(2))
+                                .andExpect(jsonPath("$.completedJobs").value(1))
+                                .andExpect(jsonPath("$.failedJobs").value(0));
+        }
 
-    @Test
-    void testGetExecutionStatus_NotFound() throws Exception {
-        // Arrange
-        String executionId = "non-existent-id";
-        when(pipelineExecutionService.getExecutionStatus(executionId))
-                .thenReturn(null);
+        @Test
+        void testGetExecutionStatus_NotFound() throws Exception {
+                // Arrange
+                String executionId = "non-existent-id";
+                when(pipelineExecutionService.getExecutionStatus(executionId))
+                                .thenReturn(null);
 
-        // Act & Assert
-        mockMvc.perform(get("/pipelines/{executionId}/status", executionId))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.executionId").value(executionId))
-                .andExpect(jsonPath("$.status").value("NOT_FOUND"))
-                .andExpect(jsonPath("$.message").value("Execution not found"));
-    }
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{executionId}/status", executionId))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.executionId").value(executionId))
+                                .andExpect(jsonPath("$.status").value("NOT_FOUND"))
+                                .andExpect(jsonPath("$.message").value("Execution not found"));
+        }
 
-    @Test
-    void testHealth() throws Exception {
-        // Act & Assert
-        mockMvc.perform(get("/pipelines/health"))
-                .andExpect(status().isOk())
-                .andExpect(content().string("Pipeline Service is running"));
-    }
+        @Test
+        void testHealth() throws Exception {
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/health"))
+                                .andExpect(status().isOk())
+                                .andExpect(content().string("Pipeline Service is running"));
+        }
 }
