@@ -242,9 +242,12 @@ public class PipelineExecutionService {
             for (JobExecutionRequest job : orderedJobs) {
                 // Use the job's own workingDirectory if available, otherwise fall back to the
                 // pipeline's workingDirectory
-                String jobWorkingDirectory = (job.getWorkingDirectory() != null && !job.getWorkingDirectory().isEmpty())
-                        ? job.getWorkingDirectory()
-                        : workingDirectory;
+                String jobWorkingDirectory;
+                if (job.getWorkingDirectory() != null && !job.getWorkingDirectory().isEmpty()) {
+                    jobWorkingDirectory = job.getWorkingDirectory();
+                } else {
+                    jobWorkingDirectory = workingDirectory;
+                }
                 String jobId = jobExecutorClient.submitJob(job, jobWorkingDirectory);
                 jobIds.add(jobId);
                 logger.debug("Submitted job '{}' with ID: {} from directory: {}", job.getJobName(), jobId,
