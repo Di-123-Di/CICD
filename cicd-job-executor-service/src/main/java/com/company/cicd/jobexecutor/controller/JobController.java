@@ -62,6 +62,7 @@ public class JobController {
         try {
             // Validate request is not null
             if (request == null) {
+                logger.error("Job execution request failed: request body is null");
                 JobExecutionResponse errorResponse = new JobExecutionResponse();
                 errorResponse.setJobId("unknown");
                 errorResponse.setStatus(JobStatus.FAILED);
