@@ -10,6 +10,13 @@ import java.util.Objects;
  */
 public class JobStatus {
 
+    /**
+     * Enum representing the status of a job execution.
+     */
+    public enum Status {
+        PENDING, RUNNING, SUCCESS, FAILED
+    }
+
     @JsonProperty("jobId")
     private String jobId;
 
@@ -17,7 +24,7 @@ public class JobStatus {
     private String jobName;
 
     @JsonProperty("status")
-    private String status; // PENDING, RUNNING, SUCCESS, FAILED
+    private Status status;
 
     @JsonProperty("message")
     private String message;
@@ -62,7 +69,7 @@ public class JobStatus {
      * @param status  the job status
      * @param message the status message
      */
-    public JobStatus(String jobId, String jobName, String status, String message) {
+    public JobStatus(String jobId, String jobName, Status status, String message) {
         this.jobId = jobId;
         this.jobName = jobName;
         this.status = status;
@@ -89,7 +96,7 @@ public class JobStatus {
             return this;
         }
 
-        public Builder status(String status) {
+        public Builder status(Status status) {
             jobStatus.status = status;
             return this;
         }
@@ -141,11 +148,11 @@ public class JobStatus {
         this.jobName = jobName;
     }
 
-    public String getStatus() {
+    public Status getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(Status status) {
         this.status = status;
     }
 
@@ -199,13 +206,13 @@ public class JobStatus {
         }
         JobStatus jobStatus = (JobStatus) o;
         return Objects.equals(jobId, jobStatus.jobId) &&
-               Objects.equals(jobName, jobStatus.jobName) &&
-               Objects.equals(status, jobStatus.status) &&
-               Objects.equals(message, jobStatus.message) &&
-               Objects.equals(startedAt, jobStatus.startedAt) &&
-               Objects.equals(completedAt, jobStatus.completedAt) &&
-               Objects.equals(exitCode, jobStatus.exitCode) &&
-               Objects.equals(logs, jobStatus.logs);
+                Objects.equals(jobName, jobStatus.jobName) &&
+                Objects.equals(status, jobStatus.status) &&
+                Objects.equals(message, jobStatus.message) &&
+                Objects.equals(startedAt, jobStatus.startedAt) &&
+                Objects.equals(completedAt, jobStatus.completedAt) &&
+                Objects.equals(exitCode, jobStatus.exitCode) &&
+                Objects.equals(logs, jobStatus.logs);
     }
 
     @Override

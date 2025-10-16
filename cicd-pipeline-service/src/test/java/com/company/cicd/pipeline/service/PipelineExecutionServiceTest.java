@@ -24,7 +24,7 @@ class PipelineExecutionServiceTest {
     private PipelineExecutionService pipelineExecutionService;
 
     @Mock
-    private RealJobExecutorClient mockJobExecutorClient;
+    private JobExecutorServiceClient mockJobExecutorClient;
 
     @BeforeEach
     void setUp() {
