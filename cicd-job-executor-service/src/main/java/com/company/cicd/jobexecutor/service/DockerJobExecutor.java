@@ -5,7 +5,6 @@ import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
-import com.github.dockerjava.api.command.ExecCreateCmdResponse;
 import com.github.dockerjava.api.model.Bind;
 import com.github.dockerjava.api.model.Volume;
 import com.github.dockerjava.core.DockerClientBuilder;
@@ -63,11 +62,11 @@ public class DockerJobExecutor {
         try {
             logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
             
-            // Create and start container
+            // Create and start container (container will execute script directly)
             String containerId = createAndStartContainer(request);
             response.setMessage("Container created and started");
             
-            // Execute the script in the container
+            // Get execution results from container logs and exit code
             JobExecutionResponse executionResult = executeScriptInContainer(containerId, request);
             
             // Merge results
@@ -105,23 +104,25 @@ public class DockerJobExecutor {
                     .withName("job-executor-" + request.getJobId())
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
-                    .withCmd("tail", "-f", "/dev/null")  // Keep container running
-                    .withTty(true)
-                    .withStdinOpen(true);
+                    .withCmd("bash", "-c", String.join(" && ", request.getScript()))  // Execute script directly
+                    .withTty(false)
+                    .withStdinOpen(false);
             
-            // Add volume mounts if specified
+            // Add volume mounts if specified using HostConfig
             List<Bind> binds = getVolumeBinds(request);
             logger.info("Volume mounts for job {}: {}", request.getJobId(), request.getVolumeMounts());
             logger.info("Generated {} binds for job {}", binds.size(), request.getJobId());
+            
             if (!binds.isEmpty()) {
-                containerCmd.withBinds(binds);
+                // Use HostConfig instead of deprecated withBinds method
+                containerCmd.withHostConfig(new com.github.dockerjava.api.model.HostConfig()
+                        .withBinds(binds));
                 logger.info("Adding {} volume mounts for job {}", binds.size(), request.getJobId());
             } else {
                 logger.warn("No volume mounts configured for job {}", request.getJobId());
             }
             
             CreateContainerResponse container = containerCmd.exec();
-            
             String containerId = container.getId();
             
             // Start container
@@ -137,7 +138,7 @@ public class DockerJobExecutor {
     }
     
     /**
-     * Execute the script in the running container.
+     * Execute the script in the running container using logContainerCmd for real-time output.
      */
     private JobExecutionResponse executeScriptInContainer(String containerId, JobExecutionRequest request) {
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
@@ -148,40 +149,36 @@ public class DockerJobExecutor {
             logger.info("DEBUG DockerJobExecutor: job {} has script list: {}", request.getJobId(), script);
             String scriptCommand = String.join(" && ", script);
             logger.info("DEBUG DockerJobExecutor: job {} joined command: {}", request.getJobId(), scriptCommand);
-            String[] command = {"bash", "-c", scriptCommand};
             
-            // Create exec command
-            ExecCreateCmdResponse execResponse = dockerClient.execCreateCmd(containerId)
-                    .withCmd(command)
-                    .withAttachStdout(true)
-                    .withAttachStderr(true)
-                    .exec();
-            
-            // Execute the command
-            String execId = execResponse.getId();
-            
-            // Execute and collect output
+            // Collect output using StringBuilder
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();
             
-            dockerClient.execStartCmd(execId).exec(new com.github.dockerjava.api.async.ResultCallback.Adapter<com.github.dockerjava.api.model.Frame>() {
-                @Override
-                public void onNext(com.github.dockerjava.api.model.Frame item) {
-                    String content = new String(item.getPayload(), StandardCharsets.UTF_8);
-                    if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDOUT) {
-                        output.append(content);
-                        // Print to stdout in real-time - visible in Terminal 2 via docker-compose logs
-                        System.out.print(content);
-                    } else if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDERR) {
-                        error.append(content);
-                        // Print to stderr in real-time - visible in Terminal 2 via docker-compose logs
-                        System.err.print(content);
-                    }
-                }
-            }).awaitCompletion();
+            // Use logContainerCmd for real-time output instead of exec
+            dockerClient.logContainerCmd(containerId)
+                    .withStdOut(true)
+                    .withStdErr(true)
+                    .withFollowStream(true)
+                    .withTimestamps(true)
+                    .exec(new com.github.dockerjava.api.async.ResultCallback.Adapter<com.github.dockerjava.api.model.Frame>() {
+                        @Override
+                        public void onNext(com.github.dockerjava.api.model.Frame item) {
+                            String content = new String(item.getPayload(), StandardCharsets.UTF_8);
+                            if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDOUT) {
+                                output.append(content);
+                                // Print to stdout in real-time - visible in Terminal 2 via docker-compose logs
+                                System.out.print(content);
+                            } else if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDERR) {
+                                error.append(content);
+                                // Print to stderr in real-time - visible in Terminal 2 via docker-compose logs
+                                System.err.print(content);
+                            }
+                        }
+                    }).awaitCompletion();
             
-            // Get exit code
-            Integer exitCode = dockerClient.inspectExecCmd(execId).exec().getExitCode();
+            // Get container exit code
+            Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
+            Integer exitCode = exitCodeLong != null ? exitCodeLong.intValue() : null;
             
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {
