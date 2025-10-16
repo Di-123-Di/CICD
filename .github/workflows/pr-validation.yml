@@ -5,11 +5,10 @@ on:
     branches: [ main ]
     types: [ opened, synchronize, reopened ]
     paths-ignore:
-      - '*.md'
+      - '**/*.md'
       - 'dev-docs/**'
       - 'docs/**'
       - 'LICENSE'
-      - 'README.md'
       - 'CHANGELOG.md'
       - 'CONTRIBUTING.md'
       - '.gitignore'

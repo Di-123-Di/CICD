@@ -4,11 +4,10 @@ on:
   push:
     branches: [ main ]
     paths-ignore:
-      - '*.md'
+      - '**/*.md'
       - 'dev-docs/**'
       - 'docs/**'
       - 'LICENSE'
-      - 'README.md'
       - 'CHANGELOG.md'
       - 'CONTRIBUTING.md'
       - '.gitignore'
