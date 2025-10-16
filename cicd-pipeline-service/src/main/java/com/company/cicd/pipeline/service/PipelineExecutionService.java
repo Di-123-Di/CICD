@@ -4,7 +4,6 @@ import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.JobStatus;
-import com.company.cicd.pipeline.service.RealJobExecutorClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -38,9 +37,9 @@ public class PipelineExecutionService {
     // Track individual job statuses
     private final Map<String, JobStatus> jobStatuses = new ConcurrentHashMap<>();
 
-    private final RealJobExecutorClient jobExecutorClient;
+    private final JobExecutorServiceClient jobExecutorClient;
 
-    public PipelineExecutionService(RealJobExecutorClient jobExecutorClient) {
+    public PipelineExecutionService(JobExecutorServiceClient jobExecutorClient) {
         this.jobExecutorClient = jobExecutorClient;
     }
 

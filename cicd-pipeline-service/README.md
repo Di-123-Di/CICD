@@ -28,7 +28,7 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 ### Key Services
 
 - **PipelineExecutionService**: Main orchestration logic
-- **RealJobExecutorClient**: HTTP client for real job execution with Docker integration 
+- **JobExecutorServiceClient**: HTTP client for real job execution with Docker integration 
 - **PipelineController**: REST API endpoints
 
 ## Features
@@ -207,7 +207,7 @@ The service now integrates with the real Job Executor Service for Docker-based j
 
 ### Configuration
 ```java
-// RealJobExecutorClient.java
+// JobExecutorServiceClient.java
 // Job Executor Service endpoint configuration:
 private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
 private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";

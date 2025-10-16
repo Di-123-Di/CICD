@@ -20,13 +20,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Real HTTP client for communicating with the Job Executor Service.
+ * HTTP client for communicating with the Job Executor Service.
  * This replaces the mock implementation with actual HTTP calls.
  */
 @Service
-public class RealJobExecutorClient {
+public class JobExecutorServiceClient {
 
-    private static final Logger logger = LoggerFactory.getLogger(RealJobExecutorClient.class);
+    private static final Logger logger = LoggerFactory.getLogger(JobExecutorServiceClient.class);
     private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
     private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
     private static final String JOB_STATUS_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/{jobId}/status";
@@ -38,7 +38,7 @@ public class RealJobExecutorClient {
     // Track job statuses locally for status queries
     private final Map<String, JobStatus> jobStatuses = new HashMap<>();
 
-    public RealJobExecutorClient() {
+    public JobExecutorServiceClient() {
         this.restTemplate = new RestTemplate();
         this.objectMapper = new ObjectMapper();
     }
