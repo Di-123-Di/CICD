@@ -111,7 +111,7 @@ public class JobExecutorServiceClient {
                 JobStatus status = JobStatus.builder()
                         .jobId(jobResponse.getJobId())
                         .jobName(job.getJobName())
-                        .status(JobStatus.Status.valueOf(jobResponse.getStatus().toString()))
+                        .status(JobStatus.Status.valueOf(jobResponse.getStatus().toString().toUpperCase()))
                         .message(jobResponse.getMessage())
                         .startedAt(LocalDateTime.now())
                         .build();
@@ -155,7 +155,7 @@ public class JobExecutorServiceClient {
                 JobStatus status = JobStatus.builder()
                         .jobId(jobId)
                         .jobName((String) jobResponse.get("jobId")) // Use jobId as jobName for now
-                        .status(JobStatus.Status.valueOf(statusStr))
+                        .status(statusStr == null ? null : JobStatus.Status.valueOf(statusStr.toUpperCase()))
                         .message(message)
                         .startedAt(LocalDateTime.now())
                         .build();
