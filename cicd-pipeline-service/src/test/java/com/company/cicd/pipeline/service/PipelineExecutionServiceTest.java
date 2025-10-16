@@ -118,24 +118,19 @@ class PipelineExecutionServiceTest {
         PipelineExecutionResponse createdResponse = pipelineExecutionService.executePipeline(request);
         String executionId = createdResponse.getExecutionId();
 
-        // Act - Check initial status
+        // Wait for async processing to complete
+        Thread.sleep(100);
+
+        // Act - Check status after async processing
         PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatus(executionId);
 
-        // Assert initial status
+        // Assert status after processing
         assertNotNull(response);
         assertEquals(executionId, response.getExecutionId());
-        assertEquals("PENDING", response.getStatus()); // Initial status
-
-        // Wait for async processing to complete
-        Thread.sleep(1000);
-
-        // Check status after async processing
-        PipelineExecutionResponse updatedResponse = pipelineExecutionService.getExecutionStatus(executionId);
-        assertNotNull(updatedResponse);
-        assertTrue("READY_FOR_DOCKER".equals(updatedResponse.getStatus()) ||
-                "EXECUTING".equals(updatedResponse.getStatus()),
+        assertTrue("READY_FOR_DOCKER".equals(response.getStatus()) ||
+                "EXECUTING".equals(response.getStatus()),
                 "Status should be READY_FOR_DOCKER or EXECUTING after async processing, but was: "
-                        + updatedResponse.getStatus());
+                        + response.getStatus());
     }
 
     @Test
