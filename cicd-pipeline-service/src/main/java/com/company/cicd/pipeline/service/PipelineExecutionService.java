@@ -300,9 +300,9 @@ public class PipelineExecutionService {
                 if (jobStatus != null) {
                     jobStatuses.put(jobId, jobStatus);
 
-                    if ("SUCCESS".equals(jobStatus.getStatus())) {
+                    if (JobStatus.Status.SUCCESS.equals(jobStatus.getStatus())) {
                         completedJobs++;
-                    } else if ("FAILED".equals(jobStatus.getStatus())) {
+                    } else if (JobStatus.Status.FAILED.equals(jobStatus.getStatus())) {
                         failedJobs++;
                     }
                 }
