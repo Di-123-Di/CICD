@@ -3,13 +3,16 @@ package com.company.cicd.pipeline;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.ComponentScan;
 
 /**
  * Main Spring Boot application for the CI/CD Pipeline Service.
- * This service provides HTTP API endpoints for pipeline execution orchestration.
+ * This service provides HTTP API endpoints for pipeline execution
+ * orchestration.
  */
 @SpringBootApplication
 @EnableConfigurationProperties
+@ComponentScan(basePackages = { "com.company.cicd.pipeline", "com.company.cicd.database" })
 public class PipelineServiceApplication {
 
     public static void main(String[] args) {

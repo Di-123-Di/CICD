@@ -52,12 +52,23 @@ public class JobExecutorServiceClient {
      * @throws IOException if there's an error communicating with the service
      */
     public String submitJob(JobExecutionRequest job, String workingDirectory) throws IOException {
+        return submitJob(job, workingDirectory, UUID.randomUUID().toString());
+    }
+
+    /**
+     * Submit a job for execution to the Job Executor Service with a pre-generated job ID.
+     * 
+     * @param job              the job to execute
+     * @param workingDirectory the working directory where the pipeline is executed
+     * @param jobId            the pre-generated job ID
+     * @return the job ID for tracking
+     * @throws IOException if there's an error communicating with the service
+     */
+    public String submitJob(JobExecutionRequest job, String workingDirectory, String jobId) throws IOException {
         logger.info("Submitting job for execution to Job Executor Service: {} from directory: {}", job.getJobName(),
                 workingDirectory);
 
         try {
-            // Generate job ID
-            String jobId = UUID.randomUUID().toString();
 
             // Create a request that matches the Job Executor Service's expected format
             // The Job Executor Service expects: jobId, jobName, script, workingDirectory,
@@ -175,6 +186,7 @@ public class JobExecutorServiceClient {
                 .message("Status not available")
                 .build());
     }
+
 
     /**
      * Check if the Job Executor Service is available.

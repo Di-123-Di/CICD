@@ -11,7 +11,8 @@ import java.util.Objects;
 
 /**
  * Request DTO for pipeline execution with pre-validated job data.
- * The CLI handles parsing and validation, this service only orchestrates execution.
+ * The CLI handles parsing and validation, this service only orchestrates
+ * execution.
  */
 public class PipelineExecutionRequest {
 
@@ -32,6 +33,15 @@ public class PipelineExecutionRequest {
     @JsonProperty("workingDirectory")
     private String workingDirectory;
 
+    @JsonProperty("gitHash")
+    private String gitHash;
+
+    @JsonProperty("gitBranch")
+    private String gitBranch;
+
+    @JsonProperty("gitRepo")
+    private String gitRepo;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -42,9 +52,9 @@ public class PipelineExecutionRequest {
     /**
      * Constructor for creating a pipeline execution request.
      *
-     * @param pipelineName the name of the pipeline
+     * @param pipelineName        the name of the pipeline
      * @param pipelineDescription the description of the pipeline
-     * @param jobs the list of jobs to execute
+     * @param jobs                the list of jobs to execute
      */
     public PipelineExecutionRequest(String pipelineName, String pipelineDescription, List<JobExecutionRequest> jobs) {
         this();
@@ -155,6 +165,60 @@ public class PipelineExecutionRequest {
         this.workingDirectory = workingDirectory;
     }
 
+    /**
+     * Gets the Git hash.
+     *
+     * @return the Git hash
+     */
+    public String getGitHash() {
+        return gitHash;
+    }
+
+    /**
+     * Sets the Git hash.
+     *
+     * @param gitHash the Git hash
+     */
+    public void setGitHash(String gitHash) {
+        this.gitHash = gitHash;
+    }
+
+    /**
+     * Gets the Git branch.
+     *
+     * @return the Git branch
+     */
+    public String getGitBranch() {
+        return gitBranch;
+    }
+
+    /**
+     * Sets the Git branch.
+     *
+     * @param gitBranch the Git branch
+     */
+    public void setGitBranch(String gitBranch) {
+        this.gitBranch = gitBranch;
+    }
+
+    /**
+     * Gets the Git repository URL.
+     *
+     * @return the Git repository URL
+     */
+    public String getGitRepo() {
+        return gitRepo;
+    }
+
+    /**
+     * Sets the Git repository URL.
+     *
+     * @param gitRepo the Git repository URL
+     */
+    public void setGitRepo(String gitRepo) {
+        this.gitRepo = gitRepo;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -165,15 +229,19 @@ public class PipelineExecutionRequest {
         }
         PipelineExecutionRequest that = (PipelineExecutionRequest) o;
         return Objects.equals(pipelineName, that.pipelineName) &&
-               Objects.equals(pipelineDescription, that.pipelineDescription) &&
-               Objects.equals(jobs, that.jobs) &&
-               Objects.equals(requestedAt, that.requestedAt) &&
-               Objects.equals(workingDirectory, that.workingDirectory);
+                Objects.equals(pipelineDescription, that.pipelineDescription) &&
+                Objects.equals(jobs, that.jobs) &&
+                Objects.equals(requestedAt, that.requestedAt) &&
+                Objects.equals(workingDirectory, that.workingDirectory) &&
+                Objects.equals(gitHash, that.gitHash) &&
+                Objects.equals(gitBranch, that.gitBranch) &&
+                Objects.equals(gitRepo, that.gitRepo);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt, workingDirectory);
+        return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt, workingDirectory, gitHash, gitBranch,
+                gitRepo);
     }
 
     @Override
@@ -184,6 +252,9 @@ public class PipelineExecutionRequest {
                 ", jobs=" + jobs +
                 ", requestedAt=" + requestedAt +
                 ", workingDirectory='" + workingDirectory + '\'' +
+                ", gitHash='" + gitHash + '\'' +
+                ", gitBranch='" + gitBranch + '\'' +
+                ", gitRepo='" + gitRepo + '\'' +
                 '}';
     }
 }

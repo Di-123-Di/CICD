@@ -1,0 +1,192 @@
+package com.company.cicd.database.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+import java.time.LocalDateTime;
+
+/**
+ * Entity representing a job execution within a stage.
+ * Stores information about each execution of a job including timing, status, and stage reference.
+ */
+@Entity
+@Table(name = "job_executions",
+       indexes = {
+           @Index(name = "idx_job_executions_job_name", columnList = "job_name"),
+           @Index(name = "idx_job_executions_stage_name", columnList = "stage_name"),
+           @Index(name = "idx_job_executions_pipeline_name", columnList = "pipeline_name"),
+           @Index(name = "idx_job_executions_stage_execution_id", columnList = "stage_execution_id"),
+           @Index(name = "idx_job_executions_status", columnList = "status"),
+           @Index(name = "idx_job_executions_start_time", columnList = "start_time"),
+           @Index(name = "idx_job_executions_pipeline_stage_job", columnList = "pipeline_name, stage_name, job_name")
+       })
+public class JobExecution {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank(message = "Job ID cannot be blank")
+    @Column(name = "job_id", nullable = false, unique = true)
+    private String jobId;
+    
+    @NotBlank(message = "Job name cannot be blank")
+    @Column(name = "job_name", nullable = false)
+    private String jobName;
+    
+    @NotBlank(message = "Stage name cannot be blank")
+    @Column(name = "stage_name", nullable = false)
+    private String stageName;
+    
+    @NotBlank(message = "Pipeline name cannot be blank")
+    @Column(name = "pipeline_name", nullable = false)
+    private String pipelineName;
+    
+    @NotNull(message = "Start time cannot be null")
+    @Column(name = "start_time", nullable = false)
+    private LocalDateTime startTime;
+    
+    @Column(name = "end_time")
+    private LocalDateTime endTime;
+    
+    @NotNull(message = "Status cannot be null")
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private ExecutionStatus status;
+    
+    @NotNull(message = "Stage execution cannot be null")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "stage_execution_id", nullable = false)
+    private StageExecution stageExecution;
+    
+    @CreationTimestamp
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt;
+    
+    @UpdateTimestamp
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+    
+    // Default constructor
+    public JobExecution() {}
+    
+    // Constructor with required fields
+    public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime, ExecutionStatus status, StageExecution stageExecution) {
+        this.jobId = jobId;
+        this.jobName = jobName;
+        this.stageName = stageName;
+        this.pipelineName = pipelineName;
+        this.startTime = startTime;
+        this.status = status;
+        this.stageExecution = stageExecution;
+    }
+    
+    // Getters and Setters
+    public Long getId() {
+        return id;
+    }
+    
+    public void setId(Long id) {
+        this.id = id;
+    }
+    
+    public String getJobId() {
+        return jobId;
+    }
+    
+    public void setJobId(String jobId) {
+        this.jobId = jobId;
+    }
+    
+    public String getJobName() {
+        return jobName;
+    }
+    
+    public void setJobName(String jobName) {
+        this.jobName = jobName;
+    }
+    
+    public String getStageName() {
+        return stageName;
+    }
+    
+    public void setStageName(String stageName) {
+        this.stageName = stageName;
+    }
+    
+    public String getPipelineName() {
+        return pipelineName;
+    }
+    
+    public void setPipelineName(String pipelineName) {
+        this.pipelineName = pipelineName;
+    }
+    
+    public LocalDateTime getStartTime() {
+        return startTime;
+    }
+    
+    public void setStartTime(LocalDateTime startTime) {
+        this.startTime = startTime;
+    }
+    
+    public LocalDateTime getEndTime() {
+        return endTime;
+    }
+    
+    public void setEndTime(LocalDateTime endTime) {
+        this.endTime = endTime;
+    }
+    
+    public ExecutionStatus getStatus() {
+        return status;
+    }
+    
+    public void setStatus(ExecutionStatus status) {
+        this.status = status;
+    }
+    
+    public StageExecution getStageExecution() {
+        return stageExecution;
+    }
+    
+    public void setStageExecution(StageExecution stageExecution) {
+        this.stageExecution = stageExecution;
+    }
+    
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+    
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+    
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
+    }
+    
+    @Override
+    public String toString() {
+        return "JobExecution{" +
+                "id=" + id +
+                ", jobId='" + jobId + '\'' +
+                ", jobName='" + jobName + '\'' +
+                ", stageName='" + stageName + '\'' +
+                ", pipelineName='" + pipelineName + '\'' +
+                ", startTime=" + startTime +
+                ", endTime=" + endTime +
+                ", status=" + status +
+                ", stageExecutionId=" + (stageExecution != null ? stageExecution.getId() : null) +
+                ", createdAt=" + createdAt +
+                ", updatedAt=" + updatedAt +
+                '}';
+    }
+}
