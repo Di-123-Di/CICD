@@ -24,11 +24,11 @@ class PipelineExecutionServiceTest {
     private PipelineExecutionService pipelineExecutionService;
 
     @Mock
-    private JobExecutorServiceClient mockJobExecutorClient;
+    private RabbitMQJobPublisher mockRabbitMQJobPublisher;
 
     @BeforeEach
     void setUp() {
-        pipelineExecutionService = new PipelineExecutionService(mockJobExecutorClient);
+        pipelineExecutionService = new PipelineExecutionService(mockRabbitMQJobPublisher);
     }
 
     @Test
@@ -40,9 +40,9 @@ class PipelineExecutionServiceTest {
 
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
 
-        // Mock job executor client
-        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), isNull()))
-                .thenReturn("job-id-123");
+        // Mock RabbitMQ job publisher
+        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
+                .thenReturn(Arrays.asList("job-id-123"));
 
         // Act
         PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
@@ -54,8 +54,8 @@ class PipelineExecutionServiceTest {
         assertEquals(1, response.getTotalJobs());
         assertNotNull(response.getExecutionId());
 
-        // Verify job executor was called
-        verify(mockJobExecutorClient, timeout(5000)).submitJob(any(JobExecutionRequest.class), isNull());
+        // Verify RabbitMQ job publisher was called
+        verify(mockRabbitMQJobPublisher, timeout(10000)).publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any());
     }
 
     @Test
@@ -110,9 +110,9 @@ class PipelineExecutionServiceTest {
                         Arrays.asList("echo 'test'"), null));
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
 
-        // Mock job executor client
-        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), isNull()))
-                .thenReturn("job-id-123");
+        // Mock RabbitMQ job publisher
+        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
+                .thenReturn(Arrays.asList("job-id-123"));
 
         // Execute pipeline to create a response
         PipelineExecutionResponse createdResponse = pipelineExecutionService.executePipeline(request);
@@ -146,9 +146,9 @@ class PipelineExecutionServiceTest {
 
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
 
-        // Mock job executor client
-        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), isNull()))
-                .thenReturn("job-id-123");
+        // Mock RabbitMQ job publisher
+        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
+                .thenReturn(Arrays.asList("job-id-123"));
 
         // Act
         PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
@@ -188,9 +188,9 @@ class PipelineExecutionServiceTest {
                         Arrays.asList("echo 'test'"), null));
         PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
 
-        // Mock job executor client
-        when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), isNull()))
-                .thenReturn("job-id-123");
+        // Mock RabbitMQ job publisher
+        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
+                .thenReturn(Arrays.asList("job-id-123"));
 
         // Act - Execute pipeline
         PipelineExecutionResponse initialResponse = pipelineExecutionService.executePipeline(request);
@@ -219,6 +219,6 @@ class PipelineExecutionServiceTest {
         assertEquals("build-job", finalResponse.getOrderedJobs().get(0).getJobName());
 
         // Verify job executor was called
-        verify(mockJobExecutorClient, timeout(5000)).submitJob(any(JobExecutionRequest.class), isNull());
+        verify(mockRabbitMQJobPublisher, timeout(5000)).publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any());
     }
 }

@@ -6,6 +6,7 @@ import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.JobStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -37,10 +38,11 @@ public class PipelineExecutionService {
     // Track individual job statuses
     private final Map<String, JobStatus> jobStatuses = new ConcurrentHashMap<>();
 
-    private final JobExecutorServiceClient jobExecutorClient;
+    private final RabbitMQJobPublisher rabbitMQJobPublisher;
 
-    public PipelineExecutionService(JobExecutorServiceClient jobExecutorClient) {
-        this.jobExecutorClient = jobExecutorClient;
+    @Autowired
+    public PipelineExecutionService(RabbitMQJobPublisher rabbitMQJobPublisher) {
+        this.rabbitMQJobPublisher = rabbitMQJobPublisher;
     }
 
     /**
@@ -227,31 +229,31 @@ public class PipelineExecutionService {
     }
 
     /**
-     * Submit jobs for execution to the Job Executor Service.
+     * Submit jobs for execution via RabbitMQ.
      */
     private void submitJobsForExecution(String executionId, List<JobExecutionRequest> orderedJobs,
             String workingDirectory) {
-        logger.info("Submitting {} jobs for execution from working directory: {}", orderedJobs.size(),
-                workingDirectory);
-
-        List<String> jobIds = new ArrayList<>();
+        logger.info("Submitting {} jobs for execution via RabbitMQ from working directory: {}", 
+                   orderedJobs.size(), workingDirectory);
 
         try {
-            // Submit each job for execution
-            for (JobExecutionRequest job : orderedJobs) {
-                // Use the job's own workingDirectory if available, otherwise fall back to the
-                // pipeline's workingDirectory
-                String jobWorkingDirectory;
-                if (job.getWorkingDirectory() != null && !job.getWorkingDirectory().isEmpty()) {
-                    jobWorkingDirectory = job.getWorkingDirectory();
-                } else {
-                    jobWorkingDirectory = workingDirectory;
-                }
-                String jobId = jobExecutorClient.submitJob(job, jobWorkingDirectory);
-                jobIds.add(jobId);
-                logger.debug("Submitted job '{}' with ID: {} from directory: {}", job.getJobName(), jobId,
-                        jobWorkingDirectory);
-            }
+            // Create git metadata (you might want to extract this from the request)
+            RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata(
+                "main", // Default branch
+                "unknown", // Default commit
+                PipelineExecutionRequest.RepositoryType.GITHUB,
+                "https://github.com/example/repo" // Default URL
+            );
+
+            // Publish jobs to RabbitMQ
+            List<String> jobIds = rabbitMQJobPublisher.publishJobs(
+                executionId,
+                executionStatus.get(executionId).getPipelineName(),
+                1, // Default run number
+                orderedJobs,
+                workingDirectory,
+                gitMetadata
+            );
 
             // Store job IDs for this execution
             executionJobIds.put(executionId, jobIds);
@@ -260,19 +262,22 @@ public class PipelineExecutionService {
             PipelineExecutionResponse executing = PipelineExecutionResponse.builder()
                     .executionId(executionId)
                     .status("EXECUTING")
-                    .message("Jobs are being executed")
+                    .message("Jobs are being executed via RabbitMQ")
                     .pipelineName(executionStatus.get(executionId).getPipelineName())
                     .totalJobs(orderedJobs.size())
                     .orderedJobs(orderedJobs)
                     .build();
             executionStatus.put(executionId, executing);
 
+            logger.info("Successfully published {} jobs to RabbitMQ for execution: {}", 
+                       jobIds.size(), executionId);
+
         } catch (Exception e) {
-            logger.error("Failed to submit jobs for execution", e);
+            logger.error("Failed to submit jobs for execution via RabbitMQ", e);
             PipelineExecutionResponse failed = PipelineExecutionResponse.builder()
                     .executionId(executionId)
                     .status("FAILED")
-                    .message("Failed to submit jobs for execution: " + e.getMessage())
+                    .message("Failed to submit jobs for execution via RabbitMQ: " + e.getMessage())
                     .pipelineName(executionStatus.get(executionId).getPipelineName())
                     .build();
             executionStatus.put(executionId, failed);
@@ -280,7 +285,7 @@ public class PipelineExecutionService {
     }
 
     /**
-     * Update execution status based on individual job statuses.
+     * Update execution status based on individual job statuses from RabbitMQ.
      */
     private PipelineExecutionResponse updateExecutionStatusFromJobs(String executionId,
             PipelineExecutionResponse currentResponse) {
@@ -293,21 +298,24 @@ public class PipelineExecutionService {
         int failedJobs = 0;
         int totalJobs = jobIds.size();
 
-        // Check status of each job
-        for (String jobId : jobIds) {
-            try {
-                JobStatus jobStatus = jobExecutorClient.getJobStatus(jobId);
-                if (jobStatus != null) {
-                    jobStatuses.put(jobId, jobStatus);
+        // Get job statuses from RabbitMQ publisher
+        Map<String, JobStatus.Status> jobStatusMap = rabbitMQJobPublisher.getJobStatuses(executionId);
+        
+        // Count completed and failed jobs
+        for (Map.Entry<String, JobStatus.Status> entry : jobStatusMap.entrySet()) {
+            String jobId = entry.getKey();
+            JobStatus.Status status = entry.getValue();
+            
+            if (status != null) {
+                // Create a JobStatus object for the job statuses map
+                JobStatus jobStatus = new JobStatus(jobId, null, status, null);
+                jobStatuses.put(jobId, jobStatus);
 
-                    if (JobStatus.Status.SUCCESS.equals(jobStatus.getStatus())) {
-                        completedJobs++;
-                    } else if (JobStatus.Status.FAILED.equals(jobStatus.getStatus())) {
-                        failedJobs++;
-                    }
+                if (JobStatus.Status.SUCCESS.equals(status)) {
+                    completedJobs++;
+                } else if (JobStatus.Status.FAILED.equals(status)) {
+                    failedJobs++;
                 }
-            } catch (Exception e) {
-                logger.warn("Failed to get status for job {}: {}", jobId, e.getMessage());
             }
         }
 

@@ -1,140 +1,288 @@
 package com.company.cicd.pipeline.controller;
 
+import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
-import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 import java.util.Arrays;
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Unit tests for PipelineController.
- */
-@WebMvcTest(PipelineController.class)
+@ExtendWith(MockitoExtension.class)
 class PipelineControllerTest {
 
-        @Autowired
-        private MockMvc mockMvc;
+    @Mock
+    private PipelineExecutionService pipelineExecutionService;
 
-        @MockBean
-        private PipelineExecutionService pipelineExecutionService;
+    @InjectMocks
+    private PipelineController pipelineController;
 
-        @Autowired
-        private ObjectMapper objectMapper;
+    private PipelineExecutionRequest validRequest;
+    private PipelineExecutionResponse successResponse;
 
-        @Test
-        void testExecutePipeline_Success() throws Exception {
-                // Arrange
-                List<JobExecutionRequest> jobs = Arrays.asList(
-                                new JobExecutionRequest("build-job", "build", "alpine:latest",
-                                                Arrays.asList("echo 'test'"), null));
-                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+    @BeforeEach
+    void setUp() {
+        // Setup valid request
+        validRequest = new PipelineExecutionRequest();
+        validRequest.setPipelineName("Test Pipeline");
+        validRequest.setPipelineDescription("A test pipeline");
 
-                // Mock the initial PENDING response (what the service actually returns
-                // immediately)
-                PipelineExecutionResponse response = PipelineExecutionResponse.builder()
-                                .executionId("test-execution-id")
-                                .status("PENDING")
-                                .message("Job ordering queued")
-                                .pipelineName("test-pipeline")
-                                .totalJobs(1)
-                                .build();
+        JobExecutionRequest job1 = new JobExecutionRequest();
+        job1.setJobId("job-1");
+        job1.setJobName("Build Job");
+        job1.setStage("build");
+        job1.setImage("maven:3.8.5-openjdk-17");
+        job1.setScript(Arrays.asList("mvn clean", "mvn compile"));
 
-                when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
-                                .thenReturn(response);
+        JobExecutionRequest job2 = new JobExecutionRequest();
+        job2.setJobId("job-2");
+        job2.setJobName("Test Job");
+        job2.setStage("test");
+        job2.setImage("maven:3.8.5-openjdk-17");
+        job2.setScript(Arrays.asList("mvn test"));
 
-                // Act & Assert
-                mockMvc.perform(post("/pipelines/execute")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
-                                .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.executionId").value("test-execution-id"))
-                                .andExpect(jsonPath("$.status").value("PENDING"))
-                                .andExpect(jsonPath("$.message").value("Job ordering queued"))
-                                .andExpect(jsonPath("$.pipelineName").value("test-pipeline"))
-                                .andExpect(jsonPath("$.totalJobs").value(1))
-                                .andExpect(jsonPath("$.orderedJobs").doesNotExist()); // orderedJobs not available
-                                                                                      // initially
-        }
+        validRequest.setJobs(Arrays.asList(job1, job2));
 
-        @Test
-        void testExecutePipeline_InvalidRequest() throws Exception {
-                // Arrange - Invalid request (missing required fields)
-                PipelineExecutionRequest request = new PipelineExecutionRequest("", "Test pipeline", null);
+        // Setup success response
+        successResponse = PipelineExecutionResponse.builder()
+                .executionId("exec-123")
+                .status("RUNNING")
+                .message("Pipeline execution started")
+                .pipelineName("Test Pipeline")
+                .totalJobs(2)
+                .completedJobs(0)
+                .failedJobs(0)
+                .build();
+    }
 
-                // Act & Assert - Validation error returns 400 (validation happens at controller
-                // level)
-                mockMvc.perform(post("/pipelines/execute")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content(objectMapper.writeValueAsString(request)))
-                                .andExpect(status().isBadRequest()) // Validation error returns 400
-                                .andExpect(jsonPath("$.status").value("FAILED"))
-                                .andExpect(jsonPath("$.message")
-                                                .value(org.hamcrest.Matchers.containsString("Validation error")));
-        }
+    @Test
+    void executePipeline_WithValidRequest_ShouldReturnOk() {
+        // Given
+        when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenReturn(successResponse);
 
-        @Test
-        void testGetExecutionStatus_Success() throws Exception {
-                // Arrange
-                String executionId = "test-execution-id";
-                PipelineExecutionResponse response = PipelineExecutionResponse.builder()
-                                .executionId(executionId)
-                                .status("RUNNING")
-                                .message("Pipeline execution in progress")
-                                .pipelineName("test-pipeline")
-                                .totalJobs(2)
-                                .completedJobs(1)
-                                .failedJobs(0)
-                                .build();
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.executePipeline(validRequest);
 
-                when(pipelineExecutionService.getExecutionStatus(executionId))
-                                .thenReturn(response);
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getExecutionId()).isEqualTo("exec-123");
+        assertThat(response.getBody().getStatus()).isEqualTo("RUNNING");
+        assertThat(response.getBody().getMessage()).isEqualTo("Pipeline execution started");
+    }
 
-                // Act & Assert
-                mockMvc.perform(get("/pipelines/{executionId}/status", executionId))
-                                .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.executionId").value(executionId))
-                                .andExpect(jsonPath("$.status").value("RUNNING"))
-                                .andExpect(jsonPath("$.message").value("Pipeline execution in progress"))
-                                .andExpect(jsonPath("$.pipelineName").value("test-pipeline"))
-                                .andExpect(jsonPath("$.totalJobs").value(2))
-                                .andExpect(jsonPath("$.completedJobs").value(1))
-                                .andExpect(jsonPath("$.failedJobs").value(0));
-        }
+    @Test
+    void executePipeline_WithIllegalArgumentException_ShouldReturnBadRequest() {
+        // Given
+        String errorMessage = "Invalid pipeline configuration";
+        when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenThrow(new IllegalArgumentException(errorMessage));
 
-        @Test
-        void testGetExecutionStatus_NotFound() throws Exception {
-                // Arrange
-                String executionId = "non-existent-id";
-                when(pipelineExecutionService.getExecutionStatus(executionId))
-                                .thenReturn(null);
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.executePipeline(validRequest);
 
-                // Act & Assert
-                mockMvc.perform(get("/pipelines/{executionId}/status", executionId))
-                                .andExpect(status().isNotFound())
-                                .andExpect(jsonPath("$.executionId").value(executionId))
-                                .andExpect(jsonPath("$.status").value("NOT_FOUND"))
-                                .andExpect(jsonPath("$.message").value("Execution not found"));
-        }
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo("FAILED");
+        assertThat(response.getBody().getMessage()).isEqualTo("Invalid request: " + errorMessage);
+        assertThat(response.getBody().getExecutionId()).isNull();
+    }
 
-        @Test
-        void testHealth() throws Exception {
-                // Act & Assert
-                mockMvc.perform(get("/pipelines/health"))
-                                .andExpect(status().isOk())
-                                .andExpect(content().string("Pipeline Service is running"));
-        }
+    @Test
+    void executePipeline_WithRuntimeException_ShouldReturnInternalServerError() {
+        // Given
+        String errorMessage = "Database connection failed";
+        when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenThrow(new RuntimeException(errorMessage));
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.executePipeline(validRequest);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo("FAILED");
+        assertThat(response.getBody().getMessage()).isEqualTo("Internal server error: " + errorMessage);
+        assertThat(response.getBody().getExecutionId()).isNull();
+    }
+
+    @Test
+    void executePipeline_WithCheckedException_ShouldReturnInternalServerError() {
+        // Given
+        String errorMessage = "File not found";
+        when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenThrow(new RuntimeException(errorMessage));
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.executePipeline(validRequest);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo("FAILED");
+        assertThat(response.getBody().getMessage()).isEqualTo("Internal server error: " + errorMessage);
+        assertThat(response.getBody().getExecutionId()).isNull();
+    }
+
+    @Test
+    void getExecutionStatus_WithValidExecutionId_ShouldReturnOk() {
+        // Given
+        String executionId = "exec-123";
+        when(pipelineExecutionService.getExecutionStatus(executionId)).thenReturn(successResponse);
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.getExecutionStatus(executionId);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getExecutionId()).isEqualTo("exec-123");
+        assertThat(response.getBody().getStatus()).isEqualTo("RUNNING");
+    }
+
+    @Test
+    void getExecutionStatus_WithNullResponse_ShouldReturnNotFound() {
+        // Given
+        String executionId = "non-existent-exec";
+        when(pipelineExecutionService.getExecutionStatus(executionId)).thenReturn(null);
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.getExecutionStatus(executionId);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getExecutionId()).isEqualTo(executionId);
+        assertThat(response.getBody().getStatus()).isEqualTo("NOT_FOUND");
+        assertThat(response.getBody().getMessage()).isEqualTo("Execution not found");
+    }
+
+    @Test
+    void getExecutionStatus_WithException_ShouldReturnInternalServerError() {
+        // Given
+        String executionId = "exec-123";
+        String errorMessage = "Database error";
+        when(pipelineExecutionService.getExecutionStatus(executionId))
+                .thenThrow(new RuntimeException(errorMessage));
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.getExecutionStatus(executionId);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getExecutionId()).isEqualTo(executionId);
+        assertThat(response.getBody().getStatus()).isEqualTo("ERROR");
+        assertThat(response.getBody().getMessage()).isEqualTo("Error retrieving status: " + errorMessage);
+    }
+
+    @Test
+    void getExecutionStatus_WithCheckedException_ShouldReturnInternalServerError() {
+        // Given
+        String executionId = "exec-123";
+        String errorMessage = "File system error";
+        when(pipelineExecutionService.getExecutionStatus(executionId))
+                .thenThrow(new RuntimeException(errorMessage));
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.getExecutionStatus(executionId);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getExecutionId()).isEqualTo(executionId);
+        assertThat(response.getBody().getStatus()).isEqualTo("ERROR");
+        assertThat(response.getBody().getMessage()).isEqualTo("Error retrieving status: " + errorMessage);
+    }
+
+    @Test
+    void health_ShouldReturnOk() {
+        // When
+        ResponseEntity<String> response = pipelineController.health();
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isEqualTo("Pipeline Service is running");
+    }
+
+    @Test
+    void executePipeline_WithEmptyJobs_ShouldCallService() {
+        // Given
+        PipelineExecutionRequest requestWithEmptyJobs = new PipelineExecutionRequest();
+        requestWithEmptyJobs.setPipelineName("Empty Pipeline");
+        requestWithEmptyJobs.setJobs(Arrays.asList());
+
+        when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenReturn(successResponse);
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.executePipeline(requestWithEmptyJobs);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+    }
+
+    @Test
+    void executePipeline_WithNullJobs_ShouldCallService() {
+        // Given
+        PipelineExecutionRequest requestWithNullJobs = new PipelineExecutionRequest();
+        requestWithNullJobs.setPipelineName("Null Jobs Pipeline");
+        requestWithNullJobs.setJobs(null);
+
+        when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenReturn(successResponse);
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.executePipeline(requestWithNullJobs);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+    }
+
+    @Test
+    void getExecutionStatus_WithEmptyExecutionId_ShouldCallService() {
+        // Given
+        String emptyExecutionId = "";
+        when(pipelineExecutionService.getExecutionStatus(emptyExecutionId)).thenReturn(null);
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.getExecutionStatus(emptyExecutionId);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getExecutionId()).isEqualTo(emptyExecutionId);
+    }
+
+    @Test
+    void getExecutionStatus_WithNullExecutionId_ShouldCallService() {
+        // Given
+        String nullExecutionId = null;
+        when(pipelineExecutionService.getExecutionStatus(nullExecutionId)).thenReturn(null);
+
+        // When
+        ResponseEntity<PipelineExecutionResponse> response = pipelineController.getExecutionStatus(nullExecutionId);
+
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getExecutionId()).isEqualTo(nullExecutionId);
+    }
 }

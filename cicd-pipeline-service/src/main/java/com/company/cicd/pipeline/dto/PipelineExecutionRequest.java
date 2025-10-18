@@ -32,6 +32,9 @@ public class PipelineExecutionRequest {
     @JsonProperty("workingDirectory")
     private String workingDirectory;
 
+    @JsonProperty("repositoryType")
+    private RepositoryType repositoryType;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -155,6 +158,14 @@ public class PipelineExecutionRequest {
         this.workingDirectory = workingDirectory;
     }
 
+    public RepositoryType getRepositoryType() {
+        return repositoryType;
+    }
+
+    public void setRepositoryType(RepositoryType repositoryType) {
+        this.repositoryType = repositoryType;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -185,5 +196,13 @@ public class PipelineExecutionRequest {
                 ", requestedAt=" + requestedAt +
                 ", workingDirectory='" + workingDirectory + '\'' +
                 '}';
+    }
+
+    /**
+     * Repository type enumeration for different source types.
+     */
+    public enum RepositoryType {
+        LOCAL,
+        GITHUB
     }
 }
