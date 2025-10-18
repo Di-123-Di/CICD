@@ -39,6 +39,7 @@
         <maven.javadoc.plugin.version>3.5.0</maven.javadoc.plugin.version>
         <spotbugs.maven.plugin.version>4.7.3.5</spotbugs.maven.plugin.version>
         <checkstyle.maven.plugin.version>3.3.0</checkstyle.maven.plugin.version>
+        <flyway.version>9.22.3</flyway.version>
     </properties>
 
     <modules>
@@ -243,6 +244,21 @@
                             </configuration>
                         </execution>
                     </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.flywaydb</groupId>
+                    <artifactId>flyway-maven-plugin</artifactId>
+                    <version>${flyway.version}</version>
+                    <configuration>
+                        <url>${flyway.url}</url>
+                        <user>${flyway.user}</user>
+                        <password>${flyway.password}</password>
+                        <locations>
+                            <location>classpath:db/migration</location>
+                        </locations>
+                        <baselineOnMigrate>true</baselineOnMigrate>
+                        <baselineVersion>0</baselineVersion>
+                    </configuration>
                 </plugin>
                 
             </plugins>

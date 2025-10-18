@@ -2,6 +2,7 @@ package com.company.cicd.database;
 
 import com.company.cicd.database.entity.*;
 import com.company.cicd.database.service.ExecutionTrackingService;
+import com.company.cicd.database.config.TestConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * Integration tests for ExecutionTrackingService.
  */
-@SpringBootTest
+@SpringBootTest(classes = TestConfig.class)
 @ActiveProfiles("test")
 @Transactional
 public class ExecutionTrackingServiceTest {
@@ -44,7 +45,7 @@ public class ExecutionTrackingServiceTest {
         assertThat(pipelineExecution.getGitHash()).isEqualTo(gitHash);
         assertThat(pipelineExecution.getGitBranch()).isEqualTo(gitBranch);
         assertThat(pipelineExecution.getGitRepo()).isEqualTo(gitRepo);
-        assertThat(pipelineExecution.getStatus()).isEqualTo(ExecutionStatus.SUCCESS);
+        assertThat(pipelineExecution.getStatus()).isEqualTo(ExecutionStatus.PENDING);
         assertThat(pipelineExecution.getRunNo()).isEqualTo(1);
         assertThat(pipelineExecution.getStartTime()).isNotNull();
     }
@@ -65,7 +66,7 @@ public class ExecutionTrackingServiceTest {
         assertThat(stageExecution.getId()).isNotNull();
         assertThat(stageExecution.getPipelineName()).isEqualTo("test-pipeline");
         assertThat(stageExecution.getStageName()).isEqualTo(stageName);
-        assertThat(stageExecution.getStatus()).isEqualTo(ExecutionStatus.SUCCESS);
+        assertThat(stageExecution.getStatus()).isEqualTo(ExecutionStatus.PENDING);
         assertThat(stageExecution.getPipelineExecution()).isEqualTo(pipelineExecution);
     }
 
@@ -89,7 +90,7 @@ public class ExecutionTrackingServiceTest {
         assertThat(jobExecution.getJobName()).isEqualTo(jobName);
         assertThat(jobExecution.getStageName()).isEqualTo("build");
         assertThat(jobExecution.getPipelineName()).isEqualTo("test-pipeline");
-        assertThat(jobExecution.getStatus()).isEqualTo(ExecutionStatus.SUCCESS);
+        assertThat(jobExecution.getStatus()).isEqualTo(ExecutionStatus.PENDING);
         assertThat(jobExecution.getStageExecution()).isEqualTo(stageExecution);
     }
 

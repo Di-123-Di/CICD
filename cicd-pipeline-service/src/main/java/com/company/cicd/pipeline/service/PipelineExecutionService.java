@@ -247,7 +247,7 @@ public class PipelineExecutionService {
                 message = String.format("Pipeline completed successfully: %d/%d stages completed", completedStages,
                         totalStages);
             } else {
-                overallStatus = "EXECUTING";
+                overallStatus = "RUNNING";
                 message = String.format("Pipeline executing: %d/%d stages completed, %d running",
                         completedStages, totalStages, totalStages - completedStages - failedStages);
             }

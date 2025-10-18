@@ -4,7 +4,7 @@ CREATE TABLE pipeline_executions (
     pipeline_name VARCHAR(255) NOT NULL,
     start_time TIMESTAMP NOT NULL,
     end_time TIMESTAMP,
-    status VARCHAR(20) NOT NULL CHECK (status IN ('SUCCESS', 'FAILED')),
+    status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')),
     run_no INTEGER NOT NULL,
     git_hash VARCHAR(40),
     git_branch VARCHAR(255),
