@@ -3,14 +3,18 @@ package com.company.cicd.pipeline.service;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.database.entity.*;
+import com.company.cicd.database.service.ExecutionTrackingService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Arrays;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -21,204 +25,215 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class PipelineExecutionServiceTest {
 
-    private PipelineExecutionService pipelineExecutionService;
+        private PipelineExecutionService pipelineExecutionService;
 
-    @Mock
-    private RabbitMQJobPublisher mockRabbitMQJobPublisher;
+        @Mock
+        private JobExecutorServiceClient mockJobExecutorClient;
 
-    @BeforeEach
-    void setUp() {
-        pipelineExecutionService = new PipelineExecutionService(mockRabbitMQJobPublisher);
-    }
+        @Mock
+        private ExecutionTrackingService mockExecutionTrackingService;
 
-    @Test
-    void testExecutePipeline_Success() throws Exception {
-        // Arrange
-        List<JobExecutionRequest> jobs = Arrays.asList(
-                new JobExecutionRequest("build-job", "build", "alpine:latest",
-                        Arrays.asList("echo 'test'"), null));
+        @BeforeEach
+        void setUp() {
+                pipelineExecutionService = new PipelineExecutionService(mockJobExecutorClient,
+                                mockExecutionTrackingService);
+        }
 
-        PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+        @Test
+        void testExecutePipeline_Success() throws Exception {
+                // Arrange
+                List<JobExecutionRequest> jobs = Arrays.asList(
+                                new JobExecutionRequest("build-job", "build", "alpine:latest",
+                                                Arrays.asList("echo 'test'"), null));
 
-        // Mock RabbitMQ job publisher
-        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
-                .thenReturn(Arrays.asList("job-id-123"));
+                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+                request.setGitHash("abc123");
+                request.setGitBranch("main");
+                request.setGitRepo("https://github.com/test/repo.git");
 
-        // Act
-        PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
+                // Mock database service
+                PipelineExecution mockPipelineExecution = new PipelineExecution("test-pipeline", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                mockPipelineExecution.setId(1L);
+                when(mockExecutionTrackingService.createPipelineExecution(anyString(), anyString(), anyString(),
+                                anyString()))
+                                .thenReturn(mockPipelineExecution);
 
-        // Assert
-        assertNotNull(response);
-        assertEquals("PENDING", response.getStatus());
-        assertEquals("test-pipeline", response.getPipelineName());
-        assertEquals(1, response.getTotalJobs());
-        assertNotNull(response.getExecutionId());
+                StageExecution mockStageExecution = new StageExecution("test-pipeline", "build", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, mockPipelineExecution);
+                mockStageExecution.setId(1L);
+                when(mockExecutionTrackingService.createStageExecution(anyLong(), anyString()))
+                                .thenReturn(mockStageExecution);
 
-        // Verify RabbitMQ job publisher was called
-        verify(mockRabbitMQJobPublisher, timeout(10000)).publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any());
-    }
+                // Job execution will be created by the service
 
-    @Test
-    void testExecutePipeline_NoJobs() {
-        // Arrange
-        PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", null);
+                // Mock job executor client
+                when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), any(), anyString()))
+                                .thenReturn("job-id-123");
 
-        // Act
-        PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
 
-        // Assert
-        assertNotNull(response);
-        assertEquals("FAILED", response.getStatus());
-        assertEquals("No jobs provided for execution", response.getMessage());
-        assertNotNull(response.getExecutionId());
-    }
+                // Assert
+                assertNotNull(response);
+                assertEquals("READY_FOR_DOCKER", response.getStatus());
+                assertEquals("test-pipeline", response.getPipelineName());
+                assertEquals(1, response.getTotalJobs());
+                assertNotNull(response.getExecutionId());
 
-    @Test
-    void testExecutePipeline_EmptyJobs() {
-        // Arrange
-        PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline",
-                Arrays.asList());
+                // Verify database service was called
+                verify(mockExecutionTrackingService).createPipelineExecution("test-pipeline", "abc123", "main",
+                                "https://github.com/test/repo.git");
+                verify(mockExecutionTrackingService).createStageExecution(1L, "build");
+                verify(mockExecutionTrackingService).createJobExecution(eq(1L), anyString(), eq("build-job"));
 
-        // Act
-        PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
+                // Verify job executor was called
+                verify(mockJobExecutorClient).submitJob(any(JobExecutionRequest.class), any(), anyString());
+        }
 
-        // Assert
-        assertNotNull(response);
-        assertEquals("FAILED", response.getStatus());
-        assertEquals("No jobs provided for execution", response.getMessage());
-        assertNotNull(response.getExecutionId());
-    }
+        @Test
+        void testExecutePipeline_NoJobs() {
+                // Arrange
+                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", null);
 
-    @Test
-    void testGetExecutionStatus_NotFound() {
-        // Arrange
-        String executionId = "test-execution-id";
-        // No mocking needed - service uses in-memory storage
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
 
-        // Act
-        PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatus(executionId);
+                // Assert
+                assertNotNull(response);
+                assertEquals("FAILED", response.getStatus());
+                assertEquals("No jobs provided for execution", response.getMessage());
+                assertNull(response.getExecutionId()); // No execution ID when failed
+        }
 
-        // Assert
-        assertNull(response);
-    }
+        @Test
+        void testExecutePipeline_EmptyJobs() {
+                // Arrange
+                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline",
+                                Arrays.asList());
 
-    @Test
-    void testGetExecutionStatus_Found() throws Exception {
-        // Arrange
-        List<JobExecutionRequest> jobs = Arrays.asList(
-                new JobExecutionRequest("build-job", "build", "alpine:latest",
-                        Arrays.asList("echo 'test'"), null));
-        PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
 
-        // Mock RabbitMQ job publisher
-        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
-                .thenReturn(Arrays.asList("job-id-123"));
+                // Assert
+                assertNotNull(response);
+                assertEquals("FAILED", response.getStatus());
+                assertEquals("No jobs provided for execution", response.getMessage());
+                assertNull(response.getExecutionId()); // No execution ID when failed
+        }
 
-        // Execute pipeline to create a response
-        PipelineExecutionResponse createdResponse = pipelineExecutionService.executePipeline(request);
-        String executionId = createdResponse.getExecutionId();
+        @Test
+        void testGetExecutionStatus_NotFound() {
+                // Arrange
+                String executionId = "999"; // Non-existent ID
+                when(mockExecutionTrackingService.findPipelineExecutionById(999L))
+                                .thenReturn(Optional.empty());
 
-        // Wait for async processing to complete
-        Thread.sleep(100);
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatus(executionId);
 
-        // Act - Check status after async processing
-        PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatus(executionId);
+                // Assert
+                assertNull(response);
+        }
 
-        // Assert status after processing
-        assertNotNull(response);
-        assertEquals(executionId, response.getExecutionId());
-        assertTrue("READY_FOR_DOCKER".equals(response.getStatus()) ||
-                "EXECUTING".equals(response.getStatus()),
-                "Status should be READY_FOR_DOCKER or EXECUTING after async processing, but was: "
-                        + response.getStatus());
-    }
+        @Test
+        void testGetExecutionStatus_Found() {
+                // Arrange
+                String executionId = "1";
+                PipelineExecution mockPipelineExecution = new PipelineExecution("test-pipeline", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                mockPipelineExecution.setId(1L);
 
-    @Test
-    void testJobOrdering_WithDependencies() throws Exception {
-        // Arrange - Create jobs with dependencies
-        List<JobExecutionRequest> jobs = Arrays.asList(
-                new JobExecutionRequest("deploy-job", "deploy", "alpine:latest",
-                        Arrays.asList("deploy"), Arrays.asList("build-job")),
-                new JobExecutionRequest("build-job", "build", "alpine:latest",
-                        Arrays.asList("build"), null),
-                new JobExecutionRequest("test-job", "test", "alpine:latest",
-                        Arrays.asList("test"), Arrays.asList("build-job")));
+                StageExecution mockStageExecution = new StageExecution("test-pipeline", "build", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, mockPipelineExecution);
+                mockStageExecution.setId(1L);
 
-        PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+                when(mockExecutionTrackingService.findPipelineExecutionById(1L))
+                                .thenReturn(Optional.of(mockPipelineExecution));
+                when(mockExecutionTrackingService.getStageExecutions(1L))
+                                .thenReturn(Arrays.asList(mockStageExecution));
 
-        // Mock RabbitMQ job publisher
-        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
-                .thenReturn(Arrays.asList("job-id-123"));
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatus(executionId);
 
-        // Act
-        PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
+                // Assert
+                assertNotNull(response);
+                assertEquals(executionId, response.getExecutionId());
+                assertEquals("SUCCESS", response.getStatus());
+                assertEquals("test-pipeline", response.getPipelineName());
+        }
 
-        // Assert initial response
-        assertNotNull(response);
-        assertEquals("PENDING", response.getStatus());
-        assertNull(response.getOrderedJobs()); // orderedJobs not available yet
+        @Test
+        void testJobOrdering_WithDependencies() throws Exception {
+                // Arrange - Create jobs with dependencies
+                List<JobExecutionRequest> jobs = Arrays.asList(
+                                new JobExecutionRequest("deploy-job", "deploy", "alpine:latest",
+                                                Arrays.asList("deploy"), Arrays.asList("build-job")),
+                                new JobExecutionRequest("build-job", "build", "alpine:latest",
+                                                Arrays.asList("build"), null),
+                                new JobExecutionRequest("test-job", "test", "alpine:latest",
+                                                Arrays.asList("test"), Arrays.asList("build-job")));
 
-        // Wait for async processing to complete
-        Thread.sleep(1000);
+                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+                request.setGitHash("abc123");
+                request.setGitBranch("main");
+                request.setGitRepo("https://github.com/test/repo.git");
 
-        // Get updated status
-        PipelineExecutionResponse updatedResponse = pipelineExecutionService
-                .getExecutionStatus(response.getExecutionId());
-        assertNotNull(updatedResponse);
-        assertTrue("READY_FOR_DOCKER".equals(updatedResponse.getStatus()) ||
-                "EXECUTING".equals(updatedResponse.getStatus()),
-                "Status should be READY_FOR_DOCKER or EXECUTING, but was: " + updatedResponse.getStatus());
-        assertNotNull(updatedResponse.getOrderedJobs());
-        assertEquals(3, updatedResponse.getOrderedJobs().size());
+                // Mock database service
+                PipelineExecution mockPipelineExecution = new PipelineExecution("test-pipeline", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                mockPipelineExecution.setId(1L);
+                when(mockExecutionTrackingService.createPipelineExecution(anyString(), anyString(), anyString(),
+                                anyString()))
+                                .thenReturn(mockPipelineExecution);
 
-        // Verify job ordering: build-job should come first (no dependencies)
-        assertEquals("build-job", updatedResponse.getOrderedJobs().get(0).getJobName());
-        // test-job and deploy-job can be in any order after build-job
-        assertTrue(updatedResponse.getOrderedJobs().get(1).getJobName().equals("test-job") ||
-                updatedResponse.getOrderedJobs().get(1).getJobName().equals("deploy-job"));
-        assertTrue(updatedResponse.getOrderedJobs().get(2).getJobName().equals("test-job") ||
-                updatedResponse.getOrderedJobs().get(2).getJobName().equals("deploy-job"));
-    }
+                // Mock stage executions for different stages
+                StageExecution buildStage = new StageExecution("test-pipeline", "build", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, mockPipelineExecution);
+                buildStage.setId(1L);
+                StageExecution testStage = new StageExecution("test-pipeline", "test", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, mockPipelineExecution);
+                testStage.setId(2L);
+                StageExecution deployStage = new StageExecution("test-pipeline", "deploy", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, mockPipelineExecution);
+                deployStage.setId(3L);
 
-    @Test
-    void testExecutePipeline_AsyncFlow() throws Exception {
-        // Arrange
-        List<JobExecutionRequest> jobs = Arrays.asList(
-                new JobExecutionRequest("build-job", "build", "alpine:latest",
-                        Arrays.asList("echo 'test'"), null));
-        PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+                when(mockExecutionTrackingService.createStageExecution(1L, "build")).thenReturn(buildStage);
+                when(mockExecutionTrackingService.createStageExecution(1L, "test")).thenReturn(testStage);
+                when(mockExecutionTrackingService.createStageExecution(1L, "deploy")).thenReturn(deployStage);
 
-        // Mock RabbitMQ job publisher
-        when(mockRabbitMQJobPublisher.publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any()))
-                .thenReturn(Arrays.asList("job-id-123"));
+                // Mock job executions
+                JobExecution buildJob = new JobExecution("build-job-id", "build-job", "build", "test-pipeline",
+                                LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, buildStage);
+                buildJob.setId(1L);
+                JobExecution testJob = new JobExecution("test-job-id", "test-job", "test", "test-pipeline",
+                                LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, testStage);
+                testJob.setId(2L);
+                JobExecution deployJob = new JobExecution("deploy-job-id", "deploy-job", "deploy", "test-pipeline",
+                                LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, deployStage);
+                deployJob.setId(3L);
 
-        // Act - Execute pipeline
-        PipelineExecutionResponse initialResponse = pipelineExecutionService.executePipeline(request);
-        String executionId = initialResponse.getExecutionId();
+                // Job executions will be created by the service
 
-        // Assert initial response
-        assertNotNull(initialResponse);
-        assertEquals("PENDING", initialResponse.getStatus());
-        assertEquals("Job ordering queued", initialResponse.getMessage());
-        assertNull(initialResponse.getOrderedJobs()); // orderedJobs not available initially
+                // Mock job executor client
+                when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), any(), anyString()))
+                                .thenReturn("job-id-123");
 
-        // Wait for async processing to complete
-        Thread.sleep(1000);
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
 
-        // Check status after async processing
-        PipelineExecutionResponse finalResponse = pipelineExecutionService.getExecutionStatus(executionId);
-        assertNotNull(finalResponse);
-        assertTrue("READY_FOR_DOCKER".equals(finalResponse.getStatus()) ||
-                "EXECUTING".equals(finalResponse.getStatus()),
-                "Status should be READY_FOR_DOCKER or EXECUTING after async processing, but was: "
-                        + finalResponse.getStatus());
+                // Assert
+                assertNotNull(response);
+                assertEquals("READY_FOR_DOCKER", response.getStatus());
+                assertEquals("test-pipeline", response.getPipelineName());
+                assertEquals(3, response.getTotalJobs());
+                assertNotNull(response.getOrderedJobs());
+                assertEquals(3, response.getOrderedJobs().size());
 
-        // Verify orderedJobs are now available
-        assertNotNull(finalResponse.getOrderedJobs());
-        assertEquals(1, finalResponse.getOrderedJobs().size());
-        assertEquals("build-job", finalResponse.getOrderedJobs().get(0).getJobName());
-
-        // Verify job executor was called
-        verify(mockRabbitMQJobPublisher, timeout(5000)).publishJobs(anyString(), anyString(), anyInt(), anyList(), any(), any());
-    }
+                // Verify job ordering: build-job should come first (no dependencies)
+                assertEquals("build-job", response.getOrderedJobs().get(0).getJobName());
+        }
 }
