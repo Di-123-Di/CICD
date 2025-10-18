@@ -16,13 +16,15 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 ### Core Components
 
 ```
-┌─────────────────────┐    ┌──────────────────────┐    ┌─────────────────────┐
-│   CLI Client        │    │  Pipeline Service    │    │  Job Executor       │
-│                     │    │                      │    │  (Docker)           │
-│  - Parse YAML       │───▶│  - Job Ordering      │───▶│  - Execute Jobs     │
-│  - Validate Config  │    │  - Status Tracking   │    │  - Return Results   │
-│  - Poll Status      │◀───│  - Result Aggregation│◀───│  - Status Updates   │
-└─────────────────────┘    └──────────────────────┘    └─────────────────────┘
+┌─────────────────────┐    ┌──────────────────────┐    ┌─────────────────────┐    ┌─────────────────────┐
+│   CLI Client        │    │  Pipeline Service    │    │  Job Executor       │    │   PostgreSQL        │
+│                     │    │                      │    │  (Docker)           │    │   Database          │
+│  - Parse YAML       │───▶│  - Job Ordering      │───▶│  - Execute Jobs     │    │                     │
+│  - Validate Config  │    │  - Database Queries  │    │  - Update Database  │◀───│  - Pipeline Execs   │
+│  - Poll Status      │◀───│  - Status Aggregation│    │  - Track Job Status │───▶│  - Stage Execs      │
+└─────────────────────┘    └──────────────────────┘    └─────────────────────┘    │  - Job Execs        │
+                                │                                                      │  - Status Tracking  │
+                                └──────────────────────────────────────────────────────▶└─────────────────────┘
 ```
 
 ### Key Services
@@ -36,17 +38,18 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 ### ✅ Implemented
 - **Job Dependency Resolution**: Topological sorting of jobs based on `needs` requirements
 - **Non-blocking Processing**: Returns immediately while processing in background thread
-- **Status Polling**: Real-time job status tracking and aggregation
+- **Database-Driven Status Tracking**: Real-time status tracking via PostgreSQL database queries
 - **Real Job Executor Integration**: Docker-based job execution via HTTP API
+- **Database Persistence**: PostgreSQL storage for all execution data
 - **RESTful API**: HTTP endpoints for pipeline operations
 - **Error Handling**: Comprehensive error handling and status reporting
 - **Code Quality**: SpotBugs compliance with defensive copying for data exposure prevention
 
 ### 🔄 In Progress
-- **Real Job Executor Integration**: Docker-based job execution
-- **Database Persistence**: Replace in-memory storage with PostgreSQL
 - **Authentication**: JWT-based authentication
 - **Metrics**: Prometheus metrics and monitoring
+- **Webhooks**: Event notifications
+- **Retry Logic**: Automatic job retry on failure
 
 ## API Endpoints
 
@@ -111,7 +114,7 @@ GET /api/actuator/health
 ```
 PENDING → RUNNING → SUCCESS
     ↓         ↓
-  FAILED ← ERROR
+  FAILED ←────┘
 ```
 
 ### Status Descriptions
@@ -119,23 +122,23 @@ PENDING → RUNNING → SUCCESS
 - **RUNNING**: Job currently executing
 - **SUCCESS**: Job completed successfully
 - **FAILED**: Job failed with error
-- **ERROR**: Unexpected error occurred
+
 
 ## Pipeline Status Lifecycle
 
 ```
-PENDING → READY_FOR_DOCKER → EXECUTING → SUCCESS
+PENDING → READY_FOR_DOCKER → RUNNING → SUCCESS
     ↓            ↓              ↓
-  FAILED ←──── ERROR ←─────── FAILED
+  FAILED ←─────────────────────┘
 ```
 
 ### Status Descriptions
 - **PENDING**: Pipeline received, job ordering queued
-- **READY_FOR_DOCKER**: Jobs ordered, ready for execution
-- **EXECUTING**: Jobs being executed
+- **READY_FOR_DOCKER**: Jobs ordered, ready for execution (API-only status)
+- **RUNNING**: Jobs being executed (matches database status)
 - **SUCCESS**: All jobs completed successfully
 - **FAILED**: One or more jobs failed
-- **ERROR**: Unexpected error occurred
+
 
 ## Configuration
 
@@ -197,12 +200,14 @@ java -jar ../cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file .pipelines/s
 
 ## Real Job Executor Integration
 
-The service now integrates with the real Job Executor Service for Docker-based job execution:
+The service integrates with the real Job Executor Service for Docker-based job execution with database persistence:
 
 ### Features
 - **Docker Integration**: Executes jobs in Docker containers
 - **Real HTTP Communication**: Makes actual HTTP calls to Job Executor Service
-- **Status Tracking**: Real-time job status monitoring
+- **Database Persistence**: All job status updates are stored in PostgreSQL database
+- **No Service Polling**: Pipeline Service does NOT poll Job Executor Service for status updates
+- **Database-Driven Status**: Status is determined by querying the database, not by polling services
 - **Error Handling**: Proper error handling and retry logic
 
 ### Configuration
@@ -212,6 +217,11 @@ The service now integrates with the real Job Executor Service for Docker-based j
 private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
 private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
 ```
+
+### Database Integration
+- **Job Executor Service** creates and updates job executions directly in the database
+- **Pipeline Service** queries the database to determine pipeline status
+- **No inter-service polling** - all communication is database-driven
 
 ## Job Dependency Resolution
 
@@ -287,7 +297,7 @@ deploy-job:
 
 ## Complete Workflow Example
 
-This section demonstrates the complete request/response flow between CLI, Pipeline Service, and Job Executor Service with actual examples.
+This section demonstrates the actual request/response flow between CLI, Pipeline Service, Job Executor Service, and Database with real implementation details.
 
 ### Sample Pipeline Configuration
 ```yaml
@@ -389,7 +399,7 @@ Content-Type: application/json
 **Pipeline Service Response (Immediate):**
 ```json
 {
-  "executionId": "45569446-8c09-4fad-befc-863ebdf3b222",
+  "executionId": "1",
   "status": "PENDING",
   "message": "Job ordering queued",
   "pipelineName": "distributed-ski-resort-pipeline-minimal",
@@ -397,15 +407,34 @@ Content-Type: application/json
 }
 ```
 
-### Step 2: Pipeline Service → Job Executor Service (Job Submission)
+### Step 2: Pipeline Service → Database (Create Pipeline Execution)
 
-**Pipeline Service Request for build-and-test:**
+**Pipeline Service creates pipeline execution in database:**
+```sql
+INSERT INTO pipeline_executions (pipeline_name, start_time, status, run_no, git_hash, git_branch, git_repo)
+VALUES ('distributed-ski-resort-pipeline-minimal', '2025-10-17 15:57:59.412899', 'PENDING', 1, NULL, NULL, NULL);
+```
+
+### Step 3: Pipeline Service → Database (Create Stage Executions)
+
+**Pipeline Service creates stage executions:**
+```sql
+INSERT INTO stage_executions (pipeline_name, stage_name, start_time, status, pipeline_execution_id)
+VALUES ('distributed-ski-resort-pipeline-minimal', 'build', '2025-10-17 15:57:59.47739', 'PENDING', 1);
+
+INSERT INTO stage_executions (pipeline_name, stage_name, start_time, status, pipeline_execution_id)
+VALUES ('distributed-ski-resort-pipeline-minimal', 'test', '2025-10-17 15:57:59.504185', 'PENDING', 1);
+```
+
+### Step 4: Pipeline Service → Job Executor Service (Job Submission)
+
+**Pipeline Service submits jobs to Job Executor Service:**
 ```http
 POST /job-executor/api/jobs/execute
 Content-Type: application/json
 
 {
-  "jobId": "job-uuid-build-test-123",
+  "jobId": "c31bd347-0d9d-4fa1-9300-8b4fec822c7f",
   "jobName": "build-and-test",
   "script": [
     "echo \"=== MINIMAL BUILD AND TEST STAGE ===\"",
@@ -434,137 +463,64 @@ Content-Type: application/json
 **Job Executor Service Response:**
 ```json
 {
-  "jobId": "job-uuid-build-test-123",
+  "jobId": "c31bd347-0d9d-4fa1-9300-8b4fec822c7f",
   "status": "PENDING",
   "message": "Job queued for sequential execution"
 }
 ```
 
-### Step 3: Pipeline Service → Job Executor Service (quick-check Submission)
+### Step 5: Job Executor Service → Database (Create Job Execution)
 
-**Pipeline Service Request for quick-check:**
-```http
-POST /job-executor/api/jobs/execute
-Content-Type: application/json
-
-{
-  "jobId": "job-uuid-quick-check-456",
-  "jobName": "quick-check",
-  "script": [
-    "echo \"=== QUICK VALIDATION CHECK ===\"",
-    "echo \"Validating project structure...\"",
-    "mvn validate",
-    "echo \"Checking for compilation errors...\"",
-    "mvn compile -q",
-    "echo \"Quick validation completed successfully\""
-  ],
-  "workingDirectory": "/Users/amy/7580/tb-cicd",
-  "environment": {},
-  "timeout": 300,
-  "image": "maven:3.8-eclipse-temurin-8",
-  "volumeMounts": {
-    "/Users/amy/7580/tb-cicd": "/workspace"
-  }
-}
+**Job Executor Service creates job execution in database:**
+```sql
+INSERT INTO job_executions (job_id, job_name, stage_name, pipeline_name, start_time, status, stage_execution_id)
+VALUES ('c31bd347-0d9d-4fa1-9300-8b4fec822c7f', 'build-and-test', 'build', 'distributed-ski-resort-pipeline-minimal', '2025-10-17 15:57:59.513252', 'PENDING', 1);
 ```
 
-**Job Executor Service Response:**
-```json
-{
-  "jobId": "job-uuid-quick-check-456",
-  "status": "PENDING",
-  "message": "Job queued for sequential execution"
-}
+### Step 6: Job Executor Service → Database (Update Job Status - RUNNING)
+
+**Job Executor Service updates job status when execution starts:**
+```sql
+UPDATE job_executions 
+SET status = 'RUNNING', updated_at = '2025-10-17 15:57:59.515407'
+WHERE job_id = 'c31bd347-0d9d-4fa1-9300-8b4fec822c7f';
 ```
 
-### Step 4: CLI → Pipeline Service (Status Polling - 2 seconds later)
+### Step 7: Job Executor Service → Database (Update Job Status - SUCCESS)
+
+**Job Executor Service updates job status when execution completes:**
+```sql
+UPDATE job_executions 
+SET status = 'SUCCESS', end_time = '2025-10-17 22:58:08.359159', updated_at = '2025-10-17 22:58:08.381613'
+WHERE job_id = 'c31bd347-0d9d-4fa1-9300-8b4fec822c7f';
+```
+
+### Step 8: CLI → Pipeline Service (Status Polling)
 
 **CLI Request:**
 ```http
-GET /api/pipelines/45569446-8c09-4fad-befc-863ebdf3b222/status
+GET /api/pipelines/1/status
 ```
 
-**Pipeline Service Response (After Job Ordering):**
+**Pipeline Service queries database and responds:**
+```sql
+-- Pipeline Service queries database for status
+SELECT pe.status, pe.pipeline_name, 
+       COUNT(se.id) as total_stages,
+       COUNT(CASE WHEN se.status = 'SUCCESS' THEN 1 END) as completed_stages,
+       COUNT(CASE WHEN se.status = 'FAILED' THEN 1 END) as failed_stages
+FROM pipeline_executions pe
+LEFT JOIN stage_executions se ON pe.id = se.pipeline_execution_id
+WHERE pe.id = 1
+GROUP BY pe.id, pe.status, pe.pipeline_name;
+```
+
+**Pipeline Service Response (During Execution):**
 ```json
 {
-  "executionId": "45569446-8c09-4fad-befc-863ebdf3b222",
+  "executionId": "1",
   "status": "EXECUTING",
-  "message": "Jobs are being executed",
-  "pipelineName": "distributed-ski-resort-pipeline-minimal",
-  "totalJobs": 2,
-  "completedJobs": 0,
-  "failedJobs": 0,
-  "orderedJobs": [
-    {
-      "jobName": "build-and-test",
-      "stageName": "build",
-      "image": "maven:3.8-eclipse-temurin-8",
-      "script": ["echo \"=== MINIMAL BUILD AND TEST STAGE ===\"", "echo \"Checking Java version...\"", "java -version", "echo \"Current working directory:\"", "pwd", "echo \"Installing dependencies first...\"", "mvn clean install -pl swagger-client -am", "echo \"Building main modules...\"", "mvn clean compile -pl server-spring,client-part1", "echo \"Running quick tests...\"", "mvn test -pl server-spring", "echo \"Minimal pipeline completed successfully\""],
-      "needs": []
-    },
-    {
-      "jobName": "quick-check", 
-      "stageName": "test",
-      "image": "maven:3.8-eclipse-temurin-8",
-      "script": ["echo \"=== QUICK VALIDATION CHECK ===\"", "echo \"Validating project structure...\"", "mvn validate", "echo \"Checking for compilation errors...\"", "mvn compile -q", "echo \"Quick validation completed successfully\""],
-      "needs": ["build-and-test"]
-    }
-  ]
-}
-```
-
-### Step 5: Pipeline Service → Job Executor Service (Status Check - build-and-test RUNNING)
-
-**Pipeline Service Request:**
-```http
-GET /job-executor/api/jobs/job-uuid-build-test-123/status
-```
-
-**Job Executor Service Response (During Execution):**
-```json
-{
-  "jobId": "job-uuid-build-test-123",
-  "status": "RUNNING",
-  "message": "Job is currently executing",
-  "startTime": "2024-01-15T10:30:15",
-  "output": "=== MINIMAL BUILD AND TEST STAGE ===\nChecking Java version...\n"
-}
-```
-
-### Step 6: Pipeline Service → Job Executor Service (Status Check - build-and-test SUCCESS)
-
-**Pipeline Service Request:**
-```http
-GET /job-executor/api/jobs/job-uuid-build-test-123/status
-```
-
-**Job Executor Service Response (After Completion):**
-```json
-{
-  "jobId": "job-uuid-build-test-123",
-  "status": "SUCCESS",
-  "message": "Job completed successfully",
-  "startTime": "2024-01-15T10:30:15",
-  "endTime": "2024-01-15T10:30:45",
-  "exitCode": 0,
-  "output": "=== MINIMAL BUILD AND TEST STAGE ===\nChecking Java version...\nopenjdk version \"1.8.0_392\"\nCurrent working directory:\n/workspace\nInstalling dependencies first...\n[INFO] BUILD SUCCESS\nBuilding main modules...\n[INFO] BUILD SUCCESS\nRunning quick tests...\n[INFO] BUILD SUCCESS\nMinimal pipeline completed successfully\n"
-}
-```
-
-
-### Step 7: CLI → Pipeline Service (Status Polling - quick-check RUNNING)
-
-**CLI Request:**
-```http
-GET /api/pipelines/45569446-8c09-4fad-befc-863ebdf3b222/status
-```
-
-**Pipeline Service Response (quick-check RUNNING):**
-```json
-{
-  "executionId": "45569446-8c09-4fad-befc-863ebdf3b222",
-  "status": "EXECUTING",
-  "message": "Pipeline executing: 1/2 jobs completed, 1 running",
+  "message": "Pipeline executing: 1/2 stages completed, 1 running",
   "pipelineName": "distributed-ski-resort-pipeline-minimal",
   "totalJobs": 2,
   "completedJobs": 1,
@@ -572,19 +528,19 @@ GET /api/pipelines/45569446-8c09-4fad-befc-863ebdf3b222/status
 }
 ```
 
-### Step 8: CLI → Pipeline Service (Final Status - SUCCESS)
+### Step 9: CLI → Pipeline Service (Final Status - SUCCESS)
 
 **CLI Request:**
 ```http
-GET /api/pipelines/45569446-8c09-4fad-befc-863ebdf3b222/status
+GET /api/pipelines/1/status
 ```
 
 **Pipeline Service Response (All Jobs Complete):**
 ```json
 {
-  "executionId": "45569446-8c09-4fad-befc-863ebdf3b222",
+  "executionId": "1",
   "status": "SUCCESS",
-  "message": "Pipeline completed successfully: 2/2 jobs completed",
+  "message": "Pipeline completed successfully: 2/2 stages completed",
   "pipelineName": "distributed-ski-resort-pipeline-minimal",
   "totalJobs": 2,
   "completedJobs": 2,
@@ -597,7 +553,7 @@ GET /api/pipelines/45569446-8c09-4fad-befc-863ebdf3b222/status
 Starting pipeline execution via Pipeline Service...
 Sending pipeline to Pipeline Service for job ordering...
 ✓ Jobs ordered and ready for execution
-Execution ID: 45569446-8c09-4fad-befc-863ebdf3b222
+Execution ID: 1
 Status: PENDING
 Message: Job ordering queued
 Progress: 0/2 jobs completed, 0 failed
@@ -609,28 +565,16 @@ Status: SUCCESS
 Completed 2/2 jobs
 ```
 
-### Key Points About the Workflow
+### Key Points About the Real Workflow
 
-1. **Immediate Response**: Pipeline Service returns "PENDING" immediately while processing in background
-2. **Status Transitions**: PENDING → EXECUTING → SUCCESS (RUNNING/READY_FOR_DOCKER happen too quickly to be seen)
-3. **Sequential Execution**: Jobs execute one at a time in dependency order
-4. **Real-time Polling**: CLI polls every 2 seconds for status updates
-5. **Docker Cleanup**: Each container is cleaned up immediately after job completion
-6. **ID Management**: Pipeline Service generates both executionId and jobIds
+1. **Database-Driven Architecture**: All status tracking is done through database queries, not polling
+2. **No Service-to-Service Polling**: Pipeline Service does NOT poll Job Executor Service for status updates
+3. **Job Executor Service Updates Database**: Job Executor Service directly updates job status in the database
+4. **Pipeline Service Reads from Database**: Pipeline Service queries the database to determine pipeline status
+5. **Immediate Response**: Pipeline Service returns "PENDING" immediately while processing in background
+6. **Status Transitions**: PENDING → EXECUTING → SUCCESS based on database state
+7. **Sequential Execution**: Jobs execute one at a time in dependency order via Job Executor Service
+8. **Real-time Polling**: CLI polls every 2 seconds for status updates from Pipeline Service
+9. **Database Persistence**: All execution data is stored in PostgreSQL database
+10. **ID Management**: Pipeline Service generates executionId, Job Executor Service generates jobIds
 
-## Future Enhancements
-
-### Planned Features
-- **Real Docker Integration**: Execute jobs in Docker containers
-- **Database Persistence**: PostgreSQL for data storage
-- **Authentication**: JWT-based security
-- **Metrics**: Prometheus integration
-- **Webhooks**: Event notifications
-- **Retry Logic**: Automatic job retry on failure
-- **Parallel Execution**: Run independent jobs in parallel
-
-### Integration Points
-- **Job Executor Service**: Docker-based job execution
-- **Notification Service**: Email/Slack notifications
-- **Artifact Storage**: S3/MinIO for build artifacts
-- **Secret Management**: Vault integration
