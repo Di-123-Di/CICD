@@ -16,40 +16,19 @@
 
 ## 快速开始
 
-### 1. 环境准备
+### 1. 检查当前状态
 ```bash
-# 检查端口占用
+# 检查端口占用和服务状态
 ./check-ports.sh
-
-# 启动 PostgreSQL 容器
-docker start postgres-cicd
-
-# 启动 RabbitMQ 容器
-docker start cicd-rabbitmq
-
-# 编译项目
-mvn clean package -DskipTests
 ```
 
-### 2. 数据库设置
-```bash
-# 设置数据库（如果第一次运行）
-./setup-database.sh
+**根据检查结果决定下一步：**
 
-# 验证数据库连接
-PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "SELECT 1;"
-```
+- **如果所有端口都空闲** → 按照详细步骤从头开始
+- **如果容器在运行但服务未启动** → 直接启动服务
+- **如果所有服务都在运行** → 直接进行真实项目测试
 
-### 3. 启动服务
-```bash
-# 启动 Pipeline Service
-java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar &
-
-# 启动 Job Executor Service
-java -jar cicd-job-executor-service/target/cicd-job-executor-service-1.0.0-SNAPSHOT.jar &
-```
-
-### 4. 运行真实项目测试
+### 2. 运行真实项目测试（推荐）
 ```bash
 # 进入真实项目目录
 cd /Users/di/Downloads/DistributedSkiResortSystem
@@ -57,6 +36,8 @@ cd /Users/di/Downloads/DistributedSkiResortSystem
 # 运行 CI/CD 管道
 java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file cicd-pipeline.yaml
 ```
+
+**如果遇到问题，请按照下面的详细步骤进行完整设置。**
 
 ---
 
@@ -69,7 +50,9 @@ java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --fi
 
 **预期结果**: 所有端口都应该空闲，或者显示当前占用的进程。
 
-### 1.2 启动 Docker 容器
+### 1.2 启动 Docker 容器（仅在需要时）
+**如果端口检查显示容器未运行，执行以下命令：**
+
 ```bash
 # 启动 PostgreSQL 容器
 docker start postgres-cicd
@@ -82,6 +65,8 @@ docker ps | grep -E "(postgres-cicd|cicd-rabbitmq)"
 ```
 
 **预期结果**: 两个容器都应该显示 `Up` 状态。
+
+**如果容器已经在运行，跳过此步骤。**
 
 ### 1.3 编译项目
 ```bash
@@ -144,28 +129,35 @@ docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 
 ## 第四阶段：启动 CI/CD 服务
 
-### 4.1 启动 Pipeline Service
+### 4.1 检查服务状态
+```bash
+ps aux | grep java | grep -E "(cicd-pipeline|cicd-job-executor)"
+```
+
+**如果服务已经在运行，跳过启动步骤，直接进行验证。**
+
+### 4.2 启动 Pipeline Service（仅在需要时）
 ```bash
 java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar &
 ```
 
 **预期结果**: 服务启动成功，显示 "Started PipelineServiceApplication"。
 
-### 4.2 启动 Job Executor Service
+### 4.3 启动 Job Executor Service（仅在需要时）
 ```bash
 java -jar cicd-job-executor-service/target/cicd-job-executor-service-1.0.0-SNAPSHOT.jar &
 ```
 
 **预期结果**: 服务启动成功，显示 "Started JobExecutorServiceApplication"。
 
-### 4.3 验证服务运行状态
+### 4.4 验证服务运行状态
 ```bash
 ps aux | grep java
 ```
 
 **预期结果**: 看到两个 Java 进程在运行。
 
-### 4.4 验证 CI/CD 队列创建
+### 4.5 验证 CI/CD 队列创建
 ```bash
 docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
