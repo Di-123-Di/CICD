@@ -108,7 +108,16 @@ public class YamlParser {
                        // If stages are already defined in the pipeline, use them directly
                        if (config.getStages() != null && !config.getStages().isEmpty()) {
                            // Stages are already properly defined in the pipeline configuration
-                           // No need to convert from jobs
+                           // Set stage names for jobs that don't have them
+                           for (Stage stage : config.getStages()) {
+                               if (stage.getJobs() != null) {
+                                   for (Job job : stage.getJobs()) {
+                                       if (job.getStage() == null) {
+                                           job.setStage(stage.getName());
+                                       }
+                                   }
+                               }
+                           }
                        } else {
                            // Fallback: Extract jobs from the wrapper and convert them to proper Stage/Job objects
                            List<Stage> stages = convertJobsToStages(wrapper.getJobs(), wrapper.getStages());
