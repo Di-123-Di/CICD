@@ -21,7 +21,7 @@ public class PipelineConfiguration {
     private String description;
     
     @JsonProperty("stages")
-    private List<Stage> stages;
+    private Object stages; // Can be List<String> or List<Stage>
     
     
     @JsonProperty("default")
@@ -87,12 +87,15 @@ public class PipelineConfiguration {
      *
      * @return the stages list
      */
+    @SuppressWarnings("unchecked")
     public List<Stage> getStages() {
-        if (stages != null) {
-            return new ArrayList<>(stages);
-        } else {
-            return null;
+        if (stages instanceof List) {
+            List<?> stagesList = (List<?>) stages;
+            if (!stagesList.isEmpty() && stagesList.get(0) instanceof Stage) {
+                return new ArrayList<>((List<Stage>) stages);
+            }
         }
+        return null;
     }
     
     /**
@@ -106,6 +109,24 @@ public class PipelineConfiguration {
         } else {
             this.stages = null;
         }
+    }
+    
+    /**
+     * Gets the raw stages object (can be List<String> or List<Stage>).
+     *
+     * @return the stages object
+     */
+    public Object getStagesRaw() {
+        return stages;
+    }
+    
+    /**
+     * Sets the raw stages object.
+     *
+     * @param stages the stages object
+     */
+    public void setStagesRaw(Object stages) {
+        this.stages = stages;
     }
     
     

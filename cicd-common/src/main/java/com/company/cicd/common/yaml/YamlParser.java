@@ -111,6 +111,23 @@ public class YamlParser {
                            // This is the teacher's format: stages as string list, jobs at root level
                            List<Stage> stages = convertJobsToStages(wrapper.getJobs(), wrapper.getStages());
                            config.setStages(stages);
+                       } else if (config.getStagesRaw() instanceof List) {
+                           // Check if stages is a list of Stage objects
+                           @SuppressWarnings("unchecked")
+                           List<?> stagesList = (List<?>) config.getStagesRaw();
+                           if (!stagesList.isEmpty() && stagesList.get(0) instanceof Stage) {
+                               // This is the nested format: stages with embedded jobs
+                               // Set stage names for jobs that don't have them
+                               for (Stage stage : config.getStages()) {
+                                   if (stage.getJobs() != null) {
+                                       for (Job job : stage.getJobs()) {
+                                           if (job.getStage() == null) {
+                                               job.setStage(stage.getName());
+                                           }
+                                       }
+                                   }
+                               }
+                           }
                        } else if (config.getStages() != null && !config.getStages().isEmpty()) {
                            // This is the nested format: stages with embedded jobs
                            // Set stage names for jobs that don't have them
