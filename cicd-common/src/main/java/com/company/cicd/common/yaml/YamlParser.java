@@ -102,10 +102,18 @@ public class YamlParser {
                 return new ValidationResult<>(error);
             }
             
-                       // Extract jobs from the wrapper and convert them to proper Stage/Job objects
+                       // Get the pipeline configuration
                        PipelineConfiguration config = wrapper.getPipeline();
-                       List<Stage> stages = convertJobsToStages(wrapper.getJobs(), wrapper.getStages());
-                       config.setStages(stages);
+                       
+                       // If stages are already defined in the pipeline, use them directly
+                       if (config.getStages() != null && !config.getStages().isEmpty()) {
+                           // Stages are already properly defined in the pipeline configuration
+                           // No need to convert from jobs
+                       } else {
+                           // Fallback: Extract jobs from the wrapper and convert them to proper Stage/Job objects
+                           List<Stage> stages = convertJobsToStages(wrapper.getJobs(), wrapper.getStages());
+                           config.setStages(stages);
+                       }
             
             // Check for duplicate job names
             List<ValidationError> duplicateErrors = checkDuplicateJobNames(wrapper.getJobs());
