@@ -2,6 +2,8 @@ package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.company.cicd.common.yaml.StagesDeserializer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +23,7 @@ public class PipelineConfiguration {
     private String description;
     
     @JsonProperty("stages")
+    @JsonDeserialize(using = StagesDeserializer.class)
     private Object stages; // Can be List<String> or List<Stage>
     
     
