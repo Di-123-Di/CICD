@@ -44,6 +44,7 @@ java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --fi
 ## 第一阶段：环境准备和编译
 
 ### 1.1 检查端口占用
+**Terminal 1**: 执行以下命令
 ```bash
 ./check-ports.sh
 ```
@@ -51,8 +52,7 @@ java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --fi
 **预期结果**: 所有端口都应该空闲，或者显示当前占用的进程。
 
 ### 1.2 启动 Docker 容器（仅在需要时）
-**如果端口检查显示容器未运行，执行以下命令：**
-
+**Terminal 1**: 如果端口检查显示容器未运行，执行以下命令
 ```bash
 # 启动 PostgreSQL 容器
 docker start postgres-cicd
@@ -69,6 +69,7 @@ docker ps | grep -E "(postgres-cicd|cicd-rabbitmq)"
 **如果容器已经在运行，跳过此步骤。**
 
 ### 1.3 编译项目
+**Terminal 1**: 执行以下命令
 ```bash
 mvn clean package -DskipTests
 ```
@@ -80,6 +81,7 @@ mvn clean package -DskipTests
 ## 第二阶段：数据库设置和验证
 
 ### 2.1 设置数据库
+**Terminal 1**: 执行以下命令
 ```bash
 ./setup-database.sh
 ```
@@ -87,6 +89,7 @@ mvn clean package -DskipTests
 **预期结果**: 数据库表创建成功，显示 "Database setup completed successfully"。
 
 ### 2.2 验证数据库连接
+**Terminal 1**: 执行以下命令
 ```bash
 PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "SELECT 1;"
 ```
@@ -94,6 +97,7 @@ PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "S
 **预期结果**: 返回 `?column?` 和 `1`。
 
 ### 2.3 检查数据库表
+**Terminal 1**: 执行以下命令
 ```bash
 PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "\dt"
 ```
@@ -105,6 +109,7 @@ PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "\
 ## 第三阶段：RabbitMQ 设置和验证
 
 ### 3.1 验证 RabbitMQ 连接
+**Terminal 1**: 执行以下命令
 ```bash
 ./test-rabbitmq-connection.sh
 ```
@@ -112,13 +117,15 @@ PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "\
 **预期结果**: 所有测试都应该通过，显示 "✓" 标记。
 
 ### 3.2 检查 RabbitMQ 管理界面
-打开浏览器访问: http://localhost:15672
+**浏览器**: 打开浏览器访问
+访问: http://localhost:15672
 - 用户名: admin
 - 密码: admin
 
 **预期结果**: 能够成功登录，看到 RabbitMQ 管理界面。
 
 ### 3.3 检查队列状态
+**Terminal 1**: 执行以下命令
 ```bash
 docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
@@ -130,6 +137,7 @@ docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ## 第四阶段：启动 CI/CD 服务
 
 ### 4.1 检查服务状态
+**Terminal 1**: 执行以下命令
 ```bash
 ps aux | grep java | grep -E "(cicd-pipeline|cicd-job-executor)"
 ```
@@ -137,6 +145,7 @@ ps aux | grep java | grep -E "(cicd-pipeline|cicd-job-executor)"
 **如果服务已经在运行，跳过启动步骤，直接进行验证。**
 
 ### 4.2 启动 Pipeline Service（仅在需要时）
+**Terminal 1**: 执行以下命令
 ```bash
 java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar &
 ```
@@ -144,6 +153,7 @@ java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar 
 **预期结果**: 服务启动成功，显示 "Started PipelineServiceApplication"。
 
 ### 4.3 启动 Job Executor Service（仅在需要时）
+**Terminal 1**: 执行以下命令
 ```bash
 java -jar cicd-job-executor-service/target/cicd-job-executor-service-1.0.0-SNAPSHOT.jar &
 ```
@@ -151,6 +161,7 @@ java -jar cicd-job-executor-service/target/cicd-job-executor-service-1.0.0-SNAPS
 **预期结果**: 服务启动成功，显示 "Started JobExecutorServiceApplication"。
 
 ### 4.4 验证服务运行状态
+**Terminal 1**: 执行以下命令
 ```bash
 ps aux | grep java
 ```
@@ -158,6 +169,7 @@ ps aux | grep java
 **预期结果**: 看到两个 Java 进程在运行。
 
 ### 4.5 验证 CI/CD 队列创建
+**Terminal 1**: 执行以下命令
 ```bash
 docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
@@ -169,6 +181,7 @@ docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ## 第五阶段：真实项目端到端测试
 
 ### 5.1 准备真实项目
+**Terminal 1**: 执行以下命令
 ```bash
 # 进入真实项目目录
 cd /Users/di/Downloads/DistributedSkiResortSystem
@@ -180,6 +193,7 @@ ls -la
 **预期结果**: 看到项目文件和 `cicd-pipeline.yaml` 文件。
 
 ### 5.2 运行 CI/CD 管道
+**Terminal 1**: 执行以下命令
 ```bash
 java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file cicd-pipeline.yaml
 ```
@@ -237,6 +251,7 @@ tail -f /dev/null &  # 这里需要根据实际日志文件路径调整
 ## 第六阶段：验证测试结果
 
 ### 6.1 检查 Pipeline 状态
+**Terminal 1**: 执行以下命令
 ```bash
 curl http://localhost:8080/api/pipelines/1/status
 ```
@@ -244,6 +259,7 @@ curl http://localhost:8080/api/pipelines/1/status
 **预期结果**: 返回 JSON 格式的 pipeline 状态信息。
 
 ### 6.2 检查数据库最终状态
+**Terminal 1**: 执行以下命令
 ```bash
 # 检查 pipeline 执行记录
 PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "SELECT id, pipeline_name, status, start_time, end_time FROM pipeline_executions ORDER BY id DESC LIMIT 3;"
@@ -255,6 +271,7 @@ PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "S
 **预期结果**: 看到完整的执行记录，包括开始和结束时间。
 
 ### 6.3 检查 RabbitMQ 最终状态
+**Terminal 1**: 执行以下命令
 ```bash
 docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
@@ -266,7 +283,7 @@ docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ## 第七阶段：故障恢复测试
 
 ### 7.1 数据库中断测试
-**Terminal 3**: 执行以下命令进行监控
+**Terminal 1**: 执行以下命令进行测试
 
 ```bash
 # 停止 PostgreSQL 容器
@@ -282,7 +299,7 @@ docker start postgres-cicd
 **预期结果**: 数据库中断时 pipeline 应该失败，重启后应该恢复正常。
 
 ### 7.2 RabbitMQ 中断测试
-**Terminal 4**: 执行以下命令进行监控
+**Terminal 1**: 执行以下命令进行测试
 
 ```bash
 # 停止 RabbitMQ 容器
@@ -302,6 +319,7 @@ docker start cicd-rabbitmq
 ## 第八阶段：清理和总结
 
 ### 8.1 停止服务
+**Terminal 1**: 执行以下命令
 ```bash
 # 停止 Java 服务
 pkill -f "cicd-pipeline-service"
@@ -312,6 +330,7 @@ docker stop postgres-cicd cicd-rabbitmq
 ```
 
 ### 8.2 清理端口
+**Terminal 1**: 执行以下命令
 ```bash
 ./check-ports.sh
 ```
@@ -334,6 +353,7 @@ docker stop postgres-cicd cicd-rabbitmq
 ## 常见问题排查
 
 ### 问题1: 端口被占用
+**Terminal 1**: 执行以下命令
 ```bash
 # 查看端口占用
 lsof -i :8080
@@ -346,6 +366,7 @@ kill -9 <PID>
 ```
 
 ### 问题2: 数据库连接失败
+**Terminal 1**: 执行以下命令
 ```bash
 # 检查 PostgreSQL 容器状态
 docker ps | grep postgres
@@ -355,6 +376,7 @@ docker logs postgres-cicd
 ```
 
 ### 问题3: RabbitMQ 连接失败
+**Terminal 1**: 执行以下命令
 ```bash
 # 检查 RabbitMQ 容器状态
 docker ps | grep rabbitmq
@@ -364,6 +386,7 @@ docker logs cicd-rabbitmq
 ```
 
 ### 问题4: 服务启动失败
+**Terminal 1**: 执行以下命令
 ```bash
 # 检查 Java 版本
 java -version
