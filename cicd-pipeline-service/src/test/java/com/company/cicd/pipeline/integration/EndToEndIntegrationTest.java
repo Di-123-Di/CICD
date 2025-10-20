@@ -35,8 +35,6 @@ import static org.mockito.Mockito.*;
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-    "spring.datasource.url=jdbc:h2:mem:testdb",
-    "spring.jpa.hibernate.ddl-auto=create-drop",
     "spring.rabbitmq.host=localhost",
     "spring.rabbitmq.port=5672"
 })
@@ -121,14 +119,14 @@ class EndToEndIntegrationTest {
         when(executionTrackingService.createStageExecution(any(), eq("test")))
             .thenReturn(createMockStageExecution(2L, "test"));
 
-        // Mock job executions
-        when(executionTrackingService.createJobExecution(any(), eq("compile-job"), any()))
+        // Mock job executions - parameters: stageExecutionId, jobId, jobName
+        when(executionTrackingService.createJobExecution(any(), any(), eq("compile-job")))
             .thenReturn(createMockJobExecution(1L, "compile-job"));
-        when(executionTrackingService.createJobExecution(any(), eq("package-job"), any()))
+        when(executionTrackingService.createJobExecution(any(), any(), eq("package-job")))
             .thenReturn(createMockJobExecution(2L, "package-job"));
-        when(executionTrackingService.createJobExecution(any(), eq("unit-test-job"), any()))
+        when(executionTrackingService.createJobExecution(any(), any(), eq("unit-test-job")))
             .thenReturn(createMockJobExecution(3L, "unit-test-job"));
-        when(executionTrackingService.createJobExecution(any(), eq("integration-test-job"), any()))
+        when(executionTrackingService.createJobExecution(any(), any(), eq("integration-test-job")))
             .thenReturn(createMockJobExecution(4L, "integration-test-job"));
 
         // Mock RabbitMQ operations

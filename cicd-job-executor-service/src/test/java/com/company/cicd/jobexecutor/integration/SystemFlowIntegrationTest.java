@@ -5,7 +5,7 @@ import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
 import com.company.cicd.jobexecutor.service.RabbitMQJobProcessor;
 import com.company.cicd.jobexecutor.service.DockerJobExecutor;
-import com.company.cicd.jobexecutor.service.JobStatusUpdateService;
+import com.company.cicd.common.service.JobStatusUpdateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -58,10 +58,10 @@ class SystemFlowIntegrationTest {
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("test-job-1"), eq("RUNNING"), anyString(), any()
+            eq("test-job-1"), eq("RUNNING"), any()
         );
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("test-job-1"), eq("SUCCESS"), anyString(), any()
+            eq("test-job-1"), eq("SUCCESS"), any()
         );
         verify(channel, times(1)).basicAck(123L, false);
         verify(channel, never()).basicNack(anyLong(), anyBoolean(), anyBoolean());
@@ -81,10 +81,10 @@ class SystemFlowIntegrationTest {
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("test-job-2"), eq("RUNNING"), anyString(), any()
+            eq("test-job-2"), eq("RUNNING"), any()
         );
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("test-job-2"), eq("FAILED"), anyString(), any()
+            eq("test-job-2"), eq("FAILED"), any()
         );
         verify(channel, times(1)).basicNack(124L, false, false);
         verify(channel, never()).basicAck(anyLong(), anyBoolean());
@@ -103,7 +103,9 @@ class SystemFlowIntegrationTest {
 
         // Then
         verify(dockerJobExecutor, never()).executeJobSync(any(JobExecutionRequest.class));
-        verify(jobStatusUpdateService, never()).updateJobStatus(anyString(), anyString(), anyString(), any());
+        verify(jobStatusUpdateService, times(1)).updateJobStatus(
+            eq("test-job-3"), eq("FAILED"), any()
+        );
         verify(channel, times(1)).basicNack(125L, false, false);
         verify(channel, never()).basicAck(anyLong(), anyBoolean());
     }
@@ -167,10 +169,10 @@ class SystemFlowIntegrationTest {
 
         // Then
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("status-test-job"), eq("RUNNING"), anyString(), any()
+            eq("status-test-job"), eq("RUNNING"), any()
         );
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("status-test-job"), eq("SUCCESS"), anyString(), any()
+            eq("status-test-job"), eq("SUCCESS"), any()
         );
     }
 
@@ -188,10 +190,10 @@ class SystemFlowIntegrationTest {
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("error-job"), eq("RUNNING"), anyString(), any()
+            eq("error-job"), eq("RUNNING"), any()
         );
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("error-job"), eq("FAILED"), anyString(), any()
+            eq("error-job"), eq("FAILED"), any()
         );
         verify(channel, times(1)).basicNack(132L, false, false);
     }

@@ -192,6 +192,12 @@ public class PipelineValidator {
         List<Stage> stages = config.getStages();
         Set<String> allJobNames = new HashSet<>();
         
+        // Add null check for stages
+        if (stages == null) {
+            errors.add(new ValidationError("pipeline", 0, 0, "Stages list cannot be null", ValidationError.ErrorType.MISSING_REQUIRED_FIELD));
+            return errors;
+        }
+        
         for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
             Stage stage = stages.get(stageIndex);
             if (stage != null && stage.getJobs() != null) {
@@ -304,8 +310,13 @@ public class PipelineValidator {
         List<ValidationError> errors = new ArrayList<>();
         Set<String> allJobNames = getAllJobNames(config);
         
-        for (int stageIndex = 0; stageIndex < config.getStages().size(); stageIndex++) {
-            Stage stage = config.getStages().get(stageIndex);
+        List<Stage> stages = config.getStages();
+        if (stages == null) {
+            return errors; // No stages to validate
+        }
+        
+        for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
+            Stage stage = stages.get(stageIndex);
             if (stage != null && stage.getJobs() != null) {
                 for (int jobIndex = 0; jobIndex < stage.getJobs().size(); jobIndex++) {
                     Job job = stage.getJobs().get(jobIndex);
@@ -343,7 +354,12 @@ public class PipelineValidator {
         }
         
         // Add edges for dependencies
-        for (Stage stage : config.getStages()) {
+        List<Stage> stages = config.getStages();
+        if (stages == null) {
+            return errors; // No stages to validate
+        }
+        
+        for (Stage stage : stages) {
             if (stage != null && stage.getJobs() != null) {
                 for (Job job : stage.getJobs()) {
                     if (job != null && job.getNeeds() != null) {
@@ -475,7 +491,12 @@ public class PipelineValidator {
     private Set<String> getAllJobNames(PipelineConfiguration config) {
         Set<String> jobNames = new HashSet<>();
         
-        for (Stage stage : config.getStages()) {
+        List<Stage> stages = config.getStages();
+        if (stages == null) {
+            return jobNames; // No stages to process
+        }
+        
+        for (Stage stage : stages) {
             if (stage != null && stage.getJobs() != null) {
                 for (Job job : stage.getJobs()) {
                     if (job != null && job.getName() != null) {
@@ -500,7 +521,12 @@ public class PipelineValidator {
         // Validate pipeline-level fields
         validatePipelineTypeMismatches(config, errors);
         
-        for (Stage stage : config.getStages()) {
+        List<Stage> stages = config.getStages();
+        if (stages == null) {
+            return errors; // No stages to validate
+        }
+        
+        for (Stage stage : stages) {
             if (stage != null) {
                 // Validate stage-level fields
                 validateStageTypeMismatches(stage, errors);
@@ -527,8 +553,14 @@ public class PipelineValidator {
         Set<String> jobNames = new HashSet<>();
         List<String> duplicateJobs = new ArrayList<>();
         
+        // Check if stages is null
+        List<Stage> stages = config.getStages();
+        if (stages == null) {
+            return errors; // No stages to validate
+        }
+        
         // Collect all job names from all stages
-        for (Stage stage : config.getStages()) {
+        for (Stage stage : stages) {
             if (stage != null && stage.getJobs() != null) {
                 for (Job job : stage.getJobs()) {
                     if (job != null && job.getName() != null) {

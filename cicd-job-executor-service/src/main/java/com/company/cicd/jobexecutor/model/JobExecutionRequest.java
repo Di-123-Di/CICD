@@ -47,6 +47,12 @@ public class JobExecutionRequest {
     @JsonProperty("pipelineName")
     private String pipelineName;
     
+    @JsonProperty("needs")
+    private List<String> needs;
+    
+    @JsonProperty("environmentVariables")
+    private Map<String, String> environmentVariables;
+    
     // Constructors
     public JobExecutionRequest() {}
     
@@ -163,5 +169,37 @@ public class JobExecutionRequest {
     
     public void setPipelineName(String pipelineName) {
         this.pipelineName = pipelineName;
+    }
+    
+    public List<String> getNeeds() {
+        if (needs != null) {
+            return new ArrayList<>(needs);
+        } else {
+            return null;
+        }
+    }
+    
+    public void setNeeds(List<String> needs) {
+        if (needs != null) {
+            this.needs = new ArrayList<>(needs);
+        } else {
+            this.needs = null;
+        }
+    }
+    
+    public Map<String, String> getEnvironmentVariables() {
+        if (environmentVariables != null) {
+            return new HashMap<>(environmentVariables);
+        } else {
+            return null;
+        }
+    }
+    
+    public void setEnvironmentVariables(Map<String, String> environmentVariables) {
+        if (environmentVariables != null) {
+            this.environmentVariables = new HashMap<>(environmentVariables);
+        } else {
+            this.environmentVariables = null;
+        }
     }
 }

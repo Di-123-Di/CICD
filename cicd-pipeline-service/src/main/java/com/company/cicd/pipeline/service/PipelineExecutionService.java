@@ -112,10 +112,10 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 // Job executions will be created in submitJobsForExecution method
             }
 
-                    // Create execution plan by ordering jobs based on dependencies
-                    List<JobExecutionRequest> orderedJobs = createExecutionPlan(request.getJobs());
+            // Create execution plan by ordering jobs based on dependencies
+            List<JobExecutionRequest> orderedJobs = createExecutionPlan(request.getJobs());
 
-                    logger.info("Job ordering completed with {} jobs in dependency order", orderedJobs.size());
+            logger.info("Job ordering completed with {} jobs in dependency order", orderedJobs.size());
 
             // Submit jobs for execution and start monitoring
             submitJobsForExecution(pipelineExecution.getId(), orderedJobs, request.getWorkingDirectory(),
@@ -310,8 +310,13 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             PipelineExecution pipelineExecution = pipelineExecutionOpt.get();
             
             // Create a map of stage name to stage execution for quick lookup
+            // Handle duplicate stage names by keeping the first occurrence
             Map<String, StageExecution> stageMap = stageExecutions.stream()
-                    .collect(Collectors.toMap(StageExecution::getStageName, stage -> stage));
+                    .collect(Collectors.toMap(
+                        StageExecution::getStageName, 
+                        stage -> stage,
+                        (existing, replacement) -> existing // Keep first occurrence for duplicates
+                    ));
 
             // Create git metadata (you might want to extract this from the request)
             RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata(
@@ -338,6 +343,9 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             executionJobIds.put(pipelineExecutionId, jobIds);
 
             // Also create job executions in database for tracking
+            // Create a mutable copy of jobIds to avoid UnsupportedOperationException
+            List<String> mutableJobIds = new ArrayList<>(jobIds);
+            
             for (JobExecutionRequest job : orderedJobs) {
                 // Find the corresponding stage execution
                 StageExecution stageExecution = stageMap.get(job.getStage());
@@ -347,20 +355,28 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 }
 
                 // Generate job ID (use from RabbitMQ if available)
-                String jobId = jobIds.isEmpty() ? java.util.UUID.randomUUID().toString() : jobIds.get(0);
-                if (!jobIds.isEmpty()) {
-                    jobIds.remove(0); // Remove used ID
+                String jobId = mutableJobIds.isEmpty() ? java.util.UUID.randomUUID().toString() : mutableJobIds.get(0);
+                if (!mutableJobIds.isEmpty()) {
+                    mutableJobIds.remove(0); // Remove used ID
                 }
 
                 // Create job execution in database with the jobId
                 JobExecution jobExecution = executionTrackingService.createJobExecution(
                         stageExecution.getId(), jobId, job.getJobName());
 
-                // Map jobId to jobExecutionId for status updates
-                jobIdToJobExecutionId.put(jobId, jobExecution.getId());
+                // Check if job execution was created successfully
+                if (jobExecution != null) {
+                    // Map jobId to jobExecutionId for status updates
+                    jobIdToJobExecutionId.put(jobId, jobExecution.getId());
+                } else {
+                    logger.error("Failed to create job execution for job: {} in stage: {}", 
+                               job.getJobName(), job.getStage());
+                }
 
-                logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
-                           jobExecution.getId(), job.getJobName(), jobId);
+                if (jobExecution != null) {
+                    logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
+                               jobExecution.getId(), job.getJobName(), jobId);
+                }
             }
 
             logger.info("Successfully published {} jobs to RabbitMQ for execution: {}", 
