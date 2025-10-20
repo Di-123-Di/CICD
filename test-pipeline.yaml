@@ -8,4 +8,3 @@ pipeline:
           script:
             - "echo 'Hello World'"
             - "sleep 2"
-          workingDirectory: "/tmp"
