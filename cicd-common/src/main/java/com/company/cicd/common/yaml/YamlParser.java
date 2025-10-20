@@ -105,9 +105,14 @@ public class YamlParser {
                        // Get the pipeline configuration
                        PipelineConfiguration config = wrapper.getPipeline();
                        
-                       // If stages are already defined in the pipeline, use them directly
-                       if (config.getStages() != null && !config.getStages().isEmpty()) {
-                           // Stages are already properly defined in the pipeline configuration
+                       // Check if this is the teacher's format (stages as string list, jobs at root level)
+                       if (wrapper.getStages() != null && !wrapper.getStages().isEmpty() && 
+                           wrapper.getJobs() != null && !wrapper.getJobs().isEmpty()) {
+                           // This is the teacher's format: stages as string list, jobs at root level
+                           List<Stage> stages = convertJobsToStages(wrapper.getJobs(), wrapper.getStages());
+                           config.setStages(stages);
+                       } else if (config.getStages() != null && !config.getStages().isEmpty()) {
+                           // This is the nested format: stages with embedded jobs
                            // Set stage names for jobs that don't have them
                            for (Stage stage : config.getStages()) {
                                if (stage.getJobs() != null) {

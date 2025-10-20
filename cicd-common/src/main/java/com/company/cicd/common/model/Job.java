@@ -14,7 +14,7 @@ public class Job {
     @JsonProperty("name")
     private String name;
     
-    @JsonProperty(value = "stage", required = false)
+    @JsonProperty("stage")
     private String stage;
     
     @JsonProperty("script")

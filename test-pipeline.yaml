@@ -1,10 +1,11 @@
 pipeline:
   name: "Test Pipeline"
+  description: "A simple test pipeline"
   stages:
-    - name: "Build"
-      jobs:
-        - name: "Test Job"
-          image: "alpine:latest"
-          script:
-            - "echo 'Hello World'"
-            - "sleep 2"
+    - build
+
+# Test job
+test-job:
+  stage: build
+  image: alpine:latest
+  script: "echo 'Hello World' && sleep 2"
