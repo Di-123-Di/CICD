@@ -16,11 +16,11 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Default values
-DB_NAME="cicd_pipeline"
+DB_NAME="cicd_db"
 DB_USER="cicd_user"
 DB_PASSWORD="cicd_password"
 DB_HOST="localhost"
-DB_PORT="5432"
+DB_PORT="5433"
 POSTGRES_USER="postgres"
 
 # Function to print colored output
@@ -55,8 +55,15 @@ check_postgres() {
     fi
     
     if [ -n "$PSQL_PATH" ]; then
-        if $PSQL_PATH -U $POSTGRES_USER -h $DB_HOST -p $DB_PORT -c '\q' 2>/dev/null; then
-            print_success "PostgreSQL is running and accessible"
+        # Try connecting with cicd_user first (for Docker container)
+        if PGPASSWORD=$DB_PASSWORD $PSQL_PATH -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c '\q' 2>/dev/null; then
+            print_success "PostgreSQL is running and accessible with cicd_user"
+            export PSQL_CMD="$PSQL_PATH"
+            export PGPASSWORD=$DB_PASSWORD
+            return 0
+        # Fallback to postgres user (for system PostgreSQL)
+        elif $PSQL_PATH -U $POSTGRES_USER -h $DB_HOST -p $DB_PORT -c '\q' 2>/dev/null; then
+            print_success "PostgreSQL is running and accessible with postgres user"
             export PSQL_CMD="$PSQL_PATH"
             return 0
         else
@@ -71,6 +78,15 @@ check_postgres() {
 
 # Function to create database and user
 create_database_and_user() {
+    print_status "Checking database and user..."
+    
+    # Check if we can connect with cicd_user (Docker container case)
+    if PGPASSWORD=$DB_PASSWORD $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c '\q' 2>/dev/null; then
+        print_success "Database and user already exist (Docker container)"
+        return 0
+    fi
+    
+    # For system PostgreSQL, create database and user
     print_status "Creating database and user..."
     
     # Create database
@@ -101,7 +117,7 @@ setup_schema() {
     print_status "Setting up database schema..."
     
     if [ -f "cicd-database/setup-database.sql" ]; then
-        $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -f cicd-database/setup-database.sql
+        PGPASSWORD=$DB_PASSWORD $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -f cicd-database/setup-database.sql
         print_success "Database schema created successfully"
     else
         print_error "Setup script not found: cicd-database/setup-database.sql"

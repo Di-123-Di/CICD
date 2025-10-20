@@ -3,6 +3,8 @@ package com.company.cicd.pipeline.service;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.pipeline.service.RabbitMQJobPublisher;
+import com.company.cicd.pipeline.service.JobExecutorServiceClient;
 import com.company.cicd.database.entity.*;
 import com.company.cicd.database.service.ExecutionTrackingService;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +30,9 @@ class PipelineExecutionServiceTest {
         private PipelineExecutionService pipelineExecutionService;
 
         @Mock
+        private RabbitMQJobPublisher mockRabbitMQJobPublisher;
+
+        @Mock
         private JobExecutorServiceClient mockJobExecutorClient;
 
         @Mock
@@ -35,8 +40,8 @@ class PipelineExecutionServiceTest {
 
         @BeforeEach
         void setUp() {
-                pipelineExecutionService = new PipelineExecutionService(mockJobExecutorClient,
-                                mockExecutionTrackingService);
+                pipelineExecutionService = new PipelineExecutionService(mockRabbitMQJobPublisher,
+                                mockJobExecutorClient, mockExecutionTrackingService);
         }
 
         @Test
@@ -65,11 +70,20 @@ class PipelineExecutionServiceTest {
                 when(mockExecutionTrackingService.createStageExecution(anyLong(), anyString()))
                                 .thenReturn(mockStageExecution);
 
-                // Job execution will be created by the service
+                // Mock job execution creation
+                JobExecution mockJobExecution = new JobExecution("job-123", "build-job", "build", "test-pipeline", 
+                                LocalDateTime.now(), ExecutionStatus.PENDING, mockStageExecution);
+                mockJobExecution.setId(1L);
+                when(mockExecutionTrackingService.createJobExecution(anyLong(), anyString(), anyString()))
+                                .thenReturn(mockJobExecution);
 
-                // Mock job executor client
-                when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), any(), anyString()))
-                                .thenReturn("job-id-123");
+                // Mock pipeline execution lookup
+                when(mockExecutionTrackingService.findPipelineExecutionById(1L))
+                                .thenReturn(java.util.Optional.of(mockPipelineExecution));
+
+                // Mock RabbitMQ job publisher
+                when(mockRabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
+                                .thenReturn(new java.util.ArrayList<>(Arrays.asList("job-123")));
 
                 // Act
                 PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
@@ -85,10 +99,11 @@ class PipelineExecutionServiceTest {
                 verify(mockExecutionTrackingService).createPipelineExecution("test-pipeline", "abc123", "main",
                                 "https://github.com/test/repo.git");
                 verify(mockExecutionTrackingService).createStageExecution(1L, "build");
+                verify(mockExecutionTrackingService).findPipelineExecutionById(1L);
                 verify(mockExecutionTrackingService).createJobExecution(eq(1L), anyString(), eq("build-job"));
 
-                // Verify job executor was called
-                verify(mockJobExecutorClient).submitJob(any(JobExecutionRequest.class), any(), anyString());
+                // Verify RabbitMQ job publisher was called
+                verify(mockRabbitMQJobPublisher).publishJobs(any(), any(), anyInt(), any(), any(), any());
         }
 
         @Test
@@ -218,9 +233,7 @@ class PipelineExecutionServiceTest {
 
                 // Job executions will be created by the service
 
-                // Mock job executor client
-                when(mockJobExecutorClient.submitJob(any(JobExecutionRequest.class), any(), anyString()))
-                                .thenReturn("job-id-123");
+                // Mock RabbitMQ job publisher - not needed for this test as it only tests ordering
 
                 // Act
                 PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);

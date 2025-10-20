@@ -41,6 +41,12 @@ public class JobExecutionRequest {
     @JsonProperty("volumeMounts")
     private Map<String, String> volumeMounts;
     
+    @JsonProperty("stage")
+    private String stage;
+    
+    @JsonProperty("pipelineName")
+    private String pipelineName;
+    
     // Constructors
     public JobExecutionRequest() {}
     
@@ -141,5 +147,21 @@ public class JobExecutionRequest {
         } else {
             this.volumeMounts = null;
         }
+    }
+    
+    public String getStage() {
+        return stage;
+    }
+    
+    public void setStage(String stage) {
+        this.stage = stage;
+    }
+    
+    public String getPipelineName() {
+        return pipelineName;
+    }
+    
+    public void setPipelineName(String pipelineName) {
+        this.pipelineName = pipelineName;
     }
 }

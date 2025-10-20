@@ -3,6 +3,7 @@ package com.company.cicd.jobexecutor.service;
 import com.company.cicd.jobexecutor.model.JobExecutionRequest;
 import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
+import com.company.cicd.common.service.JobStatusUpdateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,13 +24,16 @@ class RabbitMQJobProcessorTest {
 
     @Mock
     private DockerJobExecutor mockDockerJobExecutor;
+    
+    @Mock
+    private JobStatusUpdateService mockJobStatusUpdateService;
 
     private RabbitMQJobProcessor rabbitMQJobProcessor;
     private JobExecutionRequest validRequest;
 
     @BeforeEach
     void setUp() {
-        rabbitMQJobProcessor = new RabbitMQJobProcessor(mockDockerJobExecutor);
+        rabbitMQJobProcessor = new RabbitMQJobProcessor(mockDockerJobExecutor, mockJobStatusUpdateService);
         
         validRequest = new JobExecutionRequest();
         validRequest.setJobId("test-job-123");

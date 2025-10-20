@@ -79,6 +79,13 @@
             <version>${spring-boot.version}</version>
         </dependency>
 
+        <!-- Common Module -->
+        <dependency>
+            <groupId>com.company.cicd</groupId>
+            <artifactId>cicd-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

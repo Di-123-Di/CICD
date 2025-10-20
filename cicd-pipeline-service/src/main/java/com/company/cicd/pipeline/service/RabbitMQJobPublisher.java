@@ -1,11 +1,14 @@
 package com.company.cicd.pipeline.service;
 
 import com.company.cicd.common.model.ExecutionJob;
+import com.company.cicd.pipeline.config.PipelineRabbitMQConfig;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.JobStatus;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -25,12 +28,19 @@ public class RabbitMQJobPublisher {
 
     private static final Logger logger = LoggerFactory.getLogger(RabbitMQJobPublisher.class);
 
+    private final RabbitTemplate rabbitTemplate;
+
     // Track job statuses for pipeline execution monitoring
     private final Map<String, JobStatus.Status> jobStatuses = new ConcurrentHashMap<>();
     private final Map<String, List<String>> executionJobIds = new ConcurrentHashMap<>();
+    
+    // Track failed stages and pipelines for early termination
+    private final Map<String, Boolean> failedStages = new ConcurrentHashMap<>();
+    private final Map<String, Boolean> failedPipelines = new ConcurrentHashMap<>();
 
-    public RabbitMQJobPublisher() {
-        // Simple constructor for testing
+    @Autowired
+    public RabbitMQJobPublisher(RabbitTemplate rabbitTemplate) {
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     /**
@@ -74,7 +84,7 @@ public class RabbitMQJobPublisher {
     }
 
     /**
-     * Publishes a single job to RabbitMQ.
+     * Publishes a single job to RabbitMQ with early termination check.
      *
      * @param executionId the pipeline execution ID
      * @param pipelineName the pipeline name
@@ -88,8 +98,42 @@ public class RabbitMQJobPublisher {
                            JobExecutionRequest jobRequest, String workingDirectory,
                            GitMetadata gitMetadata) {
         try {
+            // Check for early termination conditions
+            if (shouldSkipJob(jobRequest, pipelineName)) {
+                logger.warn("Skipping job due to previous failure: jobName={}, stage={}, pipeline={}",
+                           jobRequest.getJobName(), jobRequest.getStage(), pipelineName);
+                
+                // Mark job as failed due to early termination
+                String jobId = UUID.randomUUID().toString();
+                jobStatuses.put(jobId, JobStatus.Status.FAILED);
+                return jobId;
+            }
+            
             // Generate unique job ID
             String jobId = UUID.randomUUID().toString();
+            
+            // Create job message for RabbitMQ
+            JobMessage jobMessage = new JobMessage(
+                jobId,
+                jobRequest.getJobName(),
+                jobRequest.getStage(),
+                pipelineName,
+                jobRequest.getImage(),
+                jobRequest.getScript(),
+                jobRequest.getNeeds() != null ? jobRequest.getNeeds() : new ArrayList<>(),
+                workingDirectory,
+                executionId,
+                runNumber,
+                gitMetadata != null ? gitMetadata.getBranch() : null,
+                gitMetadata != null ? gitMetadata.getCommit() : null
+            );
+            
+            // Send message to RabbitMQ
+            rabbitTemplate.convertAndSend(
+                PipelineRabbitMQConfig.JOB_EXCHANGE_NAME,
+                PipelineRabbitMQConfig.JOB_ROUTING_KEY,
+                jobMessage
+            );
             
             // Initialize job status
             jobStatuses.put(jobId, JobStatus.Status.PENDING);
@@ -170,6 +214,145 @@ public class RabbitMQJobPublisher {
             jobRequest.getScript(),
             jobRequest.getNeeds() != null ? jobRequest.getNeeds() : new ArrayList<>()
         );
+    }
+
+    /**
+     * Checks if a job should be skipped due to early termination logic.
+     *
+     * @param jobRequest the job execution request
+     * @param pipelineName the pipeline name
+     * @return true if the job should be skipped, false otherwise
+     */
+    private boolean shouldSkipJob(JobExecutionRequest jobRequest, String pipelineName) {
+        String stage = jobRequest.getStage();
+        
+        // Skip if pipeline has failed
+        if (pipelineName != null && failedPipelines.containsKey(pipelineName)) {
+            logger.debug("Skipping job due to failed pipeline: {}", pipelineName);
+            return true;
+        }
+        
+        // Skip if stage has failed
+        if (stage != null && failedStages.containsKey(stage)) {
+            logger.debug("Skipping job due to failed stage: {}", stage);
+            return true;
+        }
+        
+        return false;
+    }
+
+    /**
+     * Marks a stage as failed to trigger early termination for subsequent jobs.
+     *
+     * @param stage the stage name
+     */
+    public void markStageAsFailed(String stage) {
+        if (stage != null) {
+            failedStages.put(stage, true);
+            logger.info("Marked stage as failed: {}", stage);
+        }
+    }
+
+    /**
+     * Marks a pipeline as failed to trigger early termination for all subsequent jobs.
+     *
+     * @param pipelineName the pipeline name
+     */
+    public void markPipelineAsFailed(String pipelineName) {
+        if (pipelineName != null) {
+            failedPipelines.put(pipelineName, true);
+            logger.info("Marked pipeline as failed: {}", pipelineName);
+        }
+    }
+
+    /**
+     * Clears failure tracking for a pipeline (useful for new pipeline executions).
+     *
+     * @param pipelineName the pipeline name
+     */
+    public void clearPipelineFailureTracking(String pipelineName) {
+        if (pipelineName != null) {
+            failedPipelines.remove(pipelineName);
+            // Also clear stage failures for this pipeline
+            failedStages.entrySet().removeIf(entry -> 
+                entry.getKey().startsWith(pipelineName + "_"));
+            logger.info("Cleared failure tracking for pipeline: {}", pipelineName);
+        }
+    }
+
+    /**
+     * Updates job status and handles early termination logic.
+     *
+     * @param jobId the job ID
+     * @param status the new job status
+     * @param stage the stage name
+     * @param pipelineName the pipeline name
+     */
+    public void updateJobStatus(String jobId, JobStatus.Status status, String stage, String pipelineName) {
+        jobStatuses.put(jobId, status);
+        
+        // Handle failure cases for early termination
+        if (status == JobStatus.Status.FAILED) {
+            if (stage != null) {
+                markStageAsFailed(stage);
+            }
+            if (pipelineName != null) {
+                markPipelineAsFailed(pipelineName);
+            }
+        }
+        
+        logger.info("Updated job status: jobId={}, status={}, stage={}, pipeline={}", 
+                   jobId, status, stage, pipelineName);
+    }
+
+    /**
+     * Job message for RabbitMQ.
+     */
+    public static class JobMessage {
+        private String jobId;
+        private String jobName;
+        private String stage;
+        private String pipelineName;
+        private String image;
+        private List<String> script;
+        private List<String> needs;
+        private String workingDirectory;
+        private String executionId;
+        private Integer runNumber;
+        private String branch;
+        private String commit;
+
+        public JobMessage(String jobId, String jobName, String stage, String pipelineName,
+                         String image, List<String> script, List<String> needs,
+                         String workingDirectory, String executionId, Integer runNumber,
+                         String branch, String commit) {
+            this.jobId = jobId;
+            this.jobName = jobName;
+            this.stage = stage;
+            this.pipelineName = pipelineName;
+            this.image = image;
+            this.script = script;
+            this.needs = needs;
+            this.workingDirectory = workingDirectory;
+            this.executionId = executionId;
+            this.runNumber = runNumber;
+            this.branch = branch;
+            this.commit = commit;
+        }
+
+        // Getters
+        public String getJobId() { return jobId; }
+        public String getJobName() { return jobName; }
+        public String getStage() { return stage; }
+        public String getPipelineName() { return pipelineName; }
+        public String getImage() { return image; }
+        public List<String> getScript() { return script; }
+        public List<String> getNeeds() { return needs; }
+        public String getWorkingDirectory() { return workingDirectory; }
+        public String getExecutionId() { return executionId; }
+        public Integer getRunNumber() { return runNumber; }
+        public String getBranch() { return branch; }
+        public String getCommit() { return commit; }
     }
 
     /**

@@ -140,10 +140,10 @@ The application uses Flyway for database migrations, which is the recommended ap
 mvn clean package
 
 # Or run migrations manually with database credentials
-mvn flyway:migrate -pl cicd-database -Dflyway.url=jdbc:postgresql://localhost:5432/cicd_pipeline -Dflyway.user=cicd_user -Dflyway.password=cicd_password
+mvn flyway:migrate -pl cicd-database -Dflyway.url=jdbc:postgresql://localhost:5433/cicd_db -Dflyway.user=cicd_user -Dflyway.password=cicd_password
 
 # Or set environment variables and run without parameters
-export FLYWAY_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+export FLYWAY_URL=jdbc:postgresql://localhost:5433/cicd_db
 export FLYWAY_USER=cicd_user
 export FLYWAY_PASSWORD=cicd_password
 mvn flyway:migrate -pl cicd-database
@@ -194,11 +194,11 @@ cp env.example .env
 ```bash
 # Database Connection Settings
 DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=cicd_pipeline
+DB_PORT=5433
+DB_NAME=cicd_db
 DB_USER=cicd_user
 DB_PASSWORD=cicd_password
-DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+DB_URL=jdbc:postgresql://localhost:5433/cicd_db
 ```
 
 3. Load environment variables:
@@ -207,7 +207,7 @@ DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
 source .env
 
 # Or set them manually
-export DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+export DB_URL=jdbc:postgresql://localhost:5433/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
 ```
@@ -216,7 +216,7 @@ export DB_PASSWORD=cicd_password
 
 ```bash
 # Set environment variables directly
-export DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+export DB_URL=jdbc:postgresql://localhost:5433/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
 ```
@@ -588,11 +588,11 @@ psql -U cicd_user -d cicd_pipeline
 
 #### 1. Connection Refused
 
-**Error:** `Connection to localhost:5432 refused`
+**Error:** `Connection to localhost:5433 refused`
 
 **Solutions:**
 - Ensure PostgreSQL is running: `brew services start postgresql` (macOS) or `sudo systemctl start postgresql` (Linux)
-- Check if PostgreSQL is listening on port 5432: `netstat -an | grep 5432`
+- Check if PostgreSQL is listening on port 5432: `netstat -an | grep 5433`
 - Verify firewall settings
 
 #### 2. Authentication Failed

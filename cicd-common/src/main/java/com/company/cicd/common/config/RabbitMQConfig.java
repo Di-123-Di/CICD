@@ -6,6 +6,7 @@ import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,6 +20,7 @@ public class RabbitMQConfig {
     // Queue names
     public static final String JOB_QUEUE_NAME = "cicd.job.queue";
     public static final String JOB_DLQ_NAME = "cicd.job.dlq";
+    public static final String JOB_RETRY_EXHAUSTED_DLQ_NAME = "job.retry.exhausted.dlq";
     public static final String JOB_STATUS_QUEUE_NAME = "cicd.job.status.queue";
 
     // Exchange names
@@ -106,6 +108,16 @@ public class RabbitMQConfig {
     }
 
     /**
+     * Dead letter queue for jobs that have exhausted retry attempts.
+     *
+     * @return the retry exhausted dead letter queue
+     */
+    @Bean
+    public Queue jobRetryExhaustedDeadLetterQueue() {
+        return QueueBuilder.durable(JOB_RETRY_EXHAUSTED_DLQ_NAME).build();
+    }
+
+    /**
      * Binding for job queue to job exchange.
      *
      * @param jobQueue the job queue
@@ -113,7 +125,7 @@ public class RabbitMQConfig {
      * @return the binding
      */
     @Bean
-    public Binding jobBinding(Queue jobQueue, DirectExchange jobExchange) {
+    public Binding jobBinding(@Qualifier("jobQueue") Queue jobQueue, @Qualifier("jobExchange") DirectExchange jobExchange) {
         return BindingBuilder
                 .bind(jobQueue)
                 .to(jobExchange)
@@ -128,11 +140,26 @@ public class RabbitMQConfig {
      * @return the binding
      */
     @Bean
-    public Binding jobDeadLetterBinding(Queue jobDeadLetterQueue, DirectExchange jobExchange) {
+    public Binding jobDeadLetterBinding(@Qualifier("jobDeadLetterQueue") Queue jobDeadLetterQueue, @Qualifier("jobExchange") DirectExchange jobExchange) {
         return BindingBuilder
                 .bind(jobDeadLetterQueue)
                 .to(jobExchange)
                 .with(JOB_ROUTING_KEY + ".dlq");
+    }
+
+    /**
+     * Binding for retry exhausted dead letter queue.
+     *
+     * @param jobRetryExhaustedDeadLetterQueue the retry exhausted dead letter queue
+     * @param jobExchange the job exchange
+     * @return the binding
+     */
+    @Bean
+    public Binding jobRetryExhaustedDeadLetterBinding(@Qualifier("jobRetryExhaustedDeadLetterQueue") Queue jobRetryExhaustedDeadLetterQueue, @Qualifier("jobExchange") DirectExchange jobExchange) {
+        return BindingBuilder
+                .bind(jobRetryExhaustedDeadLetterQueue)
+                .to(jobExchange)
+                .with(JOB_ROUTING_KEY + ".retry.exhausted");
     }
 
     // Job status queue configuration
@@ -165,7 +192,7 @@ public class RabbitMQConfig {
      * @return the binding
      */
     @Bean
-    public Binding jobStatusBinding(Queue jobStatusQueue, DirectExchange jobStatusExchange) {
+    public Binding jobStatusBinding(@Qualifier("jobStatusQueue") Queue jobStatusQueue, @Qualifier("jobStatusExchange") DirectExchange jobStatusExchange) {
         return BindingBuilder
                 .bind(jobStatusQueue)
                 .to(jobStatusExchange)
