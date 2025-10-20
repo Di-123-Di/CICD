@@ -72,6 +72,13 @@ public class JobMessageConverter implements MessageConverter {
                 needs = new java.util.ArrayList<>();
             }
             
+            // Parse volumeMounts map
+            @SuppressWarnings("unchecked")
+            Map<String, String> volumeMounts = (Map<String, String>) messageMap.get("volumeMounts");
+            if (volumeMounts == null) {
+                volumeMounts = new java.util.HashMap<>();
+            }
+            
             // Create JobExecutionRequest
             JobExecutionRequest jobRequest = new JobExecutionRequest();
             jobRequest.setJobId(jobId);
@@ -80,7 +87,9 @@ public class JobMessageConverter implements MessageConverter {
             jobRequest.setPipelineName(pipelineName);
             jobRequest.setImage(image);
             jobRequest.setScript(script);
-            jobRequest.setWorkingDirectory(workingDirectory);
+            // Set working directory to container path, not host path
+            jobRequest.setWorkingDirectory("/workspace");
+            jobRequest.setVolumeMounts(volumeMounts);
             
             // Set additional fields that might be needed
             if (executionId != null) {

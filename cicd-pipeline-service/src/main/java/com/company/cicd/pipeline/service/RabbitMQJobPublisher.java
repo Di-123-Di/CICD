@@ -112,6 +112,12 @@ public class RabbitMQJobPublisher {
             // Generate unique job ID
             String jobId = UUID.randomUUID().toString();
             
+            // Create volume mounts for the job
+            Map<String, String> volumeMounts = new HashMap<>();
+            if (workingDirectory != null && !workingDirectory.isEmpty()) {
+                volumeMounts.put(workingDirectory, "/workspace");
+            }
+            
             // Create job message for RabbitMQ
             JobMessage jobMessage = new JobMessage(
                 jobId,
@@ -122,6 +128,7 @@ public class RabbitMQJobPublisher {
                 jobRequest.getScript(),
                 jobRequest.getNeeds() != null ? jobRequest.getNeeds() : new ArrayList<>(),
                 workingDirectory,
+                volumeMounts,
                 executionId,
                 runNumber,
                 gitMetadata != null ? gitMetadata.getBranch() : null,
@@ -317,6 +324,7 @@ public class RabbitMQJobPublisher {
         private List<String> script;
         private List<String> needs;
         private String workingDirectory;
+        private Map<String, String> volumeMounts;
         private String executionId;
         private Integer runNumber;
         private String branch;
@@ -324,8 +332,8 @@ public class RabbitMQJobPublisher {
 
         public JobMessage(String jobId, String jobName, String stage, String pipelineName,
                          String image, List<String> script, List<String> needs,
-                         String workingDirectory, String executionId, Integer runNumber,
-                         String branch, String commit) {
+                         String workingDirectory, Map<String, String> volumeMounts,
+                         String executionId, Integer runNumber, String branch, String commit) {
             this.jobId = jobId;
             this.jobName = jobName;
             this.stage = stage;
@@ -334,6 +342,7 @@ public class RabbitMQJobPublisher {
             this.script = script;
             this.needs = needs;
             this.workingDirectory = workingDirectory;
+            this.volumeMounts = volumeMounts;
             this.executionId = executionId;
             this.runNumber = runNumber;
             this.branch = branch;
@@ -349,6 +358,7 @@ public class RabbitMQJobPublisher {
         public List<String> getScript() { return script; }
         public List<String> getNeeds() { return needs; }
         public String getWorkingDirectory() { return workingDirectory; }
+        public Map<String, String> getVolumeMounts() { return volumeMounts; }
         public String getExecutionId() { return executionId; }
         public Integer getRunNumber() { return runNumber; }
         public String getBranch() { return branch; }

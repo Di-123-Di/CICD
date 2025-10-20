@@ -192,7 +192,7 @@ public class RabbitMQConfig {
      * @return the binding
      */
     @Bean
-    public Binding jobStatusBinding(Queue jobStatusQueue, DirectExchange jobStatusExchange) {
+    public Binding jobStatusBinding(@Qualifier("jobStatusQueue") Queue jobStatusQueue, @Qualifier("jobStatusExchange") DirectExchange jobStatusExchange) {
         return BindingBuilder
                 .bind(jobStatusQueue)
                 .to(jobStatusExchange)

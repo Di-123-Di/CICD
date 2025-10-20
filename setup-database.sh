@@ -112,17 +112,9 @@ create_database_and_user() {
     print_success "Database and user created successfully"
 }
 
-# Function to setup database schema
+# Function to setup database schema (Flyway-managed)
 setup_schema() {
-    print_status "Setting up database schema..."
-    
-    if [ -f "cicd-database/setup-database.sql" ]; then
-        PGPASSWORD=$DB_PASSWORD $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -f cicd-database/setup-database.sql
-        print_success "Database schema created successfully"
-    else
-        print_error "Setup script not found: cicd-database/setup-database.sql"
-        return 1
-    fi
+    print_status "Skipping manual schema creation; Flyway will manage schema on service startup."
 }
 
 # Function to verify setup
@@ -256,10 +248,7 @@ main() {
         exit 1
     fi
     
-    # Verify setup
-    if ! verify_setup; then
-        exit 1
-    fi
+    # Skip table verification; schema is managed by Flyway
     
     # Display connection information
     display_connection_info
