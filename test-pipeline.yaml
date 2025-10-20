@@ -1,10 +1,11 @@
-name: "Test Pipeline"
-stages:
-  - name: "Build"
-    jobs:
-      - name: "Test Job"
-        image: "alpine:latest"
-        script:
-          - "echo 'Hello World'"
-          - "sleep 2"
-        workingDirectory: "/tmp"
+pipeline:
+  name: "Test Pipeline"
+  stages:
+    - name: "Build"
+      jobs:
+        - name: "Test Job"
+          image: "alpine:latest"
+          script:
+            - "echo 'Hello World'"
+            - "sleep 2"
+          workingDirectory: "/tmp"
