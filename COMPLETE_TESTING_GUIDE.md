@@ -130,7 +130,9 @@ PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "\
 docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
 
-**预期结果**: 此时应该只看到基础队列，CI/CD 特定队列会在服务启动后创建。
+**预期结果**: 
+- **如果服务已启动**: 应该看到 `cicd.job.queue`, `cicd.job.dlq`, `cicd.job.status.queue` 等 CI/CD 特定队列
+- **如果服务未启动**: 只看到基础队列，CI/CD 特定队列会在服务启动后创建
 
 ---
 
