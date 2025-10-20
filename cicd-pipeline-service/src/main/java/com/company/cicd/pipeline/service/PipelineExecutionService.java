@@ -86,6 +86,15 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             String executionId = pipelineExecution.getId().toString();
             logger.info("Created pipeline execution with ID: {}", executionId);
 
+            // Update pipeline status to RUNNING after creation
+            try {
+                executionTrackingService.updatePipelineExecution(pipelineExecution.getId(), 
+                        ExecutionStatus.RUNNING, null);
+                logger.info("Updated pipeline execution {} status to RUNNING", executionId);
+            } catch (Exception e) {
+                logger.error("Failed to update pipeline status to RUNNING", e);
+            }
+
             // Group jobs by stage and create stage executions
             Map<String, List<JobExecutionRequest>> jobsByStage = request.getJobs().stream()
                     .collect(Collectors.groupingBy(JobExecutionRequest::getStage));

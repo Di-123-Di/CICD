@@ -100,11 +100,20 @@ public class DockerJobExecutor {
     private String createAndStartContainer(JobExecutionRequest request) {
         try {
             // Create container with volume mounts
+            List<String> script = request.getScript();
+            if (script == null || script.isEmpty()) {
+                throw new IllegalArgumentException("Script cannot be null or empty");
+            }
+            
+            // Join script commands with && for bash execution
+            String scriptCommand = String.join(" && ", script);
+            logger.info("Executing script command: {}", scriptCommand);
+            
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
                     .withName("job-executor-" + request.getJobId())
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
-                    .withCmd("bash", "-c", String.join(" && ", request.getScript()))  // Execute script directly
+                    .withCmd("bash", "-c", scriptCommand)  // Execute script directly
                     .withTty(false)
                     .withStdinOpen(false);
             
@@ -154,12 +163,12 @@ public class DockerJobExecutor {
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();
             
-            // Use logContainerCmd for real-time output instead of exec
+            // Collect logs and wait for container completion using callback
             dockerClient.logContainerCmd(containerId)
                     .withStdOut(true)
                     .withStdErr(true)
                     .withFollowStream(true)
-                    .withTimestamps(true)
+                    .withTimestamps(false)
                     .exec(new com.github.dockerjava.api.async.ResultCallback.Adapter<com.github.dockerjava.api.model.Frame>() {
                         @Override
                         public void onNext(com.github.dockerjava.api.model.Frame item) {
@@ -176,7 +185,7 @@ public class DockerJobExecutor {
                         }
                     }).awaitCompletion();
             
-            // Get container exit code
+            // Get container exit code after completion
             Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
             Integer exitCode = exitCodeLong != null ? exitCodeLong.intValue() : null;
             

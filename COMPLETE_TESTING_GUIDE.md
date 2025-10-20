@@ -14,32 +14,9 @@
 - **Terminal 4**: 监控 RabbitMQ 队列状态
 - **浏览器**: 访问 RabbitMQ 管理界面 (http://localhost:15672)
 
-## 快速开始
+## 开始测试
 
-### 1. 检查当前状态
-```bash
-# 检查端口占用和服务状态
-./check-ports.sh
-```
-
-**根据检查结果决定下一步：**
-
-- **如果所有端口都空闲** → 按照详细步骤从头开始
-- **如果容器在运行但服务未启动** → 直接启动服务
-- **如果所有服务都在运行** → 直接进行真实项目测试
-
-### 2. 运行真实项目测试（推荐）
-```bash
-# 进入真实项目目录
-cd /Users/di/Downloads/DistributedSkiResortSystem
-
-# 运行 CI/CD 管道
-java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file cicd-pipeline.yaml
-```
-
-**如果遇到问题，请按照下面的详细步骤进行完整设置。**
-
----
+请按照下面的详细步骤进行完整的端到端测试。
 
 ## 第一阶段：环境准备和编译
 
@@ -88,6 +65,8 @@ mvn clean package -DskipTests
 
 **预期结果**: 数据库表创建成功，显示 "Database setup completed successfully"。
 
+**重要**: 脚本执行完成后会停留在 psql 提示符（显示 `cicd_db=>`），需要按 `Ctrl+C` 退出才能继续执行下一个命令。
+
 ### 2.2 验证数据库连接
 **Terminal 1**: 执行以下命令
 ```bash
@@ -102,7 +81,11 @@ PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "S
 PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "\dt"
 ```
 
-**预期结果**: 显示 `pipeline_executions`, `stage_executions`, `job_executions` 表。
+**预期结果**: 显示以下表：
+- `pipeline_executions`
+- `stage_executions` 
+- `job_executions`
+- `flyway_schema_history` (Flyway 版本管理表)
 
 ---
 
@@ -131,8 +114,17 @@ docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
 
 **预期结果**: 
-- **如果服务已启动**: 应该看到 `cicd.job.queue`, `cicd.job.dlq`, `cicd.job.status.queue` 等 CI/CD 特定队列
-- **如果服务未启动**: 只看到基础队列，CI/CD 特定队列会在服务启动后创建
+此时，由于 CI/CD 服务尚未启动，RabbitMQ 中应该**没有**任何业务队列。
+
+你可能会看到类似这样的输出：
+```
+Timeout: 60.0 seconds ...
+Listing queues for vhost / ...
+```
+
+这表明 `rabbitmqctl` 命令正在执行，但由于没有业务队列，输出会显示为空或者超时。
+
+**重要提示**: 业务队列（`cicd.job.queue` 等）将在 **第四阶段：启动 CI/CD 服务** 后自动创建。
 
 ---
 
@@ -154,36 +146,49 @@ java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar 
 
 **预期结果**: 服务启动成功，显示 "Started PipelineServiceApplication"。
 
+**注意**: 使用 `&` 让服务在后台运行，终端会立即返回，可以继续输入命令。如果服务在前台运行（显示启动日志后没有返回命令提示符），请按 `Ctrl+C` 终止服务，然后重新启动。
+
 ### 4.3 启动 Job Executor Service（仅在需要时）
-**Terminal 1**: 执行以下命令
+**Terminal 2**: 执行以下命令
 ```bash
+# 打开新终端，进入项目目录
+cd /Users/di/tb-cicd
+
+# 启动 Job Executor Service
 java -jar cicd-job-executor-service/target/cicd-job-executor-service-1.0.0-SNAPSHOT.jar &
 ```
 
 **预期结果**: 服务启动成功，显示 "Started JobExecutorServiceApplication"。
 
-### 4.4 验证服务运行状态
-**Terminal 1**: 执行以下命令
-```bash
-ps aux | grep java
-```
+### 4.4 准备功能测试
+**打开新的 Terminal 3**: 准备进行端到端测试
 
-**预期结果**: 看到两个 Java 进程在运行。
+**注意**: 确保 Terminal 1 和 Terminal 2 中的服务都已成功启动，然后可以直接进行下一步测试。
 
 ### 4.5 验证 CI/CD 队列创建
-**Terminal 1**: 执行以下命令
+**Terminal 3**: 执行以下命令
 ```bash
+# 进入项目目录
+cd /Users/di/tb-cicd
+
+# 检查队列状态
 docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ```
 
-**预期结果**: 现在应该看到 `cicd.job.queue`, `cicd.job.dlq`, `cicd.job.status.queue` 等队列。
+**预期结果**: 应该看到以下队列：
+- `cicd.job.queue` - 作业队列（应该有 1 个消费者）
+- `cicd.job.dlq` - 死信队列
+- `cicd.job.status.queue` - 状态更新队列
+- `job.retry.exhausted.dlq` - 重试耗尽死信队列
+
+**注意**: 队列是在 CI/CD 服务启动时自动创建的，现在验证服务是否正确连接到队列。
 
 ---
 
 ## 第五阶段：真实项目端到端测试
 
 ### 5.1 准备真实项目
-**Terminal 1**: 执行以下命令
+**Terminal 3**: 执行以下命令
 ```bash
 # 进入真实项目目录
 cd /Users/di/Downloads/DistributedSkiResortSystem
@@ -195,7 +200,7 @@ ls -la
 **预期结果**: 看到项目文件和 `cicd-pipeline.yaml` 文件。
 
 ### 5.2 运行 CI/CD 管道
-**Terminal 1**: 执行以下命令
+**Terminal 3**: 执行以下命令
 ```bash
 java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file cicd-pipeline.yaml
 ```
@@ -207,9 +212,18 @@ java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --fi
 - 显示 "Status: RUNNING"
 
 ### 5.3 监控数据库记录变化
-**Terminal 3**: 执行以下命令进行监控
+**打开新的 Terminal 4**: 执行以下命令进行监控
+
+**注意**: 如果系统提示 `zsh: command not found: watch`，需要先安装 watch 命令：
+```bash
+# 安装 watch 命令（macOS 用户）
+brew install watch
+```
 
 ```bash
+# 进入项目目录
+cd /Users/di/tb-cicd
+
 # 监控 pipeline_executions 表
 watch -n 2 "PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c \"SELECT id, pipeline_name, status, start_time FROM pipeline_executions ORDER BY id DESC LIMIT 3;\""
 ```
@@ -217,27 +231,38 @@ watch -n 2 "PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d c
 **预期结果**: 看到新的 pipeline 记录被创建，状态从 PENDING 变为 RUNNING。
 
 ### 5.4 监控 RabbitMQ 队列状态
-**Terminal 4**: 执行以下命令进行监控
+**打开新的 Terminal 5**: 执行以下命令进行监控
+
+**注意**: 如果系统提示 `zsh: command not found: watch`，需要先安装 watch 命令（参考 5.3 的安装说明）。
 
 ```bash
+# 进入项目目录
+cd /Users/di/tb-cicd
+
 # 监控队列消息
 watch -n 2 "docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers"
 ```
 
-**预期结果**: 看到消息在队列中传递，消费者数量为 1。
+**预期结果**: 
+- 消费者数量保持为 1（Job Executor Service 已连接）
+- 消息数量通常为 0（消息被快速消费）
+- 如果看到消息数量 > 0，说明有作业正在处理中
 
 ### 5.5 监控服务日志
-**Terminal 2**: 执行以下命令进行监控
+**打开新的 Terminal 6**: 执行以下命令进行监控
 
 ```bash
-# 监控 Pipeline Service 日志
-tail -f /dev/null &  # 这里需要根据实际日志文件路径调整
+# 进入项目目录
+cd /Users/di/tb-cicd
 
-# 监控 Job Executor Service 日志
-tail -f /dev/null &  # 这里需要根据实际日志文件路径调整
+# 监控 Pipeline Service 日志（如果服务在前台运行，会直接显示日志）
+# 如果服务在后台运行，可以通过以下方式查看进程
+ps aux | grep java | grep -E "(cicd-pipeline|cicd-job-executor)"
 ```
 
 **预期结果**: 看到服务处理消息的日志输出。
+
+**注意**: 由于服务在后台运行，日志可能不会直接显示。可以通过 RabbitMQ 管理界面和数据库监控来观察系统状态。
 
 ### 5.6 检查 RabbitMQ 管理界面
 **浏览器**: 打开新标签页访问
@@ -400,7 +425,6 @@ mvn clean package -DskipTests
 java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar
 ```
 
----
 
 ## 总结
 

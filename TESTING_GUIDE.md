@@ -70,9 +70,10 @@ This indicates the service is ready on port **8082**.
 
 ⚠️ **Wait until Terminal 1 and Terminal 2 both show "Started" messages before proceeding.**
 
+
 ```bash
 cd /Users/di/Downloads/DistributedSkiResortSystem
-/Users/di/tb-cicd/cicd run --file .pipelines/ski-resort-pipeline.yaml -v
+/Users/di/tb-cicd/cicd run --file .pipelines/ski-resort-pipeline-minimal.yaml -v
 ```
 
 **Expected Output**:
@@ -207,14 +208,23 @@ Terminal 1              Terminal 2              Terminal 3         Terminal 4
 
 ## Expected Execution Times
 
-For the ski-resort-pipeline.yaml:
-
+### Full Pipeline (ski-resort-pipeline.yaml):
 - **Job 1 (code-quality)**: ~20-30 seconds
 - **Job 2 (compile-all)**: ~80-100 seconds
 - **Job 3 (test-all)**: ~60-120 seconds (depends on test count)
 - **Job 4 (package-all)**: ~60-90 seconds
+- **Total**: Approximately 4-6 minutes
 
-**Total**: Approximately 4-6 minutes
+### Demo Pipeline (ski-resort-pipeline-demo.yaml):
+- **Job 1 (quick-validate)**: ~10-15 seconds
+- **Job 2 (quick-compile)**: ~30-45 seconds
+- **Job 3 (quick-test)**: ~45-90 seconds
+- **Total**: Approximately 2-3 minutes
+
+### Minimal Pipeline (ski-resort-pipeline-minimal.yaml):
+- **Job 1 (build-and-test)**: ~60-90 seconds
+- **Job 2 (quick-check)**: ~10-20 seconds
+- **Total**: Approximately 1-2 minutes
 
 ---
 
@@ -338,7 +348,7 @@ Sequential job execution completed for jobId: <uuid>, status: SUCCESS
 |----------|---------|------|---------|
 | 1 | Pipeline Service | 8080 | `java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar` |
 | 2 | Job Executor | 8082 | `docker-compose up job-executor-service` |
-| 3 | CLI | - | `/Users/di/tb-cicd/cicd run --file .pipelines/ski-resort-pipeline.yaml -v` |
+| 3 | CLI | - | **Full**: `.pipelines/ski-resort-pipeline.yaml` (4-6 min)<br/>**Demo**: `.pipelines/ski-resort-pipeline-demo.yaml` (2-3 min)<br/>**Minimal**: `.pipelines/ski-resort-pipeline-minimal.yaml` (1-2 min) |
 | 4 | Job Logs Monitor | - | `./monitor-jobs.sh` or `docker logs -f <container-id>` |
 
 ---

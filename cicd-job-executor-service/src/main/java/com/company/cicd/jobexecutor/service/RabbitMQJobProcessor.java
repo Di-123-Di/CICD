@@ -6,7 +6,6 @@ import com.company.cicd.jobexecutor.model.JobExecutionRequest;
 import com.company.cicd.common.service.JobStatusUpdateService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,7 +14,6 @@ import org.springframework.stereotype.Service;
 import com.rabbitmq.client.Channel;
 
 import java.io.IOException;
-import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
@@ -120,6 +118,15 @@ public class RabbitMQJobProcessor {
         }
 
         try {
+            // First, update job status to RUNNING
+            try {
+                jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "RUNNING", 
+                                                     java.time.LocalDateTime.now());
+                logger.info("Updated job status to RUNNING: {}", jobRequest.getJobId());
+            } catch (Exception e) {
+                logger.error("Failed to update job status to RUNNING: {}", jobRequest.getJobId(), e);
+            }
+            
             // Execute the job using DockerJobExecutor
             JobExecutionResponse response = dockerJobExecutor.executeJobSync(jobRequest);
             
@@ -180,6 +187,10 @@ public class RabbitMQJobProcessor {
     /**
      * Publishes job status update.
      * This method can be used to send status updates back to the pipeline service.
+     * 
+     * Note: Currently status updates are handled directly through database updates
+     * via JobStatusUpdateService. This method is kept for future RabbitMQ-based
+     * status publishing if needed.
      *
      * @param jobId the job ID
      * @param status the job status
@@ -189,8 +200,9 @@ public class RabbitMQJobProcessor {
         logger.info("Publishing job status: jobId={}, status={}, message={}", 
                    jobId, status, message);
         
-        // TODO: Implement actual status publishing to RabbitMQ
-        // For now, just log the status update
+        // Status updates are now handled directly through database updates
+        // via JobStatusUpdateService. This method is kept for future use.
+        logger.debug("Job status published (handled via database): jobId={}, status={}", jobId, status);
     }
 
     /**

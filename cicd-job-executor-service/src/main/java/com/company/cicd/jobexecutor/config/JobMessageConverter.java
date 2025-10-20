@@ -1,6 +1,7 @@
 package com.company.cicd.jobexecutor.config;
 
 import com.company.cicd.jobexecutor.model.JobExecutionRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
@@ -8,8 +9,8 @@ import org.springframework.amqp.support.converter.MessageConversionException;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Custom message converter to convert RabbitMQ JobMessage to JobExecutionRequest.
@@ -41,29 +42,36 @@ public class JobMessageConverter implements MessageConverter {
             String messageBody = new String(body, "UTF-8");
             logger.debug("Message body: {}", messageBody);
 
-            // Parse the JSON message to extract JobMessage fields
-            // For now, we'll create a simple parser that extracts the job information
-            // In a real implementation, you would use a proper JSON parser like Jackson
-            
-            // Extract job information from the message
-            // This is a simplified approach - in production, use proper JSON parsing
-            String jobId = extractField(messageBody, "jobId");
-            String jobName = extractField(messageBody, "jobName");
-            String stage = extractField(messageBody, "stage");
-            String pipelineName = extractField(messageBody, "pipelineName");
-            String image = extractField(messageBody, "image");
-            String workingDirectory = extractField(messageBody, "workingDirectory");
-            String executionId = extractField(messageBody, "executionId");
-            String runNumberStr = extractField(messageBody, "runNumber");
-            String branch = extractField(messageBody, "branch");
-            String commit = extractField(messageBody, "commit");
+            // Use Jackson to parse the JSON message
+            ObjectMapper mapper = new ObjectMapper();
+            @SuppressWarnings("unchecked")
+            Map<String, Object> messageMap = mapper.readValue(messageBody, Map.class);
 
-            // Parse script array (simplified - in production, use proper JSON array parsing)
-            List<String> script = parseScriptArray(messageBody);
-            
-            // Parse needs array (simplified - in production, use proper JSON array parsing)
-            List<String> needs = parseNeedsArray(messageBody);
+            // Extract job information from the parsed JSON
+            String jobId = (String) messageMap.get("jobId");
+            String jobName = (String) messageMap.get("jobName");
+            String stage = (String) messageMap.get("stage");
+            String pipelineName = (String) messageMap.get("pipelineName");
+            String image = (String) messageMap.get("image");
+            String workingDirectory = (String) messageMap.get("workingDirectory");
+            String executionId = (String) messageMap.get("executionId");
+            String branch = (String) messageMap.get("branch");
+            String commit = (String) messageMap.get("commit");
 
+            // Parse script array
+            @SuppressWarnings("unchecked")
+            List<String> script = (List<String>) messageMap.get("script");
+            if (script == null) {
+                script = new java.util.ArrayList<>();
+            }
+            
+            // Parse needs array (dependencies)
+            @SuppressWarnings("unchecked")
+            List<String> needs = (List<String>) messageMap.get("needs");
+            if (needs == null) {
+                needs = new java.util.ArrayList<>();
+            }
+            
             // Create JobExecutionRequest
             JobExecutionRequest jobRequest = new JobExecutionRequest();
             jobRequest.setJobId(jobId);
@@ -73,9 +81,23 @@ public class JobMessageConverter implements MessageConverter {
             jobRequest.setImage(image);
             jobRequest.setScript(script);
             jobRequest.setWorkingDirectory(workingDirectory);
+            
+            // Set additional fields that might be needed
+            if (executionId != null) {
+                // Store executionId in environment variables for reference
+                java.util.Map<String, String> environment = new java.util.HashMap<>();
+                environment.put("EXECUTION_ID", executionId);
+                if (branch != null) {
+                    environment.put("GIT_BRANCH", branch);
+                }
+                if (commit != null) {
+                    environment.put("GIT_COMMIT", commit);
+                }
+                jobRequest.setEnvironment(environment);
+            }
 
-            logger.info("Successfully converted message to JobExecutionRequest: jobId={}, jobName={}, stage={}", 
-                       jobId, jobName, stage);
+            logger.info("Successfully converted message to JobExecutionRequest: jobId={}, jobName={}, stage={}, script={}", 
+                       jobId, jobName, stage, script);
 
             return jobRequest;
 
@@ -85,78 +107,4 @@ public class JobMessageConverter implements MessageConverter {
         }
     }
 
-    /**
-     * Extract a field value from JSON-like message body.
-     * This is a simplified parser - in production, use proper JSON parsing.
-     */
-    private String extractField(String messageBody, String fieldName) {
-        try {
-            String pattern = "\"" + fieldName + "\"\\s*:\\s*\"([^\"]+)\"";
-            java.util.regex.Pattern p = java.util.regex.Pattern.compile(pattern);
-            java.util.regex.Matcher m = p.matcher(messageBody);
-            if (m.find()) {
-                return m.group(1);
-            }
-            return null;
-        } catch (Exception e) {
-            logger.warn("Failed to extract field {}: {}", fieldName, e.getMessage());
-            return null;
-        }
-    }
-
-    /**
-     * Parse script array from JSON-like message body.
-     * This is a simplified parser - in production, use proper JSON array parsing.
-     */
-    private List<String> parseScriptArray(String messageBody) {
-        List<String> script = new java.util.ArrayList<>();
-        try {
-            // Look for script array in the message
-            String pattern = "\"script\"\\s*:\\s*\\[([^\\]]+)\\]";
-            java.util.regex.Pattern p = java.util.regex.Pattern.compile(pattern);
-            java.util.regex.Matcher m = p.matcher(messageBody);
-            if (m.find()) {
-                String scriptContent = m.group(1);
-                // Split by comma and clean up quotes
-                String[] parts = scriptContent.split(",");
-                for (String part : parts) {
-                    String cleaned = part.trim().replaceAll("^\"|\"$", "");
-                    if (!cleaned.isEmpty()) {
-                        script.add(cleaned);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            logger.warn("Failed to parse script array: {}", e.getMessage());
-        }
-        return script;
-    }
-
-    /**
-     * Parse needs array from JSON-like message body.
-     * This is a simplified parser - in production, use proper JSON array parsing.
-     */
-    private List<String> parseNeedsArray(String messageBody) {
-        List<String> needs = new java.util.ArrayList<>();
-        try {
-            // Look for needs array in the message
-            String pattern = "\"needs\"\\s*:\\s*\\[([^\\]]+)\\]";
-            java.util.regex.Pattern p = java.util.regex.Pattern.compile(pattern);
-            java.util.regex.Matcher m = p.matcher(messageBody);
-            if (m.find()) {
-                String needsContent = m.group(1);
-                // Split by comma and clean up quotes
-                String[] parts = needsContent.split(",");
-                for (String part : parts) {
-                    String cleaned = part.trim().replaceAll("^\"|\"$", "");
-                    if (!cleaned.isEmpty()) {
-                        needs.add(cleaned);
-                    }
-                }
-            }
-        } catch (Exception e) {
-            logger.warn("Failed to parse needs array: {}", e.getMessage());
-        }
-        return needs;
-    }
 }
