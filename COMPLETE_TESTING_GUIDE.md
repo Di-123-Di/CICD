@@ -8,13 +8,11 @@
 
 在测试过程中，建议使用多个终端窗口来并行监控不同组件：
 
-- **终端1**: 主要操作终端，执行测试命令
-- **终端2**: 监控服务日志和状态
-- **终端3**: 监控数据库记录变化
-- **终端4**: 监控 RabbitMQ 队列状态
+- **Terminal 1**: 主要操作终端，执行测试命令
+- **Terminal 2**: 监控服务日志和状态
+- **Terminal 3**: 监控数据库记录变化
+- **Terminal 4**: 监控 RabbitMQ 队列状态
 - **浏览器**: 访问 RabbitMQ 管理界面 (http://localhost:15672)
-
-> **💡 提示**: 文档中标注了 `💡 提示` 的地方，建议打开新的终端窗口进行监控操作。
 
 ## 快速开始
 
@@ -201,7 +199,7 @@ java -jar /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --fi
 - 显示 "Status: RUNNING"
 
 ### 5.3 监控数据库记录变化
-💡 **提示**: 建议在新终端中执行以下命令进行监控
+**Terminal 3**: 执行以下命令进行监控
 
 ```bash
 # 监控 pipeline_executions 表
@@ -211,7 +209,7 @@ watch -n 2 "PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d c
 **预期结果**: 看到新的 pipeline 记录被创建，状态从 PENDING 变为 RUNNING。
 
 ### 5.4 监控 RabbitMQ 队列状态
-💡 **提示**: 建议在新终端中执行以下命令进行监控
+**Terminal 4**: 执行以下命令进行监控
 
 ```bash
 # 监控队列消息
@@ -221,7 +219,7 @@ watch -n 2 "docker exec cicd-rabbitmq rabbitmqctl list_queues name messages cons
 **预期结果**: 看到消息在队列中传递，消费者数量为 1。
 
 ### 5.5 监控服务日志
-💡 **提示**: 建议在新终端中执行以下命令进行监控
+**Terminal 2**: 执行以下命令进行监控
 
 ```bash
 # 监控 Pipeline Service 日志
@@ -234,7 +232,7 @@ tail -f /dev/null &  # 这里需要根据实际日志文件路径调整
 **预期结果**: 看到服务处理消息的日志输出。
 
 ### 5.6 检查 RabbitMQ 管理界面
-💡 **提示**: 建议在浏览器中打开新标签页
+**浏览器**: 打开新标签页访问
 
 访问: http://localhost:15672
 - 进入 "Queues" 页面
@@ -276,7 +274,7 @@ docker exec cicd-rabbitmq rabbitmqctl list_queues name messages consumers
 ## 第七阶段：故障恢复测试
 
 ### 7.1 数据库中断测试
-💡 **提示**: 建议在新终端中执行以下命令进行监控
+**Terminal 3**: 执行以下命令进行监控
 
 ```bash
 # 停止 PostgreSQL 容器
@@ -292,7 +290,7 @@ docker start postgres-cicd
 **预期结果**: 数据库中断时 pipeline 应该失败，重启后应该恢复正常。
 
 ### 7.2 RabbitMQ 中断测试
-💡 **提示**: 建议在新终端中执行以下命令进行监控
+**Terminal 4**: 执行以下命令进行监控
 
 ```bash
 # 停止 RabbitMQ 容器
