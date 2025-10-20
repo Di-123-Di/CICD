@@ -187,34 +187,78 @@ public class YamlParser {
     /**
      * Converts job definitions from the wrapper to proper Stage/Job objects.
      * This method groups jobs by their stage and creates appropriate Stage objects.
+     * Supports both teacher's format (jobs as objects) and nested format (jobs as lists).
      */
     private List<Stage> convertJobsToStages(Map<String, Object> jobs, List<String> stageNames) {
         if (jobs == null || jobs.isEmpty()) {
             return new ArrayList<>();
         }
-        
+
         // Create a map to group jobs by stage
         Map<String, List<Job>> stageJobs = new HashMap<>();
-        
+
         for (Map.Entry<String, Object> entry : jobs.entrySet()) {
             String jobName = entry.getKey();
             Object jobData = entry.getValue();
-            
-            if (jobData instanceof List) {
+
+            // Handle teacher's format: job is a direct object
+            if (jobData instanceof Map) {
+                @SuppressWarnings("unchecked")
+                Map<String, Object> jobMap = (Map<String, Object>) jobData;
+                
+                String stageName = (String) jobMap.get("stage");
+                String image = (String) jobMap.get("image");
+                Object scriptObj = jobMap.get("script");
+                Object needsObj = jobMap.get("needs");
+                
+                List<String> script = null;
+                List<String> needs = null;
+                
+                if (scriptObj instanceof String) {
+                    // Single script command
+                    script = List.of((String) scriptObj);
+                } else if (scriptObj instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<String> scriptList = (List<String>) scriptObj;
+                    script = scriptList;
+                }
+                
+                if (needsObj instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<String> needsList = (List<String>) needsObj;
+                    needs = needsList;
+                }
+                
+                if (stageName != null) {
+                    // Create Job object
+                    Job job = new Job(jobName, stageName, script);
+                    if (image != null) {
+                        job.setImage(image);
+                    }
+                    if (needs != null) {
+                        job.setNeeds(needs);
+                    }
+
+                    // Add to stage
+                    stageJobs.computeIfAbsent(stageName, k -> new ArrayList<>()).add(job);
+                }
+            }
+            // Handle nested format: job is a list (legacy support)
+            else if (jobData instanceof List) {
                 @SuppressWarnings("unchecked")
                 List<Object> jobList = (List<Object>) jobData;
-                
+
                 // Extract job properties
                 String stageName = null;
                 String image = null;
                 List<String> script = null;
                 List<String> needs = null;
-                
+
                 for (Object item : jobList) {
                     if (item instanceof Map) {
                         @SuppressWarnings("unchecked")
                         Map<String, Object> jobMap = (Map<String, Object>) item;
-                        
+
                         if (jobMap.containsKey("stage")) {
                             stageName = (String) jobMap.get("stage");
                         }
@@ -239,7 +283,7 @@ public class YamlParser {
                         }
                     }
                 }
-                
+
                 if (stageName != null) {
                     // Create Job object
                     Job job = new Job(jobName, stageName, script);
@@ -249,13 +293,13 @@ public class YamlParser {
                     if (needs != null) {
                         job.setNeeds(needs);
                     }
-                    
+
                     // Add to stage
                     stageJobs.computeIfAbsent(stageName, k -> new ArrayList<>()).add(job);
                 }
             }
         }
-        
+
         // Create Stage objects
         List<Stage> stages = new ArrayList<>();
         for (Map.Entry<String, List<Job>> entry : stageJobs.entrySet()) {
@@ -264,7 +308,7 @@ public class YamlParser {
             Stage stage = new Stage(stageName, stageJobList);
             stages.add(stage);
         }
-        
+
         return stages;
     }
     
