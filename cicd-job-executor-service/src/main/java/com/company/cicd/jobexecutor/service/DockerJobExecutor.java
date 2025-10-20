@@ -113,7 +113,7 @@ public class DockerJobExecutor {
                     .withName("job-executor-" + request.getJobId())
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
-                    .withCmd("bash", "-c", scriptCommand)  // Execute script directly
+                    .withCmd("sh", "-c", scriptCommand)  // Execute script directly using sh for better compatibility
                     .withTty(false)
                     .withStdinOpen(false);
             
