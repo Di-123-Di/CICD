@@ -13,7 +13,7 @@ spring:
   
   # Database Configuration
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cicd_db}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cicd_db?serverTimezone=UTC}
     username: ${SPRING_DATASOURCE_USERNAME:cicd_user}
     password: ${SPRING_DATASOURCE_PASSWORD:cicd_password}
     driver-class-name: org.postgresql.Driver
@@ -27,13 +27,15 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
+        jdbc:
+          time_zone: UTC
   
   # Flyway Configuration
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
     locations: classpath:db/migration
     baseline-on-migrate: true
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cicd_db}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cicd_db?serverTimezone=UTC}
     user: ${SPRING_DATASOURCE_USERNAME:cicd_user}
     password: ${SPRING_DATASOURCE_PASSWORD:cicd_password}
 

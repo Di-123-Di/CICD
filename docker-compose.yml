@@ -3,31 +3,11 @@
 #
 # Note: 
 # - Pipeline Service runs locally (mvn spring-boot:run), not in Docker
-# - RabbitMQ runs locally (not in Docker) - use setup-rabbitmq-local.sh
+# - PostgreSQL runs locally (not in Docker) - use local PostgreSQL installation
+# - RabbitMQ runs locally (not in Docker) - use local RabbitMQ installation
 # - Only Job Executor Service needs to be containerized for Docker-based job execution
 
 services:
-  # PostgreSQL database for development
-  postgres:
-    image: postgres:15
-    container_name: postgres
-    environment:
-      POSTGRES_DB: ${DB_NAME:-cicd_db}
-      POSTGRES_USER: ${DB_USER:-cicd_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-cicd_password}
-      POSTGRES_HOST_AUTH_METHOD: trust
-    ports:
-      - "${DB_PORT:-5433}:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./cicd-database/src/main/resources/db/migration:/docker-entrypoint-initdb.d
-    networks:
-      - cicd-network
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cicd_user -d cicd_db"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   # Job Executor Service - Executes individual jobs in Docker containers
   job-executor-service:
@@ -41,8 +21,8 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
       - DOCKER_HOST=unix:///var/run/docker.sock
       - LOGGING_LEVEL_COM_COMPANY_CICD=${LOG_LEVEL_CICD:-DEBUG}
-      # Database connection (PostgreSQL in Docker network)
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${DB_NAME:-cicd_db}
+      # Database connection (Local PostgreSQL)
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/${DB_NAME:-cicd_db}?serverTimezone=UTC
       - SPRING_DATASOURCE_USERNAME=${DB_USER:-cicd_user}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-cicd_password}
       # RabbitMQ connection (local installation)

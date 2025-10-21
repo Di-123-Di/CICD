@@ -20,7 +20,7 @@ DB_NAME="cicd_db"
 DB_USER="cicd_user"
 DB_PASSWORD="cicd_password"
 DB_HOST="localhost"
-DB_PORT="5433"
+DB_PORT="5432"
 POSTGRES_USER="postgres"
 
 # Function to print colored output

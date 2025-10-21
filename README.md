@@ -51,7 +51,7 @@ The system uses environment variables for configuration. You can use a `.env` fi
    ```bash
    # Database Configuration
    DB_HOST=localhost
-   DB_PORT=5433
+   DB_PORT=5432
    DB_NAME=cicd_db
    DB_USER=cicd_user
    DB_PASSWORD=cicd_password
@@ -578,7 +578,7 @@ Local Environment:
 ├── CLI Tool (local execution)
 ├── Pipeline Service (Spring Boot - port 8080)
 ├── Job Executor Service (Spring Boot - port 8082)
-├── PostgreSQL Database (Docker - port 5433)
+├── PostgreSQL Database (Local - port 5432)
 └── RabbitMQ Message Broker (Local installation - port 5672, 15672)
 ```
 
@@ -788,7 +788,7 @@ pkill -f "JobExecutorServiceApplication"
 # Check if CI/CD ports are free
 lsof -i :8080  # Pipeline Service
 lsof -i :8082  # Job Executor Service
-lsof -i :5433  # PostgreSQL
+lsof -i :5432  # PostgreSQL
 lsof -i :5672  # RabbitMQ
 
 # Check all listening ports

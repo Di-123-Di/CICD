@@ -19,7 +19,7 @@ NC='\033[0m' # No Color
 DB_NAME="cicd_db"
 DB_USER="cicd_user"
 DB_HOST="localhost"
-DB_PORT="5433"
+DB_PORT="5432"
 
 # Global test pipeline name
 TEST_PIPELINE_NAME=""

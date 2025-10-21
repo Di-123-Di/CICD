@@ -62,8 +62,8 @@ print_success "Test volumes removed"
 print_status "Cleaning up test database data..."
 
 # Check if local PostgreSQL is running
-if pg_isready -h localhost -p 5433 -U cicd_user 2>/dev/null; then
-    PGPASSWORD=cicd_password psql -h localhost -p 5433 -U cicd_user -d cicd_db -c "
+if pg_isready -h localhost -p 5432 -U cicd_user 2>/dev/null; then
+    PGPASSWORD=cicd_password psql -h localhost -p 5432 -U cicd_user -d cicd_db -c "
         DELETE FROM job_executions WHERE pipeline_name LIKE 'test-%' OR pipeline_name LIKE 'e2e-%';
         DELETE FROM stage_executions WHERE pipeline_name LIKE 'test-%' OR pipeline_name LIKE 'e2e-%';
         DELETE FROM pipeline_executions WHERE pipeline_name LIKE 'test-%' OR pipeline_name LIKE 'e2e-%';

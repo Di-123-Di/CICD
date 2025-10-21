@@ -124,7 +124,7 @@ If you need to run migrations manually for troubleshooting:
 ```bash
 # Run migrations manually
 mvn -pl cicd-database flyway:migrate \
-  -Dflyway.url=jdbc:postgresql://localhost:5433/cicd_db \
+  -Dflyway.url=jdbc:postgresql://localhost:5432/cicd_db \
   -Dflyway.user=cicd_user \
   -Dflyway.password=cicd_password
 ```
@@ -166,11 +166,11 @@ cp env.example .env
 ```bash
 # Database Connection Settings
 DB_HOST=localhost
-DB_PORT=5433
+DB_PORT=5432
 DB_NAME=cicd_db
 DB_USER=cicd_user
 DB_PASSWORD=cicd_password
-DB_URL=jdbc:postgresql://localhost:5433/cicd_db
+DB_URL=jdbc:postgresql://localhost:5432/cicd_db
 
 # RabbitMQ Settings
 RABBITMQ_HOST=localhost
@@ -192,7 +192,7 @@ source .env
 source .env
 
 # Or set them manually
-export DB_URL=jdbc:postgresql://localhost:5433/cicd_db
+export DB_URL=jdbc:postgresql://localhost:5432/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
 ```
@@ -201,7 +201,7 @@ export DB_PASSWORD=cicd_password
 
 ```bash
 # Set environment variables directly
-export DB_URL=jdbc:postgresql://localhost:5433/cicd_db
+export DB_URL=jdbc:postgresql://localhost:5432/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
 export RABBITMQ_HOST=localhost
@@ -577,11 +577,11 @@ psql -U cicd_user -d cicd_pipeline
 
 #### 1. Connection Refused
 
-**Error:** `Connection to localhost:5433 refused`
+**Error:** `Connection to localhost:5432 refused`
 
 **Solutions:**
 - Ensure PostgreSQL is running: `brew services start postgresql` (macOS) or `sudo systemctl start postgresql` (Linux)
-- Check if PostgreSQL is listening on port 5432: `netstat -an | grep 5433`
+- Check if PostgreSQL is listening on port 5432: `netstat -an | grep 5432`
 - Verify firewall settings
 
 #### 2. Authentication Failed

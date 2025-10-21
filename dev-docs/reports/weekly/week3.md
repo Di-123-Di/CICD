@@ -10,6 +10,7 @@
 | [[Service] Create Pipeline Service with execution orchestration](https://github.com/CS7580-SEA-2025/tb-cicd/issues/30) | L | @linmengl28 |
 | [[Service] Create Job Executor Service with Docker support](https://github.com/CS7580-SEA-2025/tb-cicd/issues/31) | L | @Di-123-Di |
 | [[Common] Create complete data models and DTOs](https://github.com/CS7580-SEA-2025/tb-cicd/issues/32) | S | @linmengl28 |
+| [[Integration] End-to-end pipeline execution](https://github.com/CS7580-SEA-2025/tb-cicd/issues/33) | S | @Di-123-Di |
 | [[Demo] Prepare end-to-end demo and Sprint 3 weekly report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/34) | M | @Di-123-Di |
 
 
@@ -21,14 +22,14 @@
 
 | Task | Weight | Assigned |
 |------|--------|----------|
-| [[Storage] Design and implement execution history data model](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[Storage] Implement local storage for pipeline/stage/job execution records](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[CLI] Implement report command structure and argument parsing](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[CLI] Implement report views: pipeline and run reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[CLI] Implement report views: stage and job reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
-| [[Integration] Wire CLI report command with storage backend](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Testing] Add end-to-end tests for full pipeline execution flow](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[Documentation] Update README and create Week 4 weekly report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
+| [[Storage] Design and implement execution history data model](https://github.com/CS7580-SEA-2025/tb-cicd/issues/41) | M | @linmengl28 |
+| [[Storage] Implement local file-based storage for execution records](https://github.com/CS7580-SEA-2025/tb-cicd/issues/42) | M | @linmengl28 |
+| [[CLI] Implement report command structure and argument parsing](https://github.com/CS7580-SEA-2025/tb-cicd/issues/43) | M | @Di-123-Di |
+| [[CLI] Implement YAML formatters for pipeline and run reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/44) | M | @Di-123-Di |
+| [[CLI] Implement YAML formatters for stage and job reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/45) | S | @linmengl28 |
+| [[Integration] Wire report command with storage backend](https://github.com/CS7580-SEA-2025/tb-cicd/issues/46) | S | @Di-123-Di |
+| [[Testing] End-to-end tests for pipeline execution with report retrieval](https://github.com/CS7580-SEA-2025/tb-cicd/issues/47) | M | @Di-123-Di |
+| [[Documentation] Update README and create Week 4 weekly report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/48) | S | @linmengl28 |
 
 ## What worked this week?
 
