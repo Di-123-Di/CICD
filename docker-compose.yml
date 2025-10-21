@@ -22,7 +22,7 @@ services:
       - DOCKER_HOST=unix:///var/run/docker.sock
       - LOGGING_LEVEL_COM_COMPANY_CICD=${LOG_LEVEL_CICD:-DEBUG}
       # Database connection (Local PostgreSQL)
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/${DB_NAME:-cicd_db}?serverTimezone=UTC
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/${DB_NAME:-cicd_db}
       - SPRING_DATASOURCE_USERNAME=${DB_USER:-cicd_user}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-cicd_password}
       # RabbitMQ connection (local installation)
