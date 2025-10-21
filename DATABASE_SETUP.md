@@ -171,11 +171,24 @@ DB_NAME=cicd_db
 DB_USER=cicd_user
 DB_PASSWORD=cicd_password
 DB_URL=jdbc:postgresql://localhost:5433/cicd_db
+
+# RabbitMQ Settings
+RABBITMQ_HOST=localhost
+RABBITMQ_PORT=5672
+RABBITMQ_USERNAME=admin
+RABBITMQ_PASSWORD=admin
+
+# Service Ports
+PIPELINE_SERVICE_PORT=8080
+JOB_EXECUTOR_SERVICE_PORT=8082
 ```
 
 3. Load environment variables:
 ```bash
-# Load .env file (if using a tool like dotenv)
+# Load .env file using the provided script
+source .env
+
+# Or load manually
 source .env
 
 # Or set them manually
@@ -191,6 +204,10 @@ export DB_PASSWORD=cicd_password
 export DB_URL=jdbc:postgresql://localhost:5433/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
+export RABBITMQ_HOST=localhost
+export RABBITMQ_PORT=5672
+export RABBITMQ_USERNAME=admin
+export RABBITMQ_PASSWORD=admin
 ```
 
 #### Option C: Using Configuration Files

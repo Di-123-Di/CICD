@@ -53,7 +53,7 @@ class SystemFlowIntegrationTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(successResponse);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 123L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
@@ -76,7 +76,7 @@ class SystemFlowIntegrationTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(failedResponse);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 124L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
@@ -99,7 +99,7 @@ class SystemFlowIntegrationTest {
         rabbitMQJobProcessor.markStageAsFailed("build");
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 125L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(dockerJobExecutor, never()).executeJobSync(any(JobExecutionRequest.class));
@@ -125,10 +125,10 @@ class SystemFlowIntegrationTest {
             .thenReturn(testResponse);
 
         // When - Process compile job first
-        rabbitMQJobProcessor.processJobMessage(compileJob, channel, 126L);
+        rabbitMQJobProcessor.processJobMessage(compileJob);
         
         // Then process test job
-        rabbitMQJobProcessor.processJobMessage(testJob, channel, 127L);
+        rabbitMQJobProcessor.processJobMessage(testJob);
 
         // Then
         verify(dockerJobExecutor, times(2)).executeJobSync(any(JobExecutionRequest.class));
@@ -147,9 +147,9 @@ class SystemFlowIntegrationTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(successResponse);
 
         // When - Process jobs concurrently (simulated)
-        rabbitMQJobProcessor.processJobMessage(job1, channel, 128L);
-        rabbitMQJobProcessor.processJobMessage(job2, channel, 129L);
-        rabbitMQJobProcessor.processJobMessage(job3, channel, 130L);
+        rabbitMQJobProcessor.processJobMessage(job1);
+        rabbitMQJobProcessor.processJobMessage(job2);
+        rabbitMQJobProcessor.processJobMessage(job3);
 
         // Then
         verify(dockerJobExecutor, times(3)).executeJobSync(any(JobExecutionRequest.class));
@@ -165,7 +165,7 @@ class SystemFlowIntegrationTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(response);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 131L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
@@ -185,7 +185,7 @@ class SystemFlowIntegrationTest {
             .thenThrow(new RuntimeException("Docker execution failed"));
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 132L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
@@ -208,7 +208,7 @@ class SystemFlowIntegrationTest {
         doThrow(new IOException("Channel error")).when(channel).basicAck(133L, false);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 133L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
@@ -229,7 +229,7 @@ class SystemFlowIntegrationTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(response);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 134L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);
@@ -249,7 +249,7 @@ class SystemFlowIntegrationTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(response);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(request, channel, 135L);
+        rabbitMQJobProcessor.processJobMessage(request);
 
         // Then
         verify(dockerJobExecutor, times(1)).executeJobSync(request);

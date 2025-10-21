@@ -9,9 +9,9 @@ spring:
   
   # Database Configuration
   datasource:
-    url: jdbc:postgresql://localhost:5433/cicd_db
-    username: cicd_user
-    password: cicd_password
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://host.docker.internal:5433/cicd_db}
+    username: ${SPRING_DATASOURCE_USERNAME:cicd_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:cicd_password}
     driver-class-name: org.postgresql.Driver
   
   # JPA Configuration
@@ -26,27 +26,44 @@ spring:
   
   # Flyway Configuration
   flyway:
-    enabled: true
+    enabled: ${FLYWAY_ENABLED:true}
     locations: classpath:db/migration
     baseline-on-migrate: true
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://host.docker.internal:5433/cicd_db}
+    user: ${SPRING_DATASOURCE_USERNAME:cicd_user}
+    password: ${SPRING_DATASOURCE_PASSWORD:cicd_password}
 
   # RabbitMQ Configuration
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: admin
-    password: admin
-    virtual-host: /
+    host: ${RABBITMQ_HOST:host.docker.internal}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:admin}
+    password: ${RABBITMQ_PASSWORD:admin}
+    virtual-host: ${RABBITMQ_VIRTUAL_HOST:/}
     connection-timeout: 15000
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+      retry:
+        enabled: true
+        max-attempts: 3
+        initial-interval: 1000
+        max-interval: 10000
+        multiplier: 2.0
     listener:
       simple:
-        acknowledge-mode: auto
+        acknowledge-mode: manual
         retry:
           enabled: true
           max-attempts: 3
           initial-interval: 1000
           max-interval: 10000
           multiplier: 2.0
+        default-requeue-rejected: false
+        prefetch: 1
+        concurrency: 1
+        max-concurrency: 1
   
   jackson:
     default-property-inclusion: non_null
@@ -72,6 +89,6 @@ logging:
 
 # Docker configuration
 docker:
-  default-image: openjdk:21-jdk-slim
-  default-timeout: 300
-  cleanup-containers: true
+  default-image: ${DOCKER_DEFAULT_IMAGE:openjdk:21-jdk-slim}
+  default-timeout: ${DOCKER_DEFAULT_TIMEOUT:1800}
+  cleanup-containers: ${DOCKER_CLEANUP_CONTAINERS:true}

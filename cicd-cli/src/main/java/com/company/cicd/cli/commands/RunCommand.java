@@ -153,7 +153,8 @@ public class RunCommand implements Runnable {
 
         try {
             // Validate Git state first - always check for uncommitted changes
-            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
+            // Check the target project directory, not the CLI directory
+            Path workingDirectory = resolvePipelinePath().getParent();
             if (!validateGitState(workingDirectory)) {
                 return 1;
             }
@@ -372,7 +373,7 @@ public class RunCommand implements Runnable {
                 status = polled.getStatus();
 
                 // Show progress for job execution only when values change
-                if ("EXECUTING".equals(status)) {
+                if ("EXECUTING".equals(status) || "RUNNING".equals(status)) {
                     int completed;
                     if (polled.getCompletedJobs() != null) {
                         completed = polled.getCompletedJobs();

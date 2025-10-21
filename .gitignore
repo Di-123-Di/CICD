@@ -242,3 +242,6 @@ database-config.env
 !application-database-template.yml
 !env.example
 !database-config.env
+
+# Personal testing guide (keep private)
+TESTING_GUIDE.md

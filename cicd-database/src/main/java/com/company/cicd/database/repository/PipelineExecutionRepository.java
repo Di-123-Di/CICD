@@ -44,6 +44,14 @@ public interface PipelineExecutionRepository extends JpaRepository<PipelineExecu
     List<PipelineExecution> findByStatus(ExecutionStatus status);
     
     /**
+     * Find all pipeline executions by status list.
+     *
+     * @param statuses the list of execution statuses
+     * @return list of pipeline executions
+     */
+    List<PipelineExecution> findByStatusIn(List<ExecutionStatus> statuses);
+    
+    /**
      * Find all pipeline executions by git hash.
      *
      * @param gitHash the git hash

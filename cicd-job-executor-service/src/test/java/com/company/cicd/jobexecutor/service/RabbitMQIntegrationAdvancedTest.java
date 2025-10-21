@@ -57,7 +57,7 @@ class RabbitMQIntegrationAdvancedTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(successResponse);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(testJobRequest, channel, 123L);
+        rabbitMQJobProcessor.processJobMessage(testJobRequest);
 
         // Then
         verify(channel, times(1)).basicAck(123L, false);
@@ -75,7 +75,7 @@ class RabbitMQIntegrationAdvancedTest {
         when(dockerJobExecutor.executeJobSync(any(JobExecutionRequest.class))).thenReturn(failedResponse);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(testJobRequest, channel, 123L);
+        rabbitMQJobProcessor.processJobMessage(testJobRequest);
 
         // Then
         verify(channel, times(1)).basicNack(123L, false, false);
@@ -89,7 +89,7 @@ class RabbitMQIntegrationAdvancedTest {
         rabbitMQJobProcessor.markStageAsFailed("build");
 
         // When
-        rabbitMQJobProcessor.processJobMessage(testJobRequest, channel, 123L);
+        rabbitMQJobProcessor.processJobMessage(testJobRequest);
 
         // Then
         verify(channel, times(1)).basicNack(123L, false, false);
@@ -104,7 +104,7 @@ class RabbitMQIntegrationAdvancedTest {
                 .thenThrow(new RuntimeException("Docker execution failed"));
 
         // When
-        rabbitMQJobProcessor.processJobMessage(testJobRequest, channel, 123L);
+        rabbitMQJobProcessor.processJobMessage(testJobRequest);
 
         // Then
         verify(channel, times(1)).basicNack(123L, false, false);
@@ -122,7 +122,7 @@ class RabbitMQIntegrationAdvancedTest {
         doThrow(new IOException("Channel error")).when(channel).basicAck(123L, false);
 
         // When
-        rabbitMQJobProcessor.processJobMessage(testJobRequest, channel, 123L);
+        rabbitMQJobProcessor.processJobMessage(testJobRequest);
 
         // Then
         verify(channel, times(1)).basicAck(123L, false);

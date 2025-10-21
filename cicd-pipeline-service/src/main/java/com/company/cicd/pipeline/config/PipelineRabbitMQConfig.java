@@ -40,8 +40,8 @@ public class PipelineRabbitMQConfig {
     @Bean
     public Queue jobQueue() {
         return QueueBuilder.durable(JOB_QUEUE_NAME)
-                .withArgument("x-dead-letter-exchange", "")
-                .withArgument("x-dead-letter-routing-key", JOB_DLQ_NAME)
+                .withArgument("x-dead-letter-exchange", JOB_EXCHANGE_NAME)
+                .withArgument("x-dead-letter-routing-key", JOB_ROUTING_KEY + ".dlq")
                 .withArgument("x-message-ttl", JOB_QUEUE_TTL) // 5 minutes TTL
                 .build();
     }

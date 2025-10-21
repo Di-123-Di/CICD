@@ -110,6 +110,8 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             for (Map.Entry<String, List<JobExecutionRequest>> entry : jobsByStage.entrySet()) {
                 String stageName = entry.getKey();
                 List<JobExecutionRequest> stageJobs = entry.getValue();
+                
+                logger.debug("Creating stage execution for stage: {} with {} jobs", stageName, stageJobs.size());
 
                 // Create stage execution
                 StageExecution stageExecution = executionTrackingService.createStageExecution(
@@ -309,8 +311,6 @@ public class PipelineExecutionService implements JobStatusUpdateService {
         logger.info("Submitting {} jobs for execution via RabbitMQ from working directory: {}", 
                    orderedJobs.size(), workingDirectory);
 
-        List<String> jobIds = new ArrayList<>();
-
         try {
             // Get pipeline execution to access pipeline name
             Optional<PipelineExecution> pipelineExecutionOpt = executionTrackingService.findPipelineExecutionById(pipelineExecutionId);
@@ -341,24 +341,13 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             // Clear any previous failure tracking for this pipeline
             rabbitMQJobPublisher.clearPipelineFailureTracking(pipelineExecution.getPipelineName());
             
-            // Publish jobs to RabbitMQ
-            jobIds = rabbitMQJobPublisher.publishJobs(
-                pipelineExecutionId.toString(),
-                pipelineExecution.getPipelineName(),
-                1, // Default run number
-                orderedJobs,
-                workingDirectory,
-                gitMetadata
-            );
-
-            // Store job IDs for this execution
-            executionJobIds.put(pipelineExecutionId, jobIds);
-
-            // Also create job executions in database for tracking
-            // Create a mutable copy of jobIds to avoid UnsupportedOperationException
-            List<String> mutableJobIds = new ArrayList<>(jobIds);
+            // Create job executions in database first, then publish to RabbitMQ
+            // This ensures consistent job IDs between database and RabbitMQ
+            List<String> databaseJobIds = new ArrayList<>();
             
-            for (JobExecutionRequest job : orderedJobs) {
+            for (int i = 0; i < orderedJobs.size(); i++) {
+                JobExecutionRequest job = orderedJobs.get(i);
+                
                 // Find the corresponding stage execution
                 StageExecution stageExecution = stageMap.get(job.getStage());
                 if (stageExecution == null) {
@@ -366,16 +355,10 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                     continue;
                 }
 
-                // Generate job ID (use from RabbitMQ if available)
-                String jobId;
-                if (mutableJobIds.isEmpty()) {
-                    jobId = java.util.UUID.randomUUID().toString();
-                } else {
-                    jobId = mutableJobIds.get(0);
-                }
-                if (!mutableJobIds.isEmpty()) {
-                    mutableJobIds.remove(0); // Remove used ID
-                }
+                // Generate job ID first
+                String jobId = java.util.UUID.randomUUID().toString();
+                logger.debug("Generated jobId: {} for job: {} in stage: {}", 
+                           jobId, job.getJobName(), job.getStage());
 
                 // Create job execution in database with the jobId
                 JobExecution jobExecution = executionTrackingService.createJobExecution(
@@ -385,19 +368,35 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 if (jobExecution != null) {
                     // Map jobId to jobExecutionId for status updates
                     jobIdToJobExecutionId.put(jobId, jobExecution.getId());
+                    databaseJobIds.add(jobId);
+                    logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
+                               jobExecution.getId(), job.getJobName(), jobId);
                 } else {
                     logger.error("Failed to create job execution for job: {} in stage: {}", 
                                job.getJobName(), job.getStage());
                 }
-
-                if (jobExecution != null) {
-                    logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
-                               jobExecution.getId(), job.getJobName(), jobId);
-                }
             }
 
-            logger.info("Successfully published {} jobs to RabbitMQ for execution: {}", 
-                       jobIds.size(), pipelineExecutionId);
+            // Now publish jobs to RabbitMQ with the same job IDs
+            try {
+                List<String> publishedJobIds = rabbitMQJobPublisher.publishJobsWithIds(
+                    pipelineExecutionId.toString(),
+                    pipelineExecution.getPipelineName(),
+                    1, // Default run number
+                    orderedJobs,
+                    databaseJobIds,
+                    workingDirectory,
+                    gitMetadata
+                );
+                
+                // Store job IDs for this execution
+                executionJobIds.put(pipelineExecutionId, publishedJobIds);
+                
+                logger.info("Successfully published {} jobs to RabbitMQ for execution: {}", 
+                           publishedJobIds.size(), pipelineExecutionId);
+            } catch (Exception e) {
+                logger.error("Failed to publish jobs to RabbitMQ for execution: {}", pipelineExecutionId, e);
+            }
 
         } catch (Exception e) {
             logger.error("Failed to submit jobs for execution via RabbitMQ", e);
@@ -609,12 +608,6 @@ public class PipelineExecutionService implements JobStatusUpdateService {
      */
     private void updateStageStatusesBasedOnJobs(List<StageExecution> stageExecutions) {
         for (StageExecution stageExecution : stageExecutions) {
-            // Skip if stage is already completed or failed
-            if (ExecutionStatus.SUCCESS.equals(stageExecution.getStatus()) ||
-                    ExecutionStatus.FAILED.equals(stageExecution.getStatus())) {
-                continue;
-            }
-
             try {
                 // Get all job executions for this stage
                 List<JobExecution> jobExecutions = executionTrackingService.getJobExecutions(stageExecution.getId());
@@ -641,20 +634,26 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                     }
                 }
 
-                // Update stage status based on job completion
+                // Determine new stage status based on current job statuses
                 ExecutionStatus newStageStatus = stageExecution.getStatus();
                 LocalDateTime endTime = null;
 
                 if (anyJobFailed) {
-                    newStageStatus = ExecutionStatus.FAILED;
-                    endTime = LocalDateTime.now();
-                    logger.info("Stage {} marked as FAILED due to job failures: {}/{} jobs failed",
-                            stageExecution.getStageName(), failedJobs, jobExecutions.size());
+                    // Only update to FAILED if not already in a terminal state with correct status
+                    if (!ExecutionStatus.FAILED.equals(stageExecution.getStatus())) {
+                        newStageStatus = ExecutionStatus.FAILED;
+                        endTime = LocalDateTime.now();
+                        logger.info("Stage {} marked as FAILED due to job failures: {}/{} jobs failed",
+                                stageExecution.getStageName(), failedJobs, jobExecutions.size());
+                    }
                 } else if (allJobsCompleted) {
-                    newStageStatus = ExecutionStatus.SUCCESS;
-                    endTime = LocalDateTime.now();
-                    logger.info("Stage {} marked as SUCCESS: {}/{} jobs completed",
-                            stageExecution.getStageName(), completedJobs, jobExecutions.size());
+                    // Update to SUCCESS if all jobs completed successfully
+                    if (!ExecutionStatus.SUCCESS.equals(stageExecution.getStatus())) {
+                        newStageStatus = ExecutionStatus.SUCCESS;
+                        endTime = LocalDateTime.now();
+                        logger.info("Stage {} marked as SUCCESS: {}/{} jobs completed",
+                                stageExecution.getStageName(), completedJobs, jobExecutions.size());
+                    }
                 } else {
                     // Some jobs are still running or pending
                     newStageStatus = ExecutionStatus.RUNNING;

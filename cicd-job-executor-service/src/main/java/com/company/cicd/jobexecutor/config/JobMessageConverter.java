@@ -58,11 +58,16 @@ public class JobMessageConverter implements MessageConverter {
             String branch = (String) messageMap.get("branch");
             String commit = (String) messageMap.get("commit");
 
-            // Parse script array
-            @SuppressWarnings("unchecked")
-            List<String> script = (List<String>) messageMap.get("script");
-            if (script == null) {
-                script = new java.util.ArrayList<>();
+            // Parse script array - handle both string and array formats
+            List<String> script = new java.util.ArrayList<>();
+            Object scriptObj = messageMap.get("script");
+            if (scriptObj instanceof String) {
+                // Single script command
+                script.add((String) scriptObj);
+            } else if (scriptObj instanceof List) {
+                @SuppressWarnings("unchecked")
+                List<String> scriptList = (List<String>) scriptObj;
+                script.addAll(scriptList);
             }
             
             // Parse needs array (dependencies)
@@ -87,6 +92,7 @@ public class JobMessageConverter implements MessageConverter {
             jobRequest.setPipelineName(pipelineName);
             jobRequest.setImage(image);
             jobRequest.setScript(script);
+            jobRequest.setNeeds(needs);
             // Set working directory to container path, not host path
             jobRequest.setWorkingDirectory("/workspace");
             jobRequest.setVolumeMounts(volumeMounts);

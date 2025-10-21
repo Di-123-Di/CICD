@@ -336,6 +336,17 @@ public class ExecutionTrackingService {
     }
     
     /**
+     * Find pipeline executions by status list.
+     *
+     * @param statuses the list of statuses to search for
+     * @return list of pipeline executions with the specified statuses
+     */
+    @Transactional(readOnly = true)
+    public List<PipelineExecution> findPipelinesByStatus(List<ExecutionStatus> statuses) {
+        return pipelineExecutionRepository.findByStatusIn(statuses);
+    }
+    
+    /**
      * Get all running stage executions.
      *
      * @return list of running stage executions

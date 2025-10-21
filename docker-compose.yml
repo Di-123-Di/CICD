@@ -12,12 +12,12 @@ services:
     image: postgres:15
     container_name: postgres
     environment:
-      POSTGRES_DB: cicd_db
-      POSTGRES_USER: cicd_user
-      POSTGRES_PASSWORD: cicd_password
+      POSTGRES_DB: ${DB_NAME:-cicd_db}
+      POSTGRES_USER: ${DB_USER:-cicd_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cicd_password}
       POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      - "5433:5432"
+      - "${DB_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./cicd-database/src/main/resources/db/migration:/docker-entrypoint-initdb.d
@@ -36,23 +36,27 @@ services:
       dockerfile: Dockerfile
     container_name: cicd-job-executor-service
     ports:
-      - "8082:8082"
+      - "${JOB_EXECUTOR_SERVICE_PORT:-8082}:8082"
     environment:
       - SPRING_PROFILES_ACTIVE=docker
       - DOCKER_HOST=unix:///var/run/docker.sock
-      - LOGGING_LEVEL_COM_COMPANY_CICD=DEBUG
+      - LOGGING_LEVEL_COM_COMPANY_CICD=${LOG_LEVEL_CICD:-DEBUG}
+      # Database connection (PostgreSQL in Docker network)
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${DB_NAME:-cicd_db}
+      - SPRING_DATASOURCE_USERNAME=${DB_USER:-cicd_user}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-cicd_password}
       # RabbitMQ connection (local installation)
       - SPRING_RABBITMQ_HOST=host.docker.internal
-      - SPRING_RABBITMQ_PORT=5672
-      - SPRING_RABBITMQ_USERNAME=admin
-      - SPRING_RABBITMQ_PASSWORD=admin
+      - SPRING_RABBITMQ_PORT=${RABBITMQ_PORT:-5672}
+      - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USERNAME:-admin}
+      - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-admin}
     volumes:
       # Mount Docker socket for container management
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - cicd-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8082/job-executor/api/jobs/health"]
       interval: 30s
       timeout: 10s
       retries: 3

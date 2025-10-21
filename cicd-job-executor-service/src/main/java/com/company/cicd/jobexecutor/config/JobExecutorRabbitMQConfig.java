@@ -37,6 +37,14 @@ public class JobExecutorRabbitMQConfig {
         factory.setConcurrentConsumers(1);
         factory.setMaxConcurrentConsumers(MAX_CONCURRENT_CONSUMERS);
         factory.setPrefetchCount(1);
+        
+        // Use AUTO acknowledgment mode to let Spring handle message acknowledgment
+        // This prevents "unknown delivery tag" errors when connections are interrupted
+        factory.setAcknowledgeMode(org.springframework.amqp.core.AcknowledgeMode.AUTO);
+        
+        // Set default requeue to false to prevent infinite retry loops
+        factory.setDefaultRequeueRejected(false);
+        
         return factory;
     }
 }

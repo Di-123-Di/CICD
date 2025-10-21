@@ -34,6 +34,49 @@ A Java-based command-line tool for validating YAML pipeline configuration files.
 
 - Java 21 or higher
 - Maven 3.9+ (for building from source)
+- Docker (for job execution)
+- PostgreSQL (for database)
+- RabbitMQ (for message queuing)
+
+## Environment Configuration
+
+The system uses environment variables for configuration. You can use a `.env` file for easy setup:
+
+1. **Copy the environment template:**
+   ```bash
+   cp env.example .env
+   ```
+
+2. **Edit the `.env` file with your settings:**
+   ```bash
+   # Database Configuration
+   DB_HOST=localhost
+   DB_PORT=5433
+   DB_NAME=cicd_db
+   DB_USER=cicd_user
+   DB_PASSWORD=cicd_password
+   
+   # RabbitMQ Configuration
+   RABBITMQ_HOST=localhost
+   RABBITMQ_PORT=5672
+   RABBITMQ_USERNAME=admin
+   RABBITMQ_PASSWORD=admin
+   
+   # Service Ports
+   PIPELINE_SERVICE_PORT=8080
+   JOB_EXECUTOR_SERVICE_PORT=8082
+   ```
+
+3. **Load environment variables:**
+   ```bash
+   # Using the provided script
+   source .env
+   
+   # Or manually
+   source .env
+   ```
+
+For detailed configuration options, see [DATABASE_SETUP.md](DATABASE_SETUP.md).
 
 ## Installation Options
 
@@ -722,6 +765,34 @@ cd cicd-job-executor-service
 
 # Or run with Maven
 mvn verify -P integration-tests
+```
+
+### Port Management
+
+#### Release All Ports
+To release all CI/CD system ports and stop all services:
+
+```bash
+# Quick port release
+./release-ports.sh
+
+# Manual port release
+docker stop $(docker ps -q) 2>/dev/null
+brew services stop rabbitmq
+pkill -f "PipelineServiceApplication"
+pkill -f "JobExecutorServiceApplication"
+```
+
+#### Check Port Status
+```bash
+# Check if CI/CD ports are free
+lsof -i :8080  # Pipeline Service
+lsof -i :8082  # Job Executor Service
+lsof -i :5433  # PostgreSQL
+lsof -i :5672  # RabbitMQ
+
+# Check all listening ports
+lsof -i -P -n | grep LISTEN
 ```
 
 ### Test Coverage

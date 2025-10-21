@@ -84,6 +84,138 @@ public class RabbitMQJobPublisher {
     }
 
     /**
+     * Publishes a list of jobs to RabbitMQ with pre-generated job IDs.
+     * This ensures consistency between database and RabbitMQ job IDs.
+     *
+     * @param executionId the pipeline execution ID
+     * @param pipelineName the pipeline name
+     * @param runNumber the pipeline run number
+     * @param jobs the list of jobs to execute
+     * @param jobIds the pre-generated job IDs (must match jobs list)
+     * @param workingDirectory the working directory for jobs
+     * @param gitMetadata the git metadata
+     * @return the list of job IDs that were published
+     */
+    public List<String> publishJobsWithIds(String executionId, String pipelineName, Integer runNumber,
+                                          List<JobExecutionRequest> jobs, List<String> jobIds, 
+                                          String workingDirectory, GitMetadata gitMetadata) {
+        logger.info("Publishing {} jobs to RabbitMQ with pre-generated IDs for execution: {}", 
+                   jobs.size(), executionId);
+        
+        List<String> publishedJobIds = new ArrayList<>();
+        
+        try {
+            if (jobs.size() != jobIds.size()) {
+                logger.error("Mismatch between jobs count ({}) and jobIds count ({})", 
+                           jobs.size(), jobIds.size());
+                return publishedJobIds;
+            }
+            
+            for (int i = 0; i < jobs.size(); i++) {
+                JobExecutionRequest jobRequest = jobs.get(i);
+                String jobId = jobIds.get(i);
+                
+                logger.debug("Publishing job {} (index {}) with jobId: {} for execution: {}", 
+                           jobRequest.getJobName(), i, jobId, executionId);
+                
+                String publishedJobId = publishJobWithId(executionId, pipelineName, runNumber, 
+                                                        jobRequest, jobId, workingDirectory, gitMetadata);
+                if (publishedJobId != null) {
+                    publishedJobIds.add(publishedJobId);
+                    logger.debug("Successfully published job {} with jobId: {}", 
+                               jobRequest.getJobName(), publishedJobId);
+                } else {
+                    logger.warn("Failed to publish job {} with jobId: {}", 
+                              jobRequest.getJobName(), jobId);
+                }
+            }
+            
+            // Store job IDs for this execution
+            executionJobIds.put(executionId, publishedJobIds);
+            
+            logger.info("Successfully published {} jobs to RabbitMQ with consistent IDs for execution: {}", 
+                       publishedJobIds.size(), executionId);
+            
+        } catch (Exception e) {
+            logger.error("Failed to publish jobs to RabbitMQ for execution: {}", executionId, e);
+        }
+        
+        return publishedJobIds;
+    }
+
+    /**
+     * Publishes a single job to RabbitMQ with a pre-generated job ID.
+     * This ensures consistency between database and RabbitMQ job IDs.
+     *
+     * @param executionId the pipeline execution ID
+     * @param pipelineName the pipeline name
+     * @param runNumber the pipeline run number
+     * @param jobRequest the job execution request
+     * @param jobId the pre-generated job ID
+     * @param workingDirectory the working directory
+     * @param gitMetadata the git metadata
+     * @return the job ID if published successfully, null otherwise
+     */
+    public String publishJobWithId(String executionId, String pipelineName, Integer runNumber,
+                                  JobExecutionRequest jobRequest, String jobId, String workingDirectory,
+                                  GitMetadata gitMetadata) {
+        try {
+            // Check for early termination conditions
+            if (shouldSkipJob(jobRequest, pipelineName)) {
+                logger.warn("Skipping job due to previous failure: jobName={}, stage={}, pipeline={}",
+                           jobRequest.getJobName(), jobRequest.getStage(), pipelineName);
+                
+                // Mark job as failed due to early termination
+                jobStatuses.put(jobId, JobStatus.Status.FAILED);
+                return jobId;
+            }
+            
+            logger.debug("Using pre-generated jobId: {} for job: {} in stage: {}", 
+                        jobId, jobRequest.getJobName(), jobRequest.getStage());
+            
+            // Create volume mounts for the job
+            Map<String, String> volumeMounts = new HashMap<>();
+            if (workingDirectory != null && !workingDirectory.isEmpty()) {
+                volumeMounts.put(workingDirectory, "/workspace");
+            }
+            
+            // Create job message for RabbitMQ
+            JobMessage jobMessage = new JobMessage(
+                jobId,
+                jobRequest.getJobName(),
+                jobRequest.getStage(),
+                pipelineName,
+                jobRequest.getImage(),
+                jobRequest.getScript(),
+                getNeedsOrDefault(jobRequest),
+                workingDirectory,
+                volumeMounts,
+                executionId,
+                runNumber,
+                getBranchOrDefault(gitMetadata),
+                getCommitOrDefault(gitMetadata)
+            );
+            
+            // Send message to RabbitMQ
+            rabbitTemplate.convertAndSend(
+                PipelineRabbitMQConfig.JOB_EXCHANGE_NAME,
+                PipelineRabbitMQConfig.JOB_ROUTING_KEY,
+                jobMessage
+            );
+            
+            // Initialize job status
+            jobStatuses.put(jobId, JobStatus.Status.PENDING);
+            
+            logger.info("Published job {} to RabbitMQ for execution: {}", jobId, executionId);
+            return jobId;
+            
+        } catch (Exception e) {
+            logger.error("Failed to publish job to RabbitMQ for execution: {}", executionId, e);
+            return null;
+        }
+    }
+
+    /**
      * Publishes a single job to RabbitMQ with early termination check.
      *
      * @param executionId the pipeline execution ID
@@ -109,8 +241,9 @@ public class RabbitMQJobPublisher {
                 return jobId;
             }
             
-            // Generate unique job ID
+            // Generate unique job ID - use consistent ID generation
             String jobId = UUID.randomUUID().toString();
+            logger.debug("Generated jobId: {} for job: {} in stage: {}", jobId, jobRequest.getJobName(), jobRequest.getStage());
             
             // Create volume mounts for the job
             Map<String, String> volumeMounts = new HashMap<>();

@@ -109,8 +109,11 @@ public class DockerJobExecutor {
             String scriptCommand = String.join(" && ", script);
             logger.info("Executing script command: {}", scriptCommand);
             
+            // Generate unique container name with timestamp to avoid conflicts
+            String containerName = "job-executor-" + request.getJobId() + "-" + System.currentTimeMillis();
+            
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
-                    .withName("job-executor-" + request.getJobId())
+                    .withName(containerName)
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
                     .withCmd("sh", "-c", scriptCommand)  // Execute script directly using sh for better compatibility
@@ -222,20 +225,60 @@ public class DockerJobExecutor {
     }
     
     /**
-     * Clean up the Docker container.
+     * Clean up the Docker container with improved error handling.
      */
     private void cleanupContainer(String containerId) {
         try {
-            // Stop container
-            dockerClient.stopContainerCmd(containerId).exec();
+            // Check if container exists and get its status
+            com.github.dockerjava.api.command.InspectContainerResponse container = dockerClient.inspectContainerCmd(containerId).exec();
+            String containerStatus = container.getState().getStatus();
             
-            // Remove container
-            dockerClient.removeContainerCmd(containerId).exec();
+            logger.debug("Container {} status: {}", containerId, containerStatus);
             
-            logger.info("Container {} cleaned up successfully", containerId);
+            // Only stop if container is running
+            if ("running".equals(containerStatus)) {
+                try {
+                    dockerClient.stopContainerCmd(containerId).exec();
+                    logger.debug("Stopped container: {}", containerId);
+                } catch (Exception e) {
+                    logger.warn("Failed to stop container {}: {}", containerId, e.getMessage());
+                }
+            } else {
+                logger.debug("Container {} is not running (status: {}), skipping stop", containerId, containerStatus);
+            }
+            
+            // Remove container (force remove if needed)
+            try {
+                dockerClient.removeContainerCmd(containerId).exec();
+                logger.info("Container {} removed successfully", containerId);
+            } catch (Exception e) {
+                // If normal remove fails, try force remove
+                if (e.getMessage() != null && e.getMessage().contains("304")) {
+                    logger.debug("Container {} already removed or not found (304 error)", containerId);
+                } else {
+                    logger.warn("Failed to remove container {}, trying force remove: {}", containerId, e.getMessage());
+                    try {
+                        dockerClient.removeContainerCmd(containerId).withForce(true).exec();
+                        logger.info("Container {} force removed successfully", containerId);
+                    } catch (Exception forceException) {
+                        logger.warn("Failed to force remove container {}: {}", containerId, forceException.getMessage());
+                    }
+                }
+            }
             
         } catch (Exception e) {
-            logger.warn("Failed to clean up container {}: {}", containerId, e.getMessage());
+            // Handle specific Docker API errors
+            if (e.getMessage() != null) {
+                if (e.getMessage().contains("304")) {
+                    logger.debug("Container {} cleanup skipped - container not found or already removed (304)", containerId);
+                } else if (e.getMessage().contains("404")) {
+                    logger.debug("Container {} not found (404) - may have been already cleaned up", containerId);
+                } else {
+                    logger.warn("Failed to clean up container {}: {}", containerId, e.getMessage());
+                }
+            } else {
+                logger.warn("Failed to clean up container {}: {}", containerId, e.getClass().getSimpleName());
+            }
         }
     }
     
