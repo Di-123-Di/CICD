@@ -241,4 +241,4 @@ database-config.env
 # Keep template files
 !application-database-template.yml
 !env.example
-!database-config.env
+
