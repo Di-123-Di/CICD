@@ -21,6 +21,7 @@ services:
       - SPRING_PROFILES_ACTIVE=docker
       - DOCKER_HOST=unix:///var/run/docker.sock
       - LOGGING_LEVEL_COM_COMPANY_CICD=${LOG_LEVEL_CICD:-DEBUG}
+      - TZ=America/Los_Angeles
       # Database connection (Local PostgreSQL)
       - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/${DB_NAME:-cicd_db}
       - SPRING_DATASOURCE_USERNAME=${DB_USER:-cicd_user}
