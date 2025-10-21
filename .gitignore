@@ -232,3 +232,13 @@ local.properties
 # Configuration files with sensitive data
 config/secrets.properties
 config/local.properties
+
+# Database configuration with sensitive data
+application-database.yml
+application-database.properties
+database-config.env
+
+# Keep template files
+!application-database-template.yml
+!env.example
+
