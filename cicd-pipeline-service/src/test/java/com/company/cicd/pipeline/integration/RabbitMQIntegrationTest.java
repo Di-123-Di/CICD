@@ -114,7 +114,7 @@ class RabbitMQIntegrationTest {
             });
         
         // Mock RabbitMQ operations
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
             .thenReturn(new java.util.ArrayList<>(Arrays.asList("job-1", "job-2")));
 
         // When
@@ -128,7 +128,7 @@ class RabbitMQIntegrationTest {
         assertTrue(response.getTotalJobs() > 0);
         
         // Verify RabbitMQ was called
-        verify(rabbitMQJobPublisher, atLeastOnce()).publishJobs(any(), any(), anyInt(), any(), any(), any());
+        verify(rabbitMQJobPublisher, atLeastOnce()).publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any());
     }
 
     @Test
@@ -151,7 +151,7 @@ class RabbitMQIntegrationTest {
             });
         
         // Mock RabbitMQ operations
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
             .thenReturn(new java.util.ArrayList<>(Arrays.asList("job-1", "job-2")));
 
         // When
@@ -160,7 +160,7 @@ class RabbitMQIntegrationTest {
         // Then
         assertNotNull(response);
         assertEquals("READY_FOR_DOCKER", response.getStatus());
-        verify(rabbitMQJobPublisher, atLeastOnce()).publishJobs(any(), any(), anyInt(), any(), any(), any());
+        verify(rabbitMQJobPublisher, atLeastOnce()).publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any());
     }
 
     @Test
@@ -212,7 +212,7 @@ class RabbitMQIntegrationTest {
             });
 
         // Mock RabbitMQ operations
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
             .thenReturn(new java.util.ArrayList<>(Arrays.asList("job-1", "job-2", "job-3")));
 
         // When

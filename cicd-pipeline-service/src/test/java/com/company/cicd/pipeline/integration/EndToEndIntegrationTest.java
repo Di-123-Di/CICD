@@ -144,7 +144,7 @@ class EndToEndIntegrationTest {
         assertNotNull(response.getExecutionId());
 
         // Verify RabbitMQ was called for job publishing
-        verify(rabbitMQJobPublisher, times(1)).publishJobs(any(), any(), anyInt(), any(), any(), any());
+        verify(rabbitMQJobPublisher, times(1)).publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any());
 
         // Verify database operations
         verify(executionTrackingService, times(1)).createPipelineExecution(any(), any(), any(), any());

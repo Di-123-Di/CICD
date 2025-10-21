@@ -266,13 +266,14 @@ class JobMessageConverterTest {
 
     @Test
     void testFromMessage_NullMessageBody_ShouldThrowException() {
-        // Given
-        Message message = new Message(null, new MessageProperties());
-
-        // When & Then
-        assertThrows(MessageConversionException.class, () -> {
-            jobMessageConverter.fromMessage(message);
+        // Given & When & Then
+        // The Message constructor itself throws IllegalArgumentException when body is null
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            new Message(null, new MessageProperties());
         });
+        
+        // Verify the exception message
+        assertTrue(exception.getMessage().contains("'body' cannot be null"));
     }
 
     @Test

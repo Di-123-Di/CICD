@@ -40,7 +40,7 @@ Before starting the manual testing process, ensure:
 - [ ] Docker Desktop is running (`docker ps` should work)
 - [ ] No other services are using the ports configured in your `.env` file
 - [ ] All project changes are committed to Git
-- [ ] **Project is compiled** (`mvn clean compile -DskipTests` should succeed)
+- [ ] **Project is compiled and tested** (`mvn clean install` should succeed)
 - [ ] Environment variables are configured (see Terminal 1 setup)
 
 
@@ -52,11 +52,18 @@ Run services manually for debugging and testing:
 
 **Purpose**: Start PostgreSQL database and verify RabbitMQ
 
-**First, set up environment variables:**
+**First, compile and test the project:**
 
 ```bash
 cd <YOUR_PROJECT_PATH>
 
+# Clean compile and run all tests
+mvn clean install
+```
+
+**Then, set up environment variables:**
+
+```bash
 # Copy environment template (if not already done)
 cp env.example .env
 

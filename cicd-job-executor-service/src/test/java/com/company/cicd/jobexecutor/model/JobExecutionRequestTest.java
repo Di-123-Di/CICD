@@ -3,6 +3,7 @@ package com.company.cicd.jobexecutor.model;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -240,7 +241,7 @@ class JobExecutionRequestTest {
     @Test
     void testSetNeeds_ModifyingOriginalList_ShouldNotAffectStoredList() {
         // Given
-        List<String> originalNeeds = Arrays.asList("job-1", "job-2");
+        List<String> originalNeeds = new ArrayList<>(Arrays.asList("job-1", "job-2"));
         jobExecutionRequest.setNeeds(originalNeeds);
 
         // When

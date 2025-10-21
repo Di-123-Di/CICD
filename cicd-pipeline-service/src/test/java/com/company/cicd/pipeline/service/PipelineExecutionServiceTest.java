@@ -82,7 +82,7 @@ class PipelineExecutionServiceTest {
                                 .thenReturn(java.util.Optional.of(mockPipelineExecution));
 
                 // Mock RabbitMQ job publisher
-                when(mockRabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
+                when(mockRabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
                                 .thenReturn(new java.util.ArrayList<>(Arrays.asList("job-123")));
 
                 // Act
@@ -103,7 +103,7 @@ class PipelineExecutionServiceTest {
                 verify(mockExecutionTrackingService).createJobExecution(eq(1L), anyString(), eq("build-job"));
 
                 // Verify RabbitMQ job publisher was called
-                verify(mockRabbitMQJobPublisher).publishJobs(any(), any(), anyInt(), any(), any(), any());
+                verify(mockRabbitMQJobPublisher).publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any());
         }
 
         @Test

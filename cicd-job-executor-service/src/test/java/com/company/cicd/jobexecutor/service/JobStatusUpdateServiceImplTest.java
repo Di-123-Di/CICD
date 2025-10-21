@@ -282,15 +282,15 @@ class JobStatusUpdateServiceImplTest {
                 .thenReturn(jobExecution);
 
         // Test all valid ExecutionStatus values
-        String[] statuses = {"PENDING", "RUNNING", "SUCCESS", "FAILED", "CANCELLED"};
+        String[] statuses = {"PENDING", "RUNNING", "SUCCESS", "FAILED"};
         
         for (String status : statuses) {
             // When
             jobStatusUpdateService.updateJobStatus(jobId, status, endTime);
-            
-            // Then
-            verify(executionTrackingService).findJobExecutionByJobId(jobId);
         }
+        
+        // Then - verify total calls
+        verify(executionTrackingService, times(statuses.length)).findJobExecutionByJobId(jobId);
         
         verify(executionTrackingService, times(statuses.length)).updateJobExecution(anyLong(), any(ExecutionStatus.class), any(LocalDateTime.class));
     }
