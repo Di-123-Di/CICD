@@ -1,6 +1,10 @@
 package com.company.cicd.common.config;
 
-import org.springframework.amqp.core.*;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -9,6 +13,7 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 /**
  * RabbitMQ configuration for job execution messaging.
@@ -16,6 +21,10 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 public class RabbitMQConfig {
+
+    // Constants for magic numbers
+    private static final int MAX_CONCURRENT_CONSUMERS = 10;
+    private static final int MESSAGE_TTL = 300000; // 5 minutes in milliseconds
 
     // Queue names
     public static final String JOB_QUEUE_NAME = "cicd.job.queue";
@@ -66,7 +75,7 @@ public class RabbitMQConfig {
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(jsonMessageConverter());
         factory.setConcurrentConsumers(1);
-        factory.setMaxConcurrentConsumers(10);
+        factory.setMaxConcurrentConsumers(MAX_CONCURRENT_CONSUMERS);
         factory.setPrefetchCount(1);
         return factory;
     }
@@ -89,11 +98,12 @@ public class RabbitMQConfig {
      * @return the queue
      */
     @Bean
+    @Primary
     public Queue jobQueue() {
         return QueueBuilder.durable(JOB_QUEUE_NAME)
                 .withArgument("x-dead-letter-exchange", JOB_EXCHANGE_NAME)
                 .withArgument("x-dead-letter-routing-key", JOB_ROUTING_KEY + ".dlq")
-                .withArgument("x-message-ttl", 300000) // 5 minutes TTL
+                .withArgument("x-message-ttl", MESSAGE_TTL) // 5 minutes TTL
                 .build();
     }
 

@@ -145,8 +145,14 @@ public class RabbitMQJobProcessor {
                 
                 return true;
             } else {
+                String status;
+                if (response != null) {
+                    status = response.getStatus().toString();
+                } else {
+                    status = "null";
+                }
                 logger.warn("Job execution failed or returned unexpected status: jobId={}, status={}", 
-                           jobRequest.getJobId(), response != null ? response.getStatus() : "null");
+                           jobRequest.getJobId(), status);
                 
                 // Mark stage and pipeline as failed
                 markStageAsFailed(jobRequest.getStage());
@@ -183,6 +189,7 @@ public class RabbitMQJobProcessor {
             return false;
         }
     }
+
 
     /**
      * Publishes job status update.

@@ -3,7 +3,6 @@ package com.company.cicd.jobexecutor.config;
 import com.company.cicd.common.config.RabbitMQConfig;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
-import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,6 +15,9 @@ import org.springframework.context.annotation.Import;
 @Configuration
 @Import(RabbitMQConfig.class)
 public class JobExecutorRabbitMQConfig {
+
+    // Constants for magic numbers
+    private static final int MAX_CONCURRENT_CONSUMERS = 10;
 
     @Autowired
     private JobMessageConverter jobMessageConverter;
@@ -33,7 +35,7 @@ public class JobExecutorRabbitMQConfig {
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(jobMessageConverter);
         factory.setConcurrentConsumers(1);
-        factory.setMaxConcurrentConsumers(10);
+        factory.setMaxConcurrentConsumers(MAX_CONCURRENT_CONSUMERS);
         factory.setPrefetchCount(1);
         return factory;
     }

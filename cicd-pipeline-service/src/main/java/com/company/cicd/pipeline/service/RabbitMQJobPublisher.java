@@ -11,7 +11,6 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -39,6 +38,7 @@ public class RabbitMQJobPublisher {
     private final Map<String, Boolean> failedPipelines = new ConcurrentHashMap<>();
 
     @Autowired
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public RabbitMQJobPublisher(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
     }
@@ -126,13 +126,13 @@ public class RabbitMQJobPublisher {
                 pipelineName,
                 jobRequest.getImage(),
                 jobRequest.getScript(),
-                jobRequest.getNeeds() != null ? jobRequest.getNeeds() : new ArrayList<>(),
+                getNeedsOrDefault(jobRequest),
                 workingDirectory,
                 volumeMounts,
                 executionId,
                 runNumber,
-                gitMetadata != null ? gitMetadata.getBranch() : null,
-                gitMetadata != null ? gitMetadata.getCommit() : null
+                getBranchOrDefault(gitMetadata),
+                getCommitOrDefault(gitMetadata)
             );
             
             // Send message to RabbitMQ
@@ -203,9 +203,51 @@ public class RabbitMQJobPublisher {
      * @return true if processed successfully, false otherwise
      */
     public boolean processJobStatusMessage(Object statusMessage) {
-        // Simplified implementation for testing
-        logger.info("Processing job status message: {}", statusMessage);
-        return true;
+        try {
+            if (statusMessage == null) {
+                logger.warn("Received null status message");
+                return false;
+            }
+            
+            if (!(statusMessage instanceof Map)) {
+                logger.warn("Received non-map status message: {}", statusMessage.getClass().getSimpleName());
+                return false;
+            }
+            
+            @SuppressWarnings("unchecked")
+            Map<String, Object> messageMap = (Map<String, Object>) statusMessage;
+            
+            String jobId = (String) messageMap.get("jobId");
+            String status = (String) messageMap.get("status");
+            
+            if (jobId == null) {
+                logger.warn("Received status message with null jobId");
+                return false;
+            }
+            
+            if (status == null) {
+                logger.warn("Received status message with null status for jobId: {}", jobId);
+                return false;
+            }
+            
+            // Validate status
+            try {
+                JobStatus.Status.valueOf(status);
+            } catch (IllegalArgumentException e) {
+                logger.warn("Received invalid status '{}' for jobId: {}", status, jobId);
+                return false;
+            }
+            
+            // Update job status
+            jobStatuses.put(jobId, JobStatus.Status.valueOf(status));
+            logger.info("Updated job status: jobId={}, status={}", jobId, status);
+            
+            return true;
+            
+        } catch (Exception e) {
+            logger.error("Error processing job status message: {}", statusMessage, e);
+            return false;
+        }
     }
 
     /**
@@ -219,7 +261,7 @@ public class RabbitMQJobPublisher {
             jobRequest.getJobName(),
             jobRequest.getImage(),
             jobRequest.getScript(),
-            jobRequest.getNeeds() != null ? jobRequest.getNeeds() : new ArrayList<>()
+            getNeedsOrDefault(jobRequest)
         );
     }
 
@@ -339,10 +381,22 @@ public class RabbitMQJobPublisher {
             this.stage = stage;
             this.pipelineName = pipelineName;
             this.image = image;
-            this.script = script;
-            this.needs = needs;
+            if (script != null) {
+                this.script = new ArrayList<>(script);
+            } else {
+                this.script = null;
+            }
+            if (needs != null) {
+                this.needs = new ArrayList<>(needs);
+            } else {
+                this.needs = null;
+            }
             this.workingDirectory = workingDirectory;
-            this.volumeMounts = volumeMounts;
+            if (volumeMounts != null) {
+                this.volumeMounts = new HashMap<>(volumeMounts);
+            } else {
+                this.volumeMounts = null;
+            }
             this.executionId = executionId;
             this.runNumber = runNumber;
             this.branch = branch;
@@ -350,19 +404,57 @@ public class RabbitMQJobPublisher {
         }
 
         // Getters
-        public String getJobId() { return jobId; }
-        public String getJobName() { return jobName; }
-        public String getStage() { return stage; }
-        public String getPipelineName() { return pipelineName; }
-        public String getImage() { return image; }
-        public List<String> getScript() { return script; }
-        public List<String> getNeeds() { return needs; }
-        public String getWorkingDirectory() { return workingDirectory; }
-        public Map<String, String> getVolumeMounts() { return volumeMounts; }
-        public String getExecutionId() { return executionId; }
-        public Integer getRunNumber() { return runNumber; }
-        public String getBranch() { return branch; }
-        public String getCommit() { return commit; }
+        public String getJobId() {
+            return jobId;
+        }
+        public String getJobName() {
+            return jobName;
+        }
+        public String getStage() {
+            return stage;
+        }
+        public String getPipelineName() {
+            return pipelineName;
+        }
+        public String getImage() {
+            return image;
+        }
+        public List<String> getScript() {
+            if (script != null) {
+                return new ArrayList<>(script);
+            } else {
+                return null;
+            }
+        }
+        public List<String> getNeeds() {
+            if (needs != null) {
+                return new ArrayList<>(needs);
+            } else {
+                return null;
+            }
+        }
+        public String getWorkingDirectory() {
+            return workingDirectory;
+        }
+        public Map<String, String> getVolumeMounts() {
+            if (volumeMounts != null) {
+                return new HashMap<>(volumeMounts);
+            } else {
+                return null;
+            }
+        }
+        public String getExecutionId() {
+            return executionId;
+        }
+        public Integer getRunNumber() {
+            return runNumber;
+        }
+        public String getBranch() {
+            return branch;
+        }
+        public String getCommit() {
+            return commit;
+        }
     }
 
     /**
@@ -381,9 +473,50 @@ public class RabbitMQJobPublisher {
             this.gitHubUrl = gitHubUrl;
         }
 
-        public String getBranch() { return branch; }
-        public String getCommit() { return commit; }
-        public PipelineExecutionRequest.RepositoryType getRepositoryType() { return repositoryType; }
-        public String getGitHubUrl() { return gitHubUrl; }
+        public String getBranch() {
+            return branch;
+        }
+        public String getCommit() {
+            return commit;
+        }
+        public PipelineExecutionRequest.RepositoryType getRepositoryType() {
+            return repositoryType;
+        }
+        public String getGitHubUrl() {
+            return gitHubUrl;
+        }
+    }
+    
+    /**
+     * Helper method to get needs list or default empty list.
+     */
+    private List<String> getNeedsOrDefault(JobExecutionRequest jobRequest) {
+        if (jobRequest.getNeeds() != null) {
+            return jobRequest.getNeeds();
+        } else {
+            return new ArrayList<>();
+        }
+    }
+    
+    /**
+     * Helper method to get branch or null.
+     */
+    private String getBranchOrDefault(GitMetadata gitMetadata) {
+        if (gitMetadata != null) {
+            return gitMetadata.getBranch();
+        } else {
+            return null;
+        }
+    }
+    
+    /**
+     * Helper method to get commit or null.
+     */
+    private String getCommitOrDefault(GitMetadata gitMetadata) {
+        if (gitMetadata != null) {
+            return gitMetadata.getCommit();
+        } else {
+            return null;
+        }
     }
 }

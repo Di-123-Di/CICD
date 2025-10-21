@@ -2,6 +2,13 @@
 
 This guide will walk you through testing the CI/CD system with the DistributedSkiResortSystem project. The system now uses local RabbitMQ and PostgreSQL database for better performance and easier debugging.
 
+## 🚀 Recent Optimizations
+
+**Status Update Improvements:**
+- ✅ **Faster Polling**: CLI now polls every 0.5 seconds (was 2 seconds)
+- ✅ **Database Updates**: Job Executor Service updates database status immediately
+- ✅ **Better UX**: Terminal 5 status updates are now much faster and more reliable
+
 ## Prerequisites
 
 - Java 21+
@@ -22,9 +29,9 @@ Before starting, ensure:
 - [ ] RabbitMQ is running (`rabbitmqctl status` should work)
 - [ ] No other services are using ports 8080, 8082, 5433, 5672, 15672
 - [ ] All project changes are committed to Git
-- [ ] **CLI is built** (`ls /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar` should exist)
+- [ ] **Project is compiled** (`mvn clean compile -DskipTests` should succeed)
 
-## Manual Testing Process (6 Terminals)
+## Manual Testing Process (5 Terminals)
 
 Run services manually for debugging and testing:
 
@@ -50,6 +57,7 @@ brew services start rabbitmq
 # If you get "Bootstrap failed: 5: Input/output error", try:
 # brew services stop rabbitmq
 # brew services restart rabbitmq
+# Alternative: brew services restart rabbitmq (often works better)
 
 # On Linux:
 # sudo systemctl start rabbitmq-server
@@ -85,13 +93,18 @@ This indicates the service is ready on port **8080**.
 
 ---
 
-### Terminal 3️⃣: Job Executor Service
+### Terminal 3️⃣: Job Executor Service (Docker)
 
 **Purpose**: Executes individual jobs inside Docker containers
 
 ```bash
-cd /Users/di/tb-cicd/cicd-job-executor-service
-mvn spring-boot:run
+cd /Users/di/tb-cicd
+
+# Build and start Job Executor Service in Docker
+docker-compose up -d job-executor-service
+
+# Watch the logs
+docker logs -f cicd-job-executor-service
 ```
 
 **Wait for this log message**:
@@ -111,22 +124,7 @@ This indicates the service is ready on port **8082**.
 
 ---
 
-### Terminal 4️⃣: Build CLI (First Time Only)
-
-**Purpose**: Build the CLI JAR file if it doesn't exist
-
-```bash
-cd /Users/di/tb-cicd
-./mvnw clean package -DskipTests
-```
-
-**Wait for**: `BUILD SUCCESS` message
-
-**Note**: Only needed on first run or after code changes. Skip this step if CLI JAR already exists.
-
----
-
-### Terminal 5️⃣: Run Your Pipeline
+### Terminal 4️⃣: Run Your Pipeline
 
 **Purpose**: Submit and monitor your pipeline execution
 
@@ -134,7 +132,10 @@ cd /Users/di/tb-cicd
 
 ```bash
 cd /Users/di/Downloads/DistributedSkiResortSystem
-/Users/di/tb-cicd/cicd run --file cicd-pipeline.yaml -v
+
+# Run the pipeline using Maven
+cd /Users/di/tb-cicd/cicd-cli
+mvn exec:java -Dexec.mainClass="com.company.cicd.cli.CicdCliApplication" -Dexec.args="run --file /Users/di/Downloads/DistributedSkiResortSystem/cicd-pipeline.yaml -v"
 ```
 
 **Expected Output**:
@@ -170,11 +171,29 @@ Completed 6/6 jobs
 
 ---
 
-### Terminal 6️⃣: Job Container Logs (Detailed Output)
+### Terminal 5️⃣: Job Container Logs (Detailed Output)
 
 **Purpose**: View detailed execution logs from individual job containers
 
 ⚠️ **This terminal shows the actual Maven output, echo statements, and detailed error messages.**
+
+**⏰ IMPORTANT TIMING**: 
+- **Wait for Terminal 4 to show "Status: RUNNING"** before opening Terminal 5
+- If you get "docker logs requires 1 argument" error, it means no job containers exist yet
+- Wait a few seconds after Terminal 4 starts, then try Terminal 5
+
+**✅ STATUS UPDATE OPTIMIZATION**:
+- **IMPROVED**: Status updates are now much faster (0.5s polling + database updates)
+- If Terminal 4 shows "Status: RUNNING" but Terminal 5 shows "BUILD SUCCESS", wait 1-2 seconds
+- **Solution**: The system will automatically update within 1-2 seconds, or press Ctrl+C and re-run
+- The actual build is successful - status synchronization is now much faster
+
+**🔧 TROUBLESHOOTING - Status Not Updating**:
+If Terminal 4 status doesn't update after 30+ seconds:
+1. **Check services**: `./health-check.sh` (auto-restarts failed services)
+2. **Manual restart**: Kill and restart Job Executor Service
+3. **Database check**: Check if jobs are stuck in PENDING/RUNNING state
+4. **Service logs**: Check `cicd-job-executor-service/service.log` for errors
 
 **Direct Command**:
 ```bash
@@ -585,27 +604,27 @@ mvn clean compile
 ```
 
 ### CLI Issues
-**Problem**: `JAR file not found at /Users/di/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar`
+**Problem**: `Maven execution failed`
 **Solution**:
 ```bash
-# Build the CLI JAR file
+# Compile the project first
 cd /Users/di/tb-cicd
-./mvnw clean package -DskipTests
+mvn clean compile -DskipTests
 # Wait for BUILD SUCCESS, then try again
 ```
 
-**Problem**: `Please build the project first with: ./mvnw clean package`
+**Problem**: `Class not found or compilation errors`
 **Solution**:
 ```bash
-# Same as above - build the project
+# Clean and recompile everything
 cd /Users/di/tb-cicd
-./mvnw clean package -DskipTests
+mvn clean install -DskipTests
 ```
 
 ## Next Steps
 
 After successful testing:
-- Review job outputs in Terminal 6
+- Review job outputs in Terminal 5
 - Check generated artifacts (JARs, WARs) in your project's `target/` directories
 - View execution history in database: `docker exec -it postgres psql -U cicd_user -d cicd_db`
 - Check RabbitMQ queues: `rabbitmqctl list_queues`

@@ -18,10 +18,14 @@ import java.util.UUID;
 public class JobStatusPublisher {
 
     private static final Logger logger = LoggerFactory.getLogger(JobStatusPublisher.class);
+    
+    // Constants for magic numbers
+    private static final int RETRY_DELAY_MS = 1000;
 
     private final RabbitTemplate rabbitTemplate;
 
     @Autowired
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public JobStatusPublisher(RabbitTemplate rabbitTemplate) {
         this.rabbitTemplate = rabbitTemplate;
     }
@@ -72,8 +76,14 @@ public class JobStatusPublisher {
             return true;
 
         } catch (Exception e) {
+            String jobId;
+            if (statusMessage != null) {
+                jobId = statusMessage.getJobId();
+            } else {
+                jobId = "null";
+            }
             logger.error("Failed to publish job status message: jobId={}, error={}",
-                    statusMessage != null ? statusMessage.getJobId() : "null", e.getMessage(), e);
+                    jobId, e.getMessage(), e);
             return false;
         }
     }
@@ -96,7 +106,7 @@ public class JobStatusPublisher {
             if (!success && attempts < maxRetries) {
                 logger.warn("Failed to publish job status message, retrying... attempt={}/{}", attempts, maxRetries);
                 try {
-                    Thread.sleep(1000 * attempts); // Exponential backoff
+                    Thread.sleep(RETRY_DELAY_MS * attempts); // Exponential backoff
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     logger.error("Interrupted while waiting for retry", e);

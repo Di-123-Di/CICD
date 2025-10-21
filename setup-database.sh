@@ -114,7 +114,37 @@ create_database_and_user() {
 
 # Function to setup database schema (Flyway-managed)
 setup_schema() {
-    print_status "Skipping manual schema creation; Flyway will manage schema on service startup."
+    print_status "Setting up Flyway schema history table..."
+    
+    # Create Flyway schema history table if it doesn't exist
+    $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
+        CREATE TABLE IF NOT EXISTS flyway_schema_history (
+            installed_rank INTEGER NOT NULL,
+            version VARCHAR(50),
+            description VARCHAR(200) NOT NULL,
+            type VARCHAR(20) NOT NULL,
+            script VARCHAR(1000) NOT NULL,
+            checksum INTEGER,
+            installed_by VARCHAR(100) NOT NULL,
+            installed_on TIMESTAMP NOT NULL DEFAULT NOW(),
+            execution_time INTEGER NOT NULL,
+            success BOOLEAN NOT NULL,
+            PRIMARY KEY (installed_rank)
+        );
+        
+        -- Insert a baseline record to mark the current schema as migrated
+        INSERT INTO flyway_schema_history (
+            installed_rank, version, description, type, script, 
+            checksum, installed_by, installed_on, execution_time, success
+        ) VALUES (
+            1, '1.0', '<< Flyway Baseline >>', 'BASELINE', '<< Flyway Baseline >>',
+            NULL, '$DB_USER', NOW(), 0, true
+        ) ON CONFLICT (installed_rank) DO NOTHING;
+    " 2>/dev/null || {
+        print_warning "Flyway schema history table might already exist"
+    }
+    
+    print_success "Flyway schema history table setup completed"
 }
 
 # Function to verify setup

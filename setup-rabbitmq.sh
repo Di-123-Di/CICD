@@ -2,6 +2,7 @@
 
 # RabbitMQ Setup Script for CI/CD System
 # This script automates the setup and configuration of RabbitMQ for the CI/CD system
+# Supports both Docker and local installations
 
 set -e
 

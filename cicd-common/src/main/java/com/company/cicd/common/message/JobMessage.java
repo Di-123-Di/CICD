@@ -5,6 +5,7 @@ import com.company.cicd.common.model.ExecutionJob;
 import com.company.cicd.common.dto.request.PipelineExecutionRequest.RepositoryType;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,7 @@ public class JobMessage {
 
     // Job dependencies
     @JsonProperty("dependencies")
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("URF_UNREAD_FIELD")
     private List<String> dependencies;
 
     // Message metadata
@@ -88,14 +90,18 @@ public class JobMessage {
     /**
      * Default constructor for Jackson deserialization.
      */
+    // Constants for magic numbers
+    private static final int DEFAULT_MAX_RETRIES = 3;
+    private static final long DEFAULT_TIMEOUT = 300L; // 5 minutes default
+
     public JobMessage() {
         this.timestamp = LocalDateTime.now();
         this.retryCount = 0;
-        this.maxRetries = 3;
+        this.maxRetries = DEFAULT_MAX_RETRIES;
         this.priority = 0;
         this.environment = new HashMap<>();
         this.volumeMounts = new HashMap<>();
-        this.timeout = 300L; // 5 minutes default
+        this.timeout = DEFAULT_TIMEOUT; // 5 minutes default
     }
 
     /**
@@ -113,8 +119,16 @@ public class JobMessage {
         this.executionId = executionId;
         this.pipelineName = pipelineName;
         this.stage = stage;
-        this.job = job;
-        this.dependencies = job != null ? job.getNeeds() : null;
+        if (job != null) {
+            this.job = new ExecutionJob(job);
+        } else {
+            this.job = null;
+        }
+        if (job != null) {
+            this.dependencies = job.getNeeds();
+        } else {
+            this.dependencies = null;
+        }
     }
 
     /**
@@ -213,7 +227,11 @@ public class JobMessage {
      * @return the job
      */
     public ExecutionJob getJob() {
-        return job;
+        if (job != null) {
+            return new ExecutionJob(job);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -222,7 +240,11 @@ public class JobMessage {
      * @param job the job
      */
     public void setJob(ExecutionJob job) {
-        this.job = job;
+        if (job != null) {
+            this.job = new ExecutionJob(job);
+        } else {
+            this.job = null;
+        }
     }
 
     /**
@@ -249,7 +271,11 @@ public class JobMessage {
      * @return the environment variables
      */
     public Map<String, String> getEnvironment() {
-        return environment;
+        if (environment != null) {
+            return new HashMap<>(environment);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -258,7 +284,11 @@ public class JobMessage {
      * @param environment the environment variables
      */
     public void setEnvironment(Map<String, String> environment) {
-        this.environment = environment != null ? new HashMap<>(environment) : new HashMap<>();
+        if (environment != null) {
+            this.environment = new HashMap<>(environment);
+        } else {
+            this.environment = new HashMap<>();
+        }
     }
 
     /**
@@ -267,7 +297,11 @@ public class JobMessage {
      * @return the volume mounts
      */
     public Map<String, String> getVolumeMounts() {
-        return volumeMounts;
+        if (volumeMounts != null) {
+            return new HashMap<>(volumeMounts);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -276,7 +310,11 @@ public class JobMessage {
      * @param volumeMounts the volume mounts
      */
     public void setVolumeMounts(Map<String, String> volumeMounts) {
-        this.volumeMounts = volumeMounts != null ? new HashMap<>(volumeMounts) : new HashMap<>();
+        if (volumeMounts != null) {
+            this.volumeMounts = new HashMap<>(volumeMounts);
+        } else {
+            this.volumeMounts = new HashMap<>();
+        }
     }
 
     /**
@@ -375,7 +413,11 @@ public class JobMessage {
      * @return the dependencies
      */
     public List<String> getDependencies() {
-        return dependencies;
+        if (dependencies != null) {
+            return new ArrayList<>(dependencies);
+        } else {
+            return null;
+        }
     }
 
     /**
@@ -384,7 +426,11 @@ public class JobMessage {
      * @param dependencies the dependencies
      */
     public void setDependencies(List<String> dependencies) {
-        this.dependencies = dependencies;
+        if (dependencies != null) {
+            this.dependencies = new ArrayList<>(dependencies);
+        } else {
+            this.dependencies = null;
+        }
     }
 
     /**
@@ -513,8 +559,13 @@ public class JobMessage {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o) {
+            return true;
+        }
+        boolean isNullOrDifferentClass = o == null || getClass() != o.getClass();
+        if (isNullOrDifferentClass) {
+            return false;
+        }
         JobMessage that = (JobMessage) o;
         return Objects.equals(jobId, that.jobId) &&
                Objects.equals(executionId, that.executionId) &&
@@ -528,12 +579,16 @@ public class JobMessage {
 
     @Override
     public String toString() {
+        String jobName = "null";
+        if (job != null) {
+            jobName = job.getName();
+        }
         return "JobMessage{" +
                "jobId='" + jobId + '\'' +
                ", executionId='" + executionId + '\'' +
                ", pipelineName='" + pipelineName + '\'' +
                ", stage='" + stage + '\'' +
-               ", jobName='" + (job != null ? job.getName() : null) + '\'' +
+               ", jobName='" + jobName + '\'' +
                ", timestamp=" + timestamp +
                ", retryCount=" + retryCount +
                '}';

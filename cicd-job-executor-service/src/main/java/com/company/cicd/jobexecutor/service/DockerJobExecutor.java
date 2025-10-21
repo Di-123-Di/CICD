@@ -187,7 +187,12 @@ public class DockerJobExecutor {
             
             // Get container exit code after completion
             Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
-            Integer exitCode = exitCodeLong != null ? exitCodeLong.intValue() : null;
+            Integer exitCode;
+            if (exitCodeLong != null) {
+                exitCode = exitCodeLong.intValue();
+            } else {
+                exitCode = null;
+            }
             
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {

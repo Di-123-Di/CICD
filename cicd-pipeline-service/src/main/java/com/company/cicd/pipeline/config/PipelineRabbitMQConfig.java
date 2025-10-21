@@ -1,6 +1,10 @@
 package com.company.cicd.pipeline.config;
 
-import org.springframework.amqp.core.*;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
@@ -26,6 +30,9 @@ public class PipelineRabbitMQConfig {
     // Routing keys
     public static final String JOB_ROUTING_KEY = "job.execute";
     public static final String JOB_STATUS_ROUTING_KEY = "job.status";
+    
+    // Constants for magic numbers
+    private static final int JOB_QUEUE_TTL = 300000; // 5 minutes in milliseconds
 
     /**
      * Creates the main job execution queue.
@@ -35,7 +42,7 @@ public class PipelineRabbitMQConfig {
         return QueueBuilder.durable(JOB_QUEUE_NAME)
                 .withArgument("x-dead-letter-exchange", "")
                 .withArgument("x-dead-letter-routing-key", JOB_DLQ_NAME)
-                .withArgument("x-message-ttl", 300000) // 5 minutes TTL
+                .withArgument("x-message-ttl", JOB_QUEUE_TTL) // 5 minutes TTL
                 .build();
     }
 

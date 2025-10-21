@@ -1,0 +1,463 @@
+package com.company.cicd.pipeline.service;
+
+import com.company.cicd.pipeline.config.PipelineRabbitMQConfig;
+import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.pipeline.dto.JobStatus;
+import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class RabbitMQJobPublisherTest {
+
+    @Mock
+    private RabbitTemplate rabbitTemplate;
+
+    private RabbitMQJobPublisher rabbitMQJobPublisher;
+
+    @BeforeEach
+    void setUp() {
+        rabbitMQJobPublisher = new RabbitMQJobPublisher(rabbitTemplate);
+    }
+
+    @Test
+    void testPublishJobs_Success() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        List<JobExecutionRequest> jobs = createTestJobs();
+        String workingDirectory = "/workspace";
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+
+        // When
+        List<String> result = rabbitMQJobPublisher.publishJobs(executionId, pipelineName, runNumber, 
+                                                               jobs, workingDirectory, gitMetadata);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        verify(rabbitTemplate, times(2)).convertAndSend(
+            eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME),
+            eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY),
+            any(RabbitMQJobPublisher.JobMessage.class)
+        );
+    }
+
+    @Test
+    void testPublishJobs_WithNullGitMetadata() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        List<JobExecutionRequest> jobs = createTestJobs();
+        String workingDirectory = "/workspace";
+
+        // When
+        List<String> result = rabbitMQJobPublisher.publishJobs(executionId, pipelineName, runNumber, 
+                                                               jobs, workingDirectory, null);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        verify(rabbitTemplate, times(2)).convertAndSend(
+            eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME),
+            eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY),
+            any(RabbitMQJobPublisher.JobMessage.class)
+        );
+    }
+
+    @Test
+    void testPublishJob_Success() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        JobExecutionRequest jobRequest = createTestJobRequest();
+        String workingDirectory = "/workspace";
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+
+        // When
+        String result = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber, 
+                                                       jobRequest, workingDirectory, gitMetadata);
+
+        // Then
+        assertNotNull(result);
+        verify(rabbitTemplate).convertAndSend(
+            eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME),
+            eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY),
+            any(RabbitMQJobPublisher.JobMessage.class)
+        );
+    }
+
+    @Test
+    void testPublishJob_WithNullWorkingDirectory() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        JobExecutionRequest jobRequest = createTestJobRequest();
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+
+        // When
+        String result = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber, 
+                                                       jobRequest, null, gitMetadata);
+
+        // Then
+        assertNotNull(result);
+        verify(rabbitTemplate).convertAndSend(
+            eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME),
+            eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY),
+            any(RabbitMQJobPublisher.JobMessage.class)
+        );
+    }
+
+    @Test
+    void testPublishJob_WithEmptyWorkingDirectory() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        JobExecutionRequest jobRequest = createTestJobRequest();
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+
+        // When
+        String result = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber, 
+                                                       jobRequest, "", gitMetadata);
+
+        // Then
+        assertNotNull(result);
+        verify(rabbitTemplate).convertAndSend(
+            eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME),
+            eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY),
+            any(RabbitMQJobPublisher.JobMessage.class)
+        );
+    }
+
+    @Test
+    void testPublishJob_WithNullGitMetadata() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        JobExecutionRequest jobRequest = createTestJobRequest();
+        String workingDirectory = "/workspace";
+
+        // When
+        String result = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber, 
+                                                       jobRequest, workingDirectory, null);
+
+        // Then
+        assertNotNull(result);
+        verify(rabbitTemplate).convertAndSend(
+            eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME),
+            eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY),
+            any(RabbitMQJobPublisher.JobMessage.class)
+        );
+    }
+
+    @Test
+    void testPublishJob_WithNullNeeds() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        JobExecutionRequest jobRequest = createTestJobRequest();
+        jobRequest.setNeeds(null);
+        String workingDirectory = "/workspace";
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+
+        // When
+        String result = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber, 
+                                                       jobRequest, workingDirectory, gitMetadata);
+
+        // Then
+        assertNotNull(result);
+        verify(rabbitTemplate).convertAndSend(
+            eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME),
+            eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY),
+            any(RabbitMQJobPublisher.JobMessage.class)
+        );
+    }
+
+    @Test
+    void testPublishJob_ExceptionHandling() {
+        // Given
+        String executionId = "exec-123";
+        String pipelineName = "test-pipeline";
+        Integer runNumber = 1;
+        JobExecutionRequest jobRequest = createTestJobRequest();
+        String workingDirectory = "/workspace";
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+
+        doThrow(new RuntimeException("RabbitMQ error")).when(rabbitTemplate)
+            .convertAndSend(eq(PipelineRabbitMQConfig.JOB_EXCHANGE_NAME), 
+                           eq(PipelineRabbitMQConfig.JOB_ROUTING_KEY), 
+                           any(RabbitMQJobPublisher.JobMessage.class));
+
+        // When
+        String result = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber, 
+                                                       jobRequest, workingDirectory, gitMetadata);
+
+        // Then
+        assertNull(result);
+    }
+
+    @Test
+    void testGetJobStatus() {
+        // Given
+        String jobId = "job-123";
+
+        // When
+        JobStatus.Status result = rabbitMQJobPublisher.getJobStatus(jobId);
+
+        // Then
+        assertNull(result); // No job status set yet
+    }
+
+    @Test
+    void testGetJobStatuses() {
+        // Given
+        String executionId = "exec-123";
+
+        // When
+        Map<String, JobStatus.Status> result = rabbitMQJobPublisher.getJobStatuses(executionId);
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+    }
+
+    @Test
+    void testIsReady() {
+        // When
+        boolean result = rabbitMQJobPublisher.isReady();
+
+        // Then
+        assertTrue(result);
+    }
+
+    @Test
+    void testProcessJobStatusMessage_Success() {
+        // Given
+        Map<String, Object> statusMessage = new HashMap<>();
+        statusMessage.put("jobId", "job-123");
+        statusMessage.put("status", "SUCCESS");
+
+        // When
+        boolean result = rabbitMQJobPublisher.processJobStatusMessage(statusMessage);
+
+        // Then
+        assertTrue(result);
+    }
+
+    @Test
+    void testProcessJobStatusMessage_WithNullStatus() {
+        // Given
+        Map<String, Object> statusMessage = new HashMap<>();
+        statusMessage.put("jobId", "job-123");
+        statusMessage.put("status", null);
+
+        // When
+        boolean result = rabbitMQJobPublisher.processJobStatusMessage(statusMessage);
+
+        // Then
+        assertFalse(result);
+    }
+
+    @Test
+    void testProcessJobStatusMessage_WithInvalidStatus() {
+        // Given
+        Map<String, Object> statusMessage = new HashMap<>();
+        statusMessage.put("jobId", "job-123");
+        statusMessage.put("status", "INVALID_STATUS");
+
+        // When
+        boolean result = rabbitMQJobPublisher.processJobStatusMessage(statusMessage);
+
+        // Then
+        assertFalse(result);
+    }
+
+    @Test
+    void testProcessJobStatusMessage_WithNullJobId() {
+        // Given
+        Map<String, Object> statusMessage = new HashMap<>();
+        statusMessage.put("jobId", null);
+        statusMessage.put("status", "SUCCESS");
+
+        // When
+        boolean result = rabbitMQJobPublisher.processJobStatusMessage(statusMessage);
+
+        // Then
+        assertFalse(result);
+    }
+
+    @Test
+    void testProcessJobStatusMessage_WithNonMapMessage() {
+        // Given
+        String statusMessage = "invalid message";
+
+        // When
+        boolean result = rabbitMQJobPublisher.processJobStatusMessage(statusMessage);
+
+        // Then
+        assertFalse(result);
+    }
+
+    @Test
+    void testProcessJobStatusMessage_WithNullMessage() {
+        // When
+        boolean result = rabbitMQJobPublisher.processJobStatusMessage(null);
+
+        // Then
+        assertFalse(result);
+    }
+
+    @Test
+    void testMarkStageAsFailed() {
+        // Given
+        String stage = "build";
+
+        // When
+        rabbitMQJobPublisher.markStageAsFailed(stage);
+
+        // Then
+        // The method should not throw exceptions
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.markStageAsFailed(stage));
+    }
+
+    @Test
+    void testMarkPipelineAsFailed() {
+        // Given
+        String pipelineName = "test-pipeline";
+
+        // When
+        rabbitMQJobPublisher.markPipelineAsFailed(pipelineName);
+
+        // Then
+        // The method should not throw exceptions
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.markPipelineAsFailed(pipelineName));
+    }
+
+    @Test
+    void testClearPipelineFailureTracking() {
+        // Given
+        String pipelineName = "test-pipeline";
+
+        // When
+        rabbitMQJobPublisher.clearPipelineFailureTracking(pipelineName);
+
+        // Then
+        // The method should not throw exceptions
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.clearPipelineFailureTracking(pipelineName));
+    }
+
+    @Test
+    void testUpdateJobStatus() {
+        // Given
+        String jobId = "job-123";
+        JobStatus.Status status = JobStatus.Status.SUCCESS;
+        String stage = "build";
+        String pipelineName = "test-pipeline";
+
+        // When
+        rabbitMQJobPublisher.updateJobStatus(jobId, status, stage, pipelineName);
+
+        // Then
+        // The method should not throw exceptions
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.updateJobStatus(jobId, status, stage, pipelineName));
+    }
+
+    @Test
+    void testUpdateJobStatus_WithFailedStatus() {
+        // Given
+        String jobId = "job-123";
+        JobStatus.Status status = JobStatus.Status.FAILED;
+        String stage = "build";
+        String pipelineName = "test-pipeline";
+
+        // When
+        rabbitMQJobPublisher.updateJobStatus(jobId, status, stage, pipelineName);
+
+        // Then
+        // The method should not throw exceptions
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.updateJobStatus(jobId, status, stage, pipelineName));
+    }
+
+    @Test
+    void testUpdateJobStatus_WithNullStage() {
+        // Given
+        String jobId = "job-123";
+        JobStatus.Status status = JobStatus.Status.SUCCESS;
+        String pipelineName = "test-pipeline";
+
+        // When
+        rabbitMQJobPublisher.updateJobStatus(jobId, status, null, pipelineName);
+
+        // Then
+        // The method should not throw exceptions
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.updateJobStatus(jobId, status, null, pipelineName));
+    }
+
+    @Test
+    void testUpdateJobStatus_WithNullPipelineName() {
+        // Given
+        String jobId = "job-123";
+        JobStatus.Status status = JobStatus.Status.SUCCESS;
+        String stage = "build";
+
+        // When
+        rabbitMQJobPublisher.updateJobStatus(jobId, status, stage, null);
+
+        // Then
+        // The method should not throw exceptions
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.updateJobStatus(jobId, status, stage, null));
+    }
+
+    // Helper methods
+    private List<JobExecutionRequest> createTestJobs() {
+        List<JobExecutionRequest> jobs = new ArrayList<>();
+        
+        JobExecutionRequest job1 = new JobExecutionRequest();
+        job1.setJobName("compile");
+        job1.setStage("build");
+        job1.setImage("openjdk:21");
+        job1.setScript(List.of("echo 'Compiling...'"));
+        job1.setNeeds(new ArrayList<>());
+        jobs.add(job1);
+
+        JobExecutionRequest job2 = new JobExecutionRequest();
+        job2.setJobName("test");
+        job2.setStage("test");
+        job2.setImage("openjdk:21");
+        job2.setScript(List.of("echo 'Testing...'"));
+        job2.setNeeds(new ArrayList<>());
+        jobs.add(job2);
+
+        return jobs;
+    }
+
+    private JobExecutionRequest createTestJobRequest() {
+        JobExecutionRequest jobRequest = new JobExecutionRequest();
+        jobRequest.setJobName("test-job");
+        jobRequest.setStage("build");
+        jobRequest.setImage("openjdk:21");
+        jobRequest.setScript(List.of("echo 'Test script'"));
+        jobRequest.setNeeds(new ArrayList<>());
+        return jobRequest;
+    }
+}

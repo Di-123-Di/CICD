@@ -128,8 +128,8 @@ public class PipelineConfiguration {
      *
      * @param stages the stages object
      */
-    public void setStagesRaw(Object stages) {
-        this.stages = stages;
+    public void setStagesRaw(Object stagesParam) {
+        this.stages = stagesParam;
     }
     
     

@@ -17,11 +17,16 @@ import org.springframework.stereotype.Service;
 public class JobMessageConsumer {
 
     private static final Logger logger = LoggerFactory.getLogger(JobMessageConsumer.class);
+    
+    // Constants for magic numbers
+    private static final long BASE_DELAY_MS = 1000L;
+    private static final long MAX_DELAY_MS = 30000L;
 
     private final RabbitTemplate rabbitTemplate;
     private final JobMessageProcessor jobMessageProcessor;
 
     @Autowired
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public JobMessageConsumer(RabbitTemplate rabbitTemplate, JobMessageProcessor jobMessageProcessor) {
         this.rabbitTemplate = rabbitTemplate;
         this.jobMessageProcessor = jobMessageProcessor;
@@ -77,8 +82,8 @@ public class JobMessageConsumer {
 
             try {
                 // Add delay before retry (exponential backoff)
-                long delayMs = 1000L * (long) Math.pow(2, jobMessage.getRetryCount() - 1);
-                Thread.sleep(Math.min(delayMs, 30000)); // Max 30 seconds delay
+                long delayMs = BASE_DELAY_MS * (long) Math.pow(2, jobMessage.getRetryCount() - 1);
+                Thread.sleep(Math.min(delayMs, MAX_DELAY_MS)); // Max 30 seconds delay
 
                 rabbitTemplate.convertAndSend(
                         RabbitMQConfig.JOB_EXCHANGE_NAME,

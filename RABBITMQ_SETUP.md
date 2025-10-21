@@ -7,8 +7,8 @@ This guide provides step-by-step instructions for setting up RabbitMQ for the CI
 ## Prerequisites
 
 ### Required Software
-- Docker (version 20.10+)
-- Docker Compose (version 2.0+)
+- RabbitMQ Server (version 3.12+)
+- Erlang/OTP (version 25.0+)
 
 ### System Requirements
 - Minimum 2GB RAM
@@ -17,37 +17,74 @@ This guide provides step-by-step instructions for setting up RabbitMQ for the CI
 
 ## Installation Methods
 
-### Method 1: Docker Compose (Recommended)
+### Method 1: Local Installation (Recommended)
 
-#### 1.1 Start RabbitMQ Container
+#### 1.1 Install RabbitMQ on macOS
 ```bash
-# Navigate to the project root directory
-cd /path/to/tb-cicd
+# Install using Homebrew
+brew install rabbitmq
 
-# Start RabbitMQ using Docker Compose
-docker-compose up -d rabbitmq
+# Or download from official site
+# https://www.rabbitmq.com/download.html
 ```
 
-#### 1.2 Verify Container Status
+#### 1.2 Install RabbitMQ on Ubuntu/Debian
 ```bash
-# Check if RabbitMQ container is running
-docker ps | grep rabbitmq
+# Add RabbitMQ repository
+curl -1sLf "https://keys.openpgp.org/vks/v1/by-fingerprint/0A9AF2115F4687BD29803A206B73A36E6026DFCA" | sudo gpg --dearmor | sudo tee /usr/share/keyrings/com.rabbitmq.team.gpg > /dev/null
 
-# Expected output:
-# CONTAINER ID   IMAGE                COMMAND                  CREATED         STATUS         PORTS                    NAMES
-# xxxxxxxxxxxx   rabbitmq:3.12-management   "docker-entrypoint.s…"   X minutes ago   Up X minutes   0.0.0.0:5672->5672/tcp, 0.0.0.0:15672->15672/tcp   cicd-rabbitmq
+# Add repository
+echo "deb [signed-by=/usr/share/keyrings/com.rabbitmq.team.gpg] https://ppa1.novemberain.com/rabbitmq/rabbitmq-server/deb/ubuntu $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/rabbitmq.list
+
+# Update package list
+sudo apt update
+
+# Install RabbitMQ
+sudo apt install rabbitmq-server
 ```
 
-#### 1.3 Check Container Logs
+#### 1.3 Install RabbitMQ on CentOS/RHEL
 ```bash
-# View RabbitMQ startup logs
-docker logs cicd-rabbitmq
+# Add RabbitMQ repository
+sudo yum install -y https://github.com/rabbitmq/erlang-rpm/releases/download/v25.3.2/erlang-25.3.2-1.el8.x86_64.rpm
 
-# Follow logs in real-time
-docker logs -f cicd-rabbitmq
+# Install RabbitMQ
+sudo yum install -y rabbitmq-server
 ```
 
-### Method 2: Direct Docker Run
+#### 1.4 Start RabbitMQ Service
+```bash
+# Start RabbitMQ service
+sudo systemctl start rabbitmq-server
+
+# Enable auto-start on boot
+sudo systemctl enable rabbitmq-server
+
+# Check status
+sudo systemctl status rabbitmq-server
+```
+
+#### 1.5 Enable Management Plugin
+```bash
+# Enable management plugin
+sudo rabbitmq-plugins enable rabbitmq_management
+
+# Create admin user
+sudo rabbitmqctl add_user admin admin
+sudo rabbitmqctl set_user_tags admin administrator
+sudo rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
+```
+
+#### 1.6 Verify Installation
+```bash
+# Check RabbitMQ status
+sudo rabbitmqctl status
+
+# Check if management interface is accessible
+curl -u admin:admin http://localhost:15672/api/overview
+```
+
+### Method 2: Docker Installation (Alternative)
 
 #### 2.1 Run RabbitMQ Container
 ```bash
@@ -113,7 +150,7 @@ The CI/CD system automatically creates the following queues:
 ./test-rabbitmq-connection.sh
 
 # Or test manually using rabbitmqctl
-docker exec -it cicd-rabbitmq rabbitmqctl status
+sudo rabbitmqctl status
 ```
 
 ### 3.2 Access Management Interface
@@ -127,7 +164,7 @@ docker exec -it cicd-rabbitmq rabbitmqctl status
 ### 3.3 Check Queue Status
 ```bash
 # List all queues
-docker exec -it cicd-rabbitmq rabbitmqctl list_queues name messages consumers
+sudo rabbitmqctl list_queues name messages consumers
 
 # Expected output:
 # name                    messages  consumers
@@ -152,38 +189,41 @@ sudo kill -9 <PID>
 # Or change ports in docker-compose.yml
 ```
 
-#### Issue 2: Container Won't Start
+#### Issue 2: Service Won't Start
 ```bash
-# Check Docker daemon status
-docker info
+# Check systemd service status
+sudo systemctl status rabbitmq-server
 
 # Check available disk space
 df -h
 
-# Check container logs
-docker logs cicd-rabbitmq
+# Check RabbitMQ logs
+sudo journalctl -u rabbitmq-server -f
 ```
 
 #### Issue 3: Permission Denied
 ```bash
-# Fix volume permissions
-docker run --rm -v rabbitmq_data:/data alpine chown -R 999:999 /data
+# Fix RabbitMQ data directory permissions
+sudo chown -R rabbitmq:rabbitmq /var/lib/rabbitmq
 
-# Or recreate the volume
-docker volume rm rabbitmq_data
-docker volume create rabbitmq_data
+# Fix log directory permissions
+sudo chown -R rabbitmq:rabbitmq /var/log/rabbitmq
 ```
 
 #### Issue 4: Connection Refused
 ```bash
 # Check if RabbitMQ is fully started
-docker exec -it cicd-rabbitmq rabbitmqctl status
+sudo rabbitmqctl status
 
 # Wait for startup to complete (usually 30-60 seconds)
 sleep 60
 
 # Test connection again
-docker exec -it cicd-rabbitmq rabbitmqctl status
+sudo rabbitmqctl status
+
+# Check if ports are listening
+sudo netstat -tlnp | grep :5672
+sudo netstat -tlnp | grep :15672
 ```
 
 ### Log Analysis
@@ -191,25 +231,25 @@ docker exec -it cicd-rabbitmq rabbitmqctl status
 #### View Application Logs
 ```bash
 # View recent logs
-docker logs --tail 100 cicd-rabbitmq
+sudo journalctl -u rabbitmq-server --tail 100
 
 # Follow logs in real-time
-docker logs -f cicd-rabbitmq
+sudo journalctl -u rabbitmq-server -f
 
 # View logs with timestamps
-docker logs -t cicd-rabbitmq
+sudo journalctl -u rabbitmq-server -t
 ```
 
-#### Check RabbitMQ Logs Inside Container
+#### Check RabbitMQ Logs
 ```bash
-# Access container shell
-docker exec -it cicd-rabbitmq bash
+# View RabbitMQ application logs
+sudo tail -f /var/log/rabbitmq/rabbit@$(hostname).log
 
-# View RabbitMQ logs
-tail -f /var/log/rabbitmq/rabbit@rabbitmq.log
+# View startup logs
+sudo tail -f /var/log/rabbitmq/rabbit@$(hostname)-startup.log
 
-# Exit container
-exit
+# View error logs
+sudo tail -f /var/log/rabbitmq/rabbit@$(hostname)-error.log
 ```
 
 ## Security Considerations
@@ -314,57 +354,67 @@ docker start cicd-rabbitmq
 #### Health Check
 ```bash
 # Check RabbitMQ status
-docker exec -it cicd-rabbitmq rabbitmqctl status
+sudo rabbitmqctl status
 
 # Check memory usage
-docker exec -it cicd-rabbitmq rabbitmqctl status | grep -A 10 "Memory"
+sudo rabbitmqctl status | grep -A 10 "Memory"
 
 # Check disk usage
-docker exec -it cicd-rabbitmq rabbitmqctl status | grep -A 5 "Disk"
+sudo rabbitmqctl status | grep -A 5 "Disk"
 ```
 
 #### Performance Monitoring
 ```bash
 # Monitor queue lengths
-watch -n 5 'docker exec -it cicd-rabbitmq rabbitmqctl list_queues name messages consumers'
+watch -n 5 'sudo rabbitmqctl list_queues name messages consumers'
 
 # Monitor connections
-docker exec -it cicd-rabbitmq rabbitmqctl list_connections
+sudo rabbitmqctl list_connections
 
 # Monitor channels
-docker exec -it cicd-rabbitmq rabbitmqctl list_channels
+sudo rabbitmqctl list_channels
 ```
 
 ## Cleanup
 
 ### Stop RabbitMQ
 ```bash
-# Stop container
-docker stop cicd-rabbitmq
+# Stop RabbitMQ service
+sudo systemctl stop rabbitmq-server
 
-# Remove container
-docker rm cicd-rabbitmq
+# Disable auto-start on boot
+sudo systemctl disable rabbitmq-server
 ```
 
 ### Remove Data (Use with Caution)
 ```bash
-# Remove volume (this will delete all data)
-docker volume rm rabbitmq_data
+# Stop RabbitMQ first
+sudo systemctl stop rabbitmq-server
 
-# Remove image (optional)
-docker rmi rabbitmq:3.12-management
+# Remove RabbitMQ data directory (this will delete all data)
+sudo rm -rf /var/lib/rabbitmq
+
+# Remove RabbitMQ logs
+sudo rm -rf /var/log/rabbitmq
 ```
 
 ### Complete Cleanup
 ```bash
-# Stop and remove all containers
-docker-compose down
+# Stop and disable service
+sudo systemctl stop rabbitmq-server
+sudo systemctl disable rabbitmq-server
 
-# Remove volumes
-docker-compose down -v
+# Remove RabbitMQ package
+sudo apt remove rabbitmq-server  # Ubuntu/Debian
+# or
+sudo yum remove rabbitmq-server  # CentOS/RHEL
+# or
+brew uninstall rabbitmq          # macOS
 
-# Remove images
-docker-compose down --rmi all
+# Remove configuration files
+sudo rm -rf /etc/rabbitmq
+sudo rm -rf /var/lib/rabbitmq
+sudo rm -rf /var/log/rabbitmq
 ```
 
 ## Integration with CI/CD System
@@ -419,7 +469,7 @@ cd /path/to/test-project
 ### Getting Help
 
 1. Check the troubleshooting section above
-2. Review RabbitMQ logs: `docker logs cicd-rabbitmq`
+2. Review RabbitMQ logs: `sudo journalctl -u rabbitmq-server`
 3. Check service logs for connection errors
 4. Verify network connectivity: `telnet localhost 5672`
 
@@ -427,21 +477,33 @@ cd /path/to/test-project
 
 ```bash
 # Quick status check
-docker exec -it cicd-rabbitmq rabbitmqctl status
+sudo rabbitmqctl status
 
 # List all queues
-docker exec -it cicd-rabbitmq rabbitmqctl list_queues
+sudo rabbitmqctl list_queues
 
 # List all exchanges
-docker exec -it cicd-rabbitmq rabbitmqctl list_exchanges
+sudo rabbitmqctl list_exchanges
 
 # List all bindings
-docker exec -it cicd-rabbitmq rabbitmqctl list_bindings
+sudo rabbitmqctl list_bindings
 
 # Reset RabbitMQ (removes all data)
-docker exec -it cicd-rabbitmq rabbitmqctl stop_app
-docker exec -it cicd-rabbitmq rabbitmqctl reset
-docker exec -it cicd-rabbitmq rabbitmqctl start_app
+sudo rabbitmqctl stop_app
+sudo rabbitmqctl reset
+sudo rabbitmqctl start_app
+
+# Add a new user
+sudo rabbitmqctl add_user username password
+
+# Set user permissions
+sudo rabbitmqctl set_permissions -p / username ".*" ".*" ".*"
+
+# Delete a user
+sudo rabbitmqctl delete_user username
+
+# List all users
+sudo rabbitmqctl list_users
 ```
 
 ## Conclusion

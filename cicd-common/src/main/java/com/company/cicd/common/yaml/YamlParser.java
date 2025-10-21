@@ -242,9 +242,8 @@ public class YamlParser {
                     // Add to stage
                     stageJobs.computeIfAbsent(stageName, k -> new ArrayList<>()).add(job);
                 }
-            }
-            // Handle nested format: job is a list (legacy support)
-            else if (jobData instanceof List) {
+            } else if (jobData instanceof List) {
+                // Handle nested format: job is a list (legacy support)
                 @SuppressWarnings("unchecked")
                 List<Object> jobList = (List<Object>) jobData;
 

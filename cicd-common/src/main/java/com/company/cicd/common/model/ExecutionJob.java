@@ -55,6 +55,31 @@ public class ExecutionJob {
     }
     
     /**
+     * Copy constructor for creating a deep copy of an execution job.
+     *
+     * @param other the execution job to copy
+     */
+    public ExecutionJob(ExecutionJob other) {
+        if (other != null) {
+            this.name = other.name;
+            this.image = other.image;
+            if (other.script != null) {
+                this.script = new ArrayList<>(other.script);
+            } else {
+                this.script = new ArrayList<>();
+            }
+            if (other.needs != null) {
+                this.needs = new ArrayList<>(other.needs);
+            } else {
+                this.needs = new ArrayList<>();
+            }
+        } else {
+            this.script = new ArrayList<>();
+            this.needs = new ArrayList<>();
+        }
+    }
+    
+    /**
      * Gets the name of the job.
      *
      * @return the job name

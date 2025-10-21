@@ -1,6 +1,9 @@
 package com.company.cicd.database.service;
 
-import com.company.cicd.database.entity.*;
+import com.company.cicd.database.entity.JobExecution;
+import com.company.cicd.database.entity.PipelineExecution;
+import com.company.cicd.database.entity.StageExecution;
+import com.company.cicd.database.entity.ExecutionStatus;
 import com.company.cicd.database.repository.JobExecutionRepository;
 import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
@@ -75,7 +78,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Pipeline execution not found with ID: " + pipelineExecutionId));
         
         pipelineExecution.setStatus(status);
-        pipelineExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = LocalDateTime.now();
+        }
+        pipelineExecution.setEndTime(actualEndTime);
         
         return pipelineExecutionRepository.save(pipelineExecution);
     }
@@ -140,7 +149,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Stage execution not found with ID: " + stageExecutionId));
         
         stageExecution.setStatus(status);
-        stageExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = LocalDateTime.now();
+        }
+        stageExecution.setEndTime(actualEndTime);
         
         return stageExecutionRepository.save(stageExecution);
     }
@@ -210,7 +225,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Job execution not found with ID: " + jobExecutionId));
         
         jobExecution.setStatus(status);
-        jobExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = LocalDateTime.now();
+        }
+        jobExecution.setEndTime(actualEndTime);
         
         return jobExecutionRepository.save(jobExecution);
     }
@@ -224,6 +245,17 @@ public class ExecutionTrackingService {
     @Transactional(readOnly = true)
     public Optional<JobExecution> findJobExecutionById(Long jobExecutionId) {
         return jobExecutionRepository.findById(jobExecutionId);
+    }
+    
+    /**
+     * Find jobs by status list.
+     *
+     * @param statuses the list of statuses to search for
+     * @return the list of job executions with the specified statuses
+     */
+    @Transactional(readOnly = true)
+    public List<JobExecution> findJobsByStatus(List<ExecutionStatus> statuses) {
+        return jobExecutionRepository.findByStatusIn(statuses);
     }
     
     /**

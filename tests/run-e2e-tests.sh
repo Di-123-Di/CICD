@@ -74,6 +74,20 @@ if ! command_exists docker-compose; then
     exit 1
 fi
 
+# Check if RabbitMQ is available locally or in Docker
+if ! command_exists rabbitmqctl; then
+    print_warning "RabbitMQ not found locally, will use Docker for testing"
+    USE_DOCKER_RABBITMQ=true
+else
+    if ! rabbitmqctl status >/dev/null 2>&1; then
+        print_warning "Local RabbitMQ not running, will use Docker for testing"
+        USE_DOCKER_RABBITMQ=true
+    else
+        print_success "Local RabbitMQ is available and running"
+        USE_DOCKER_RABBITMQ=false
+    fi
+fi
+
 if ! command_exists java; then
     print_error "Java is not installed or not in PATH"
     exit 1
@@ -103,13 +117,32 @@ print_success "Project built successfully"
 
 # Start test environment
 print_status "Starting test environment..."
-docker-compose -f docker-compose.test.yml up -d
 
-# Wait for services to be ready
-wait_for_service "PostgreSQL" "http://localhost:5434" || exit 1
-wait_for_service "RabbitMQ" "http://localhost:15673" || exit 1
-wait_for_service "Pipeline Service" "http://localhost:8081/api/actuator/health" || exit 1
-wait_for_service "Job Executor Service" "http://localhost:8083/actuator/health" || exit 1
+if [ "$USE_DOCKER_RABBITMQ" = true ]; then
+    print_status "Starting test environment with Docker RabbitMQ..."
+    docker-compose -f docker-compose.test.yml up -d
+    
+    # Wait for services to be ready
+    wait_for_service "PostgreSQL" "http://localhost:5434" || exit 1
+    wait_for_service "RabbitMQ" "http://localhost:15673" || exit 1
+    wait_for_service "Pipeline Service" "http://localhost:8081/api/actuator/health" || exit 1
+    wait_for_service "Job Executor Service" "http://localhost:8083/actuator/health" || exit 1
+else
+    print_status "Using local RabbitMQ for testing..."
+    # Start only PostgreSQL for testing
+    docker-compose -f docker-compose.test.yml up -d postgres-test
+    
+    # Wait for PostgreSQL to be ready
+    wait_for_service "PostgreSQL" "http://localhost:5434" || exit 1
+    
+    # Test local RabbitMQ
+    if ! ./test-rabbitmq-local.sh >/dev/null 2>&1; then
+        print_error "Local RabbitMQ is not working properly"
+        exit 1
+    fi
+    
+    print_success "Local RabbitMQ is ready for testing"
+fi
 
 print_success "All services are ready!"
 

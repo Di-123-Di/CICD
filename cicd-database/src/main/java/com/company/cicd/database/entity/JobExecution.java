@@ -1,10 +1,22 @@
 package com.company.cicd.database.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import java.time.LocalDateTime;
 
@@ -74,6 +86,7 @@ public class JobExecution {
     public JobExecution() {}
     
     // Constructor with required fields
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime, ExecutionStatus status, StageExecution stageExecution) {
         this.jobId = jobId;
         this.jobName = jobName;
@@ -149,10 +162,12 @@ public class JobExecution {
         this.status = status;
     }
     
+    @SuppressFBWarnings("EI_EXPOSE_REP")
     public StageExecution getStageExecution() {
         return stageExecution;
     }
     
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setStageExecution(StageExecution stageExecution) {
         this.stageExecution = stageExecution;
     }
@@ -172,6 +187,19 @@ public class JobExecution {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
+    /**
+     * Gets the stage execution ID for toString method.
+     *
+     * @return the stage execution ID or null
+     */
+    private Long getStageExecutionId() {
+        if (stageExecution != null) {
+            return stageExecution.getId();
+        } else {
+            return null;
+        }
+    }
     
     @Override
     public String toString() {
@@ -184,7 +212,7 @@ public class JobExecution {
                 ", startTime=" + startTime +
                 ", endTime=" + endTime +
                 ", status=" + status +
-                ", stageExecutionId=" + (stageExecution != null ? stageExecution.getId() : null) +
+                ", stageExecutionId=" + getStageExecutionId() +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';

@@ -536,37 +536,89 @@ Local Environment:
 ├── Pipeline Service (Spring Boot - port 8080)
 ├── Job Executor Service (Spring Boot - port 8082)
 ├── PostgreSQL Database (Docker - port 5433)
-└── RabbitMQ Message Broker (Docker - port 5672, 15672)
+└── RabbitMQ Message Broker (Local installation - port 5672, 15672)
+```
+
+### Prerequisites Setup
+
+**1. Check Environment**
+```bash
+# Check if all requirements are met
+./check-environment.sh
+
+# Quick check (skip build and port checks)
+./check-environment.sh -q
+
+# Check and try to fix common issues
+./check-environment.sh -f
+```
+
+**2. Install RabbitMQ Locally**
+```bash
+# Quick setup using the provided script
+./setup-rabbitmq-local.sh
+
+# Or follow the detailed guide
+# See RABBITMQ_SETUP.md for manual installation
+```
+
+**3. Start PostgreSQL Database**
+```bash
+# Start PostgreSQL using Docker
+docker-compose up -d postgres
 ```
 
 ### Starting Services
 
-**Terminal 1: Pipeline Service**
+**Option 1: Quick Start (Recommended)**
 ```bash
+# Start all services with one command
+./start-services-local.sh
+
+# Check service status
+./start-services-local.sh -c
+
+# Stop all services
+./start-services-local.sh -k
+```
+
+**Option 2: Manual Start**
+```bash
+# Terminal 1: Pipeline Service
 cd cicd-pipeline-service
 mvn spring-boot:run
 # Runs on http://localhost:8080
-```
 
-**Terminal 2: Job Executor Service**
-```bash
+# Terminal 2: Job Executor Service
 cd cicd-job-executor-service
 mvn spring-boot:run
 # Runs on http://localhost:8082
-```
 
-**Terminal 3: Use CLI**
-```bash
+# Terminal 3: Use CLI
 ./cicd run --name sample-pipeline --branch main
 ```
 
 ### Stopping Services
 
 ```bash
-# Stop both services (Ctrl+C in respective terminals)
+# Quick stop all services
+./start-services-local.sh -k
+
+# Or stop manually:
+# Stop Spring Boot services (Ctrl+C in respective terminals)
 # Or use pkill to stop by process name
 pkill -f "cicd-pipeline-service"
 pkill -f "cicd-job-executor-service"
+
+# Stop RabbitMQ (if needed)
+# On macOS:
+brew services stop rabbitmq
+
+# On Linux:
+sudo systemctl stop rabbitmq-server
+
+# Stop PostgreSQL
+docker-compose down
 ```
 
 ### Why This Setup?

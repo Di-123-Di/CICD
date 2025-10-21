@@ -1,10 +1,24 @@
 package com.company.cicd.database.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -70,6 +84,7 @@ public class StageExecution {
     public StageExecution() {}
     
     // Constructor with required fields
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public StageExecution(String pipelineName, String stageName, LocalDateTime startTime, ExecutionStatus status, PipelineExecution pipelineExecution) {
         this.pipelineName = pipelineName;
         this.stageName = stageName;
@@ -127,10 +142,12 @@ public class StageExecution {
         this.status = status;
     }
     
+    @SuppressFBWarnings("EI_EXPOSE_REP")
     public PipelineExecution getPipelineExecution() {
         return pipelineExecution;
     }
     
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setPipelineExecution(PipelineExecution pipelineExecution) {
         this.pipelineExecution = pipelineExecution;
     }
@@ -151,10 +168,12 @@ public class StageExecution {
         this.updatedAt = updatedAt;
     }
     
+    @SuppressFBWarnings("EI_EXPOSE_REP")
     public List<JobExecution> getJobExecutions() {
         return jobExecutions;
     }
     
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setJobExecutions(List<JobExecution> jobExecutions) {
         this.jobExecutions = jobExecutions;
     }
@@ -168,6 +187,19 @@ public class StageExecution {
         jobExecutions.remove(jobExecution);
         jobExecution.setStageExecution(null);
     }
+
+    /**
+     * Gets the pipeline execution ID for toString method.
+     *
+     * @return the pipeline execution ID or null
+     */
+    private Long getPipelineExecutionId() {
+        if (pipelineExecution != null) {
+            return pipelineExecution.getId();
+        } else {
+            return null;
+        }
+    }
     
     @Override
     public String toString() {
@@ -178,7 +210,7 @@ public class StageExecution {
                 ", startTime=" + startTime +
                 ", endTime=" + endTime +
                 ", status=" + status +
-                ", pipelineExecutionId=" + (pipelineExecution != null ? pipelineExecution.getId() : null) +
+                ", pipelineExecutionId=" + getPipelineExecutionId() +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';

@@ -107,10 +107,11 @@ public class JobExecutorServiceClient {
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 JobExecutionResponse jobResponse = response.getBody();
-                logger.info("Job submitted successfully. Job ID: {}, Status: {}",
-                        jobResponse.getJobId(), jobResponse.getStatus().toString());
-
-                return jobResponse.getJobId();
+                if (jobResponse != null) {
+                    logger.info("Job submitted successfully. Job ID: {}, Status: {}",
+                            jobResponse.getJobId(), jobResponse.getStatus().toString());
+                    return jobResponse.getJobId();
+                }
             } else {
                 logger.error("Failed to submit job. Status: {}", response.getStatusCode());
                 throw new IOException("Failed to submit job to Job Executor Service");
@@ -120,6 +121,8 @@ public class JobExecutorServiceClient {
             logger.error("Error submitting job to Job Executor Service", e);
             throw new IOException("Error communicating with Job Executor Service: " + e.getMessage(), e);
         }
+        
+        return null; // This should not be reached due to the if-else structure above
     }
 
     /**
