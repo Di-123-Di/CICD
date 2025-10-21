@@ -190,7 +190,7 @@ public class PipelineExecutionRepositoryTest {
     @Test
     void testFindByStartTimeBetween() {
         // Given
-        LocalDateTime baseTime = LocalDateTime.now();
+        LocalDateTime baseTime = LocalDateTime.of(2024, 1, 1, 12, 0, 0);
 
         PipelineExecution execution1 = createPipelineExecution("pipeline1", 1, ExecutionStatus.SUCCESS);
         execution1.setStartTime(baseTime.minusHours(2));
@@ -259,7 +259,7 @@ public class PipelineExecutionRepositoryTest {
         execution1.setEndTime(null);
 
         PipelineExecution execution2 = createPipelineExecution("pipeline1", 2, ExecutionStatus.SUCCESS);
-        execution2.setEndTime(LocalDateTime.now());
+        execution2.setEndTime(LocalDateTime.of(2024, 1, 1, 12, 0, 0));
 
         PipelineExecution execution3 = createPipelineExecution("pipeline2", 1, ExecutionStatus.RUNNING);
         execution3.setEndTime(null);
@@ -325,7 +325,8 @@ public class PipelineExecutionRepositoryTest {
     }
 
     private PipelineExecution createPipelineExecution(String pipelineName, Integer runNo, ExecutionStatus status) {
-        PipelineExecution execution = new PipelineExecution(pipelineName, LocalDateTime.now(), status, runNo);
+        PipelineExecution execution = new PipelineExecution(pipelineName, LocalDateTime.of(2024, 1, 1, 12, 0, 0),
+                status, runNo);
         execution.setGitHash("test-hash-" + runNo);
         execution.setGitBranch("main");
         execution.setGitRepo("https://github.com/test/repo.git");
