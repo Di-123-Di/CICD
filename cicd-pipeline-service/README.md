@@ -15,40 +15,42 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 
 ### Core Components
 
-```
-┌─────────────────────┐    ┌──────────────────────┐    ┌─────────────────────┐    ┌─────────────────────┐
-│   CLI Client        │    │  Pipeline Service    │    │  Job Executor       │    │   PostgreSQL        │
-│                     │    │                      │    │  (Docker)           │    │   Database          │
-│  - Parse YAML       │───▶│  - Job Ordering      │    │  - Execute Jobs     │    │                     │
-│  - Validate Config  │    │  - Create Pipeline   │    │  - Update Job Status│    │  - Pipeline Execs   │
-│  - Poll Status      │◀───│  - Create Stages     │    │  - Process RabbitMQ │    │  - Stage Execs      │
-│                     │    │  - Create Jobs       │    │  - Docker Containers│    │  - Job Execs        │
-│                     │    │  - Update Pipeline   │    │                     │    │  - Status Tracking  │
-│                     │    │  - Update Stages     │    │                     │    │                     │
-└─────────────────────┘    └──────────────────────┘    └─────────────────────┘    └─────────────────────┘
-                                │                                                      ▲
-                                │                                                      │
-                                │    ┌─────────────────────┐                          │
-                                │    │    RabbitMQ         │                          │
-                                │    │                     │                          │
-                                │    │  - Job Queue        │                          │
-                                │    │  - Message Broker   │                          │
-                                │    │  - Async Processing │                          │
-                                │    └─────────────────────┘                          │
-                                │           ▲                                         │
-                                │           │                                         │
-                                └───────────┼─────────────────────────────────────────┘
-                                           │
-                                           ▼
-                                ┌─────────────────────┐
-                                │   PostgreSQL        │
-                                │   Database          │
-                                │                     │
-                                │  - Pipeline Execs   │
-                                │  - Stage Execs      │
-                                │  - Job Execs        │
-                                │  - Status Tracking  │
-                                └─────────────────────┘
+```mermaid
+graph TB
+    CLI[CLI Client<br/>- Parse YAML<br/>- Validate Config<br/>- Poll Status]
+    
+    PS[Pipeline Service<br/>- Job Ordering<br/>- Create Pipeline<br/>- Create Stages<br/>- Create Jobs<br/>- Update Pipeline<br/>- Update Stages]
+    
+    JE[Job Executor<br/>- Execute Jobs<br/>- Update Job Status<br/>- Process RabbitMQ<br/>- Docker Containers]
+    
+    RMQ[RabbitMQ<br/>- Job Queue<br/>- Message Broker<br/>- Async Processing]
+    
+    DB[(PostgreSQL Database<br/>- Pipeline Execs<br/>- Stage Execs<br/>- Job Execs<br/>- Status Tracking)]
+    
+    %% CLI interactions
+    CLI -->|HTTP Request| PS
+    PS -->|HTTP Response| CLI
+    
+    %% Pipeline Service to RabbitMQ
+    PS -->|Publish Jobs| RMQ
+    
+    %% RabbitMQ to Job Executor
+    RMQ -->|Consume Jobs| JE
+    
+    %% Database interactions
+    PS <-->|Create/Update| DB
+    JE <-->|Update Job Status| DB
+    
+    %% Styling
+    classDef service fill:#e1f5fe
+    classDef queue fill:#fff3e0
+    classDef database fill:#f3e5f5
+    classDef client fill:#e8f5e8
+    
+    class CLI client
+    class PS,JE service
+    class RMQ queue
+    class DB database
 ```
 
 ### Key Services
