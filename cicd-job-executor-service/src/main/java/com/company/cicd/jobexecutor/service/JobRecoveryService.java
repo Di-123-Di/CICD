@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service to handle job recovery on service startup.
@@ -21,6 +22,11 @@ import java.util.List;
 public class JobRecoveryService {
     
     private static final Logger logger = LoggerFactory.getLogger(JobRecoveryService.class);
+    
+    /**
+     * Maximum time in minutes for a job to be considered as timed out.
+     */
+    private static final int JOB_TIMEOUT_MINUTES = 30;
     
     @Autowired
     private ExecutionTrackingService executionTrackingService;
@@ -53,12 +59,12 @@ public class JobRecoveryService {
                 try {
                     // Check if job has been running too long (more than 30 minutes)
                     LocalDateTime startTime = job.getStartTime();
-                    if (startTime != null && startTime.isBefore(LocalDateTime.now().minusMinutes(30))) {
+                    if (startTime != null && startTime.isBefore(TimeUtil.now().minusMinutes(JOB_TIMEOUT_MINUTES))) {
                         // Mark as failed due to timeout
                         executionTrackingService.updateJobExecution(
                             job.getId(), 
                             ExecutionStatus.FAILED, 
-                            LocalDateTime.now()
+                            TimeUtil.now()
                         );
                         logger.warn("Marked job as failed due to timeout: jobId={}, jobName={}", 
                                    job.getJobId(), job.getJobName());

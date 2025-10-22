@@ -91,16 +91,16 @@ If you prefer to set up manually:
 psql -U postgres
 
 -- Create the database
-CREATE DATABASE cicd_pipeline;
+CREATE DATABASE cicd_db;
 
 -- Create the user
 CREATE USER cicd_user WITH PASSWORD 'cicd_password';
 
 -- Grant privileges
-GRANT ALL PRIVILEGES ON DATABASE cicd_pipeline TO cicd_user;
+GRANT ALL PRIVILEGES ON DATABASE cicd_db TO cicd_user;
 
 -- Connect to the new database
-\c cicd_pipeline
+\c cicd_db
 
 -- Grant schema privileges
 GRANT ALL PRIVILEGES ON SCHEMA public TO cicd_user;
@@ -250,14 +250,14 @@ If you prefer to verify manually:
 
 ```bash
 # Test connection
-psql -U cicd_user -d cicd_pipeline -c "SELECT version();"
+psql -U cicd_user -d cicd_db -c "SELECT version();"
 ```
 
 ##### 2. Verify Tables
 
 ```sql
 -- Connect to database
-psql -U cicd_user -d cicd_pipeline
+psql -U cicd_user -d cicd_db
 
 -- List all tables
 \dt
@@ -551,7 +551,7 @@ LIMIT 20;
 
 ```sql
 -- Connect to database
-psql -U cicd_user -d cicd_pipeline
+psql -U cicd_user -d cicd_db
 
 -- List all tables
 \dt
@@ -595,11 +595,11 @@ psql -U cicd_user -d cicd_pipeline
 
 #### 3. Database Does Not Exist
 
-**Error:** `FATAL: database "cicd_pipeline" does not exist`
+**Error:** `FATAL: database "cicd_db" does not exist`
 
 **Solutions:**
-- Create the database: `createdb -U postgres cicd_pipeline`
-- Grant privileges to the user: `GRANT ALL PRIVILEGES ON DATABASE cicd_pipeline TO cicd_user;`
+- Create the database: `createdb -U postgres cicd_db`
+- Grant privileges to the user: `GRANT ALL PRIVILEGES ON DATABASE cicd_db TO cicd_user;`
 
 #### 4. Permission Denied
 
@@ -617,7 +617,7 @@ psql -U cicd_user -d cicd_pipeline
 - Check database connection settings
 - Ensure user has CREATE privileges
 - Check for existing tables that might conflict
-- Use the setup script to reset the database: `psql -U cicd_user -d cicd_pipeline -f cicd-database/setup-database.sql`
+- Use the setup script to reset the database: `psql -U cicd_user -d cicd_db -f cicd-database/setup-database.sql`
 
 ### Logs and Debugging
 
@@ -723,10 +723,10 @@ password: cicd_password
 
 ```bash
 # Create backup
-pg_dump -U cicd_user -d cicd_pipeline > cicd_backup_$(date +%Y%m%d_%H%M%S).sql
+pg_dump -U cicd_user -d cicd_db > cicd_backup_$(date +%Y%m%d_%H%M%S).sql
 
 # Restore backup
-psql -U cicd_user -d cicd_pipeline < cicd_backup_20231201_120000.sql
+psql -U cicd_user -d cicd_db < cicd_backup_20231201_120000.sql
 ```
 
 ## Support

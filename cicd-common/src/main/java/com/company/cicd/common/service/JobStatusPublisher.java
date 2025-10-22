@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.UUID;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service for publishing job status messages to RabbitMQ.
@@ -137,7 +138,7 @@ public class JobStatusPublisher {
         JobStatusMessage statusMessage = new JobStatusMessage(jobId, executionId, "RUNNING", message);
         statusMessage.setPipelineName(pipelineName);
         statusMessage.setStage(stage);
-        statusMessage.setStartTime(java.time.LocalDateTime.now());
+        statusMessage.setStartTime(TimeUtil.now());
         return publishJobStatus(statusMessage);
     }
 
@@ -157,7 +158,7 @@ public class JobStatusPublisher {
         JobStatusMessage statusMessage = new JobStatusMessage(jobId, executionId, "SUCCESS", "Job completed successfully");
         statusMessage.setPipelineName(pipelineName);
         statusMessage.setStage(stage);
-        statusMessage.setEndTime(java.time.LocalDateTime.now());
+        statusMessage.setEndTime(TimeUtil.now());
         statusMessage.setOutput(output);
         statusMessage.setExitCode(exitCode);
         return publishJobStatus(statusMessage);
@@ -179,7 +180,7 @@ public class JobStatusPublisher {
         JobStatusMessage statusMessage = new JobStatusMessage(jobId, executionId, "FAILED", "Job failed: " + error);
         statusMessage.setPipelineName(pipelineName);
         statusMessage.setStage(stage);
-        statusMessage.setEndTime(java.time.LocalDateTime.now());
+        statusMessage.setEndTime(TimeUtil.now());
         statusMessage.setError(error);
         statusMessage.setExitCode(exitCode);
         return publishJobStatus(statusMessage);

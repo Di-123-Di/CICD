@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Message structure for job status updates in RabbitMQ.
@@ -66,7 +67,7 @@ public class JobStatusMessage {
      * Default constructor for Jackson deserialization.
      */
     public JobStatusMessage() {
-        this.timestamp = LocalDateTime.now();
+        this.timestamp = TimeUtil.now();
         this.retryCount = 0;
     }
 

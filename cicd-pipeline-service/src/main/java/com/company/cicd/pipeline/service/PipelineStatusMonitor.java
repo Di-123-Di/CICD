@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service to monitor and update pipeline statuses periodically.
@@ -87,7 +88,7 @@ public class PipelineStatusMonitor {
                     if (areAllJobsInStageCompleted(stage)) {
                         // Update stage status based on job results
                         ExecutionStatus newStageStatus = determineStageStatus(stage);
-                        executionTrackingService.updateStageExecution(stage.getId(), newStageStatus, LocalDateTime.now());
+                        executionTrackingService.updateStageExecution(stage.getId(), newStageStatus, TimeUtil.now());
                         logger.info("Updated stage {} status to {} based on job completion", stage.getStageName(), newStageStatus);
                         
                         if (ExecutionStatus.SUCCESS.equals(newStageStatus)) {
@@ -116,7 +117,7 @@ public class PipelineStatusMonitor {
                     newPipelineStatus = ExecutionStatus.SUCCESS;
                 }
                 
-                executionTrackingService.updatePipelineExecution(pipelineId, newPipelineStatus, LocalDateTime.now());
+                executionTrackingService.updatePipelineExecution(pipelineId, newPipelineStatus, TimeUtil.now());
                 logger.info("Pipeline {} status updated to {}: {}/{} stages completed, {} failed", 
                            pipelineName, newPipelineStatus, completedStages, stageExecutions.size(), failedStages);
             }
@@ -174,7 +175,11 @@ public class PipelineStatusMonitor {
                 }
             }
             
-            return anyJobFailed ? ExecutionStatus.FAILED : ExecutionStatus.SUCCESS;
+            if (anyJobFailed) {
+                return ExecutionStatus.FAILED;
+            } else {
+                return ExecutionStatus.SUCCESS;
+            }
             
         } catch (Exception e) {
             logger.error("Error determining stage status for: {}", stage.getStageName(), e);

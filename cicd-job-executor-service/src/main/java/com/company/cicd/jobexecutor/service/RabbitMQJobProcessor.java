@@ -13,6 +13,7 @@ import javax.annotation.PostConstruct;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * RabbitMQ job processor for consuming and executing jobs from the message queue.
@@ -112,7 +113,7 @@ public class RabbitMQJobProcessor {
             // First, update job status to RUNNING
             try {
                 jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "RUNNING", 
-                                                     java.time.LocalDateTime.now());
+                                                     TimeUtil.now());
                 logger.info("Updated job status to RUNNING: {}", jobRequest.getJobId());
             } catch (Exception e) {
                 logger.error("Failed to update job status to RUNNING: {}", jobRequest.getJobId(), e);
@@ -128,7 +129,7 @@ public class RabbitMQJobProcessor {
                 // Update database status for successful job
                 try {
                     jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "SUCCESS", 
-                                                         java.time.LocalDateTime.now());
+                                                         TimeUtil.now());
                     logger.info("Updated database status for successful job: {}", jobRequest.getJobId());
                     
                     // Trigger immediate status check for pipeline
@@ -155,7 +156,7 @@ public class RabbitMQJobProcessor {
                 // Update database status for failed job
                 try {
                     jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "FAILED", 
-                                                         java.time.LocalDateTime.now());
+                                                         TimeUtil.now());
                     logger.info("Updated database status for failed job: {}", jobRequest.getJobId());
                     
                     // Trigger immediate status check for pipeline
@@ -177,7 +178,7 @@ public class RabbitMQJobProcessor {
             // Update database status for failed job due to exception
             try {
                 jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "FAILED", 
-                                                     java.time.LocalDateTime.now());
+                                                     TimeUtil.now());
                 logger.info("Updated database status for job failed due to exception: {}", jobRequest.getJobId());
             } catch (Exception dbException) {
                 logger.error("Failed to update database status for job: {}", jobRequest.getJobId(), dbException);
@@ -360,7 +361,7 @@ public class RabbitMQJobProcessor {
         // Update database status
         try {
             jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "FAILED", 
-                                                 java.time.LocalDateTime.now());
+                                                         TimeUtil.now());
             logger.info("Updated database status for failed job: {}", jobRequest.getJobId());
         } catch (Exception e) {
             logger.error("Failed to update database status for job: {}", jobRequest.getJobId(), e);

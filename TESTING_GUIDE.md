@@ -6,6 +6,17 @@ This guide will walk you through testing the CI/CD system with your own project.
 
 - **[DATABASE_SETUP.md](DATABASE_SETUP.md)**: Database setup and configuration
 - **[README.md](README.md)**: Project overview and installation
+- **[TIMEZONE_SETUP.md](TIMEZONE_SETUP.md)**: Timezone configuration for global users
+
+## 🌍 Timezone Support
+
+The system automatically uses your local timezone. All timestamps in the database and UI will display in your local time, regardless of where you are in the world:
+
+- **Automatic Detection**: System uses your OS default timezone
+- **Manual Override**: Set `TZ` environment variable if needed
+- **Global Support**: Works for users in any timezone (Asia, Europe, Americas, etc.)
+
+See [TIMEZONE_SETUP.md](TIMEZONE_SETUP.md) for detailed timezone configuration options.
 
 
 
@@ -30,10 +41,12 @@ The system now uses environment variables for configuration. You'll need to set 
 
 ### 🌍 Timezone Configuration
 
-The system automatically uses your local timezone for all timestamps. No configuration is needed - timestamps will be displayed in your local time zone automatically.
+The system automatically uses your local timezone for all timestamps. All database records (including `end_time` and `updated_at` fields) will be displayed in your local timezone.
 
 - **Automatic**: System uses your machine's local timezone
 - **Manual Override**: Set `TZ` environment variable if needed (e.g., `export TZ=Asia/Shanghai`)
+- **Database**: All timestamps are stored and displayed in local timezone
+- **Job Executions**: `end_time` and `updated_at` fields use local timezone
 
 ### Pre-flight Checklist
 Before starting the manual testing process, ensure:
@@ -44,7 +57,7 @@ Before starting the manual testing process, ensure:
 - [ ] Environment variables are configured (see Terminal 1 setup)
 
 
-## Manual Testing Process (6 Terminals)
+## Manual Testing Process (5 Terminals)
 
 Run services manually for debugging and testing:
 
@@ -125,37 +138,8 @@ mvn exec:java -Dexec.mainClass="com.company.cicd.cli.CicdCliApplication" -Dexec.
 
 ---
 
-### Terminal 5️⃣: Job Container Logs (Detailed Output)
 
-**Purpose**: View detailed execution logs from individual job containers
-
-⚠️ **This terminal is only needed when running the actual pipeline execution (Step 2), not for validation (Step 1).**
-
-**⏰ IMPORTANT TIMING**: 
-- **Only start Terminal 5 after Terminal 4 runs the `run` command (Step 2)**
-- **Wait for Terminal 4 to show "Status: RUNNING"** before opening Terminal 5
-- If you get "docker logs requires 1 argument" error, it means no job containers exist yet
-- Wait a few seconds after Terminal 4 starts, then try Terminal 5
-
-
-**All Jobs Monitoring**:
-```bash
-cd /Users/di/tb-cicd
-for container in $(docker ps -a --filter "name=job-executor-" -q); do
-  echo "=== JOB CONTAINER: $container ==="
-  docker logs -f $container &
-done
-wait
-```
-
-**macOS Note**: macOS doesn't have the `watch` command by default. Install it with:
-```bash
-brew install watch
-```
-
----
-
-### Terminal 6️⃣: Database Monitoring (Optional)
+### Terminal 5️⃣: Database Monitoring (Optional)
 
 **Purpose**: Monitor database records and job execution status
 
@@ -167,7 +151,7 @@ cd /Users/di/tb-cicd
 # 1. View database list
 PGPASSWORD=cicd_password psql -h localhost -p 5432 -U cicd_user -d cicd_db -c "\l"
 
-# 2. View job execution records
+# 2. View job execution records (with local timezone)
 PGPASSWORD=cicd_password psql -h localhost -p 5432 -U cicd_user -d cicd_db -c "SELECT * FROM job_executions ORDER BY id DESC LIMIT 10;"
 
 # 3. View pipeline execution records

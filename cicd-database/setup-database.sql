@@ -22,15 +22,15 @@ DROP SEQUENCE IF EXISTS job_executions_id_seq CASCADE;
 CREATE TABLE pipeline_executions (
     id BIGSERIAL PRIMARY KEY,
     pipeline_name VARCHAR(255) NOT NULL,
-    start_time TIMESTAMP NOT NULL,
-    end_time TIMESTAMP,
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ,
     status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')),
     run_no INTEGER NOT NULL,
     git_hash VARCHAR(40),
     git_branch VARCHAR(255),
     git_repo VARCHAR(500),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW() AT TIME ZONE 'UTC',
+    updated_at TIMESTAMPTZ DEFAULT NOW() AT TIME ZONE 'UTC'
 );
 
 -- Create indexes for better performance
@@ -51,12 +51,12 @@ CREATE TABLE stage_executions (
     id BIGSERIAL PRIMARY KEY,
     pipeline_name VARCHAR(255) NOT NULL,
     stage_name VARCHAR(255) NOT NULL,
-    start_time TIMESTAMP NOT NULL,
-    end_time TIMESTAMP,
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ,
     status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')),
     pipeline_execution_id BIGINT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMPTZ DEFAULT NOW() AT TIME ZONE 'UTC',
+    updated_at TIMESTAMPTZ DEFAULT NOW() AT TIME ZONE 'UTC',
     FOREIGN KEY (pipeline_execution_id) REFERENCES pipeline_executions(id) ON DELETE CASCADE
 );
 
@@ -77,12 +77,12 @@ CREATE TABLE job_executions (
     job_name VARCHAR(255) NOT NULL,
     stage_name VARCHAR(255) NOT NULL,
     pipeline_name VARCHAR(255) NOT NULL,
-    start_time TIMESTAMP NOT NULL,
-    end_time TIMESTAMP,
+    start_time TIMESTAMPTZ NOT NULL,
+    end_time TIMESTAMPTZ,
     status VARCHAR(20) NOT NULL CHECK (status IN ('PENDING', 'RUNNING', 'SUCCESS', 'FAILED')),
     stage_execution_id BIGINT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMPTZ DEFAULT NOW() AT TIME ZONE 'UTC',
+    updated_at TIMESTAMPTZ DEFAULT NOW() AT TIME ZONE 'UTC',
     FOREIGN KEY (stage_execution_id) REFERENCES stage_executions(id) ON DELETE CASCADE
 );
 
@@ -100,11 +100,12 @@ CREATE INDEX idx_job_executions_pipeline_stage_job ON job_executions(pipeline_na
 -- Create Triggers for Updated At Timestamps
 -- =====================================================
 
--- Function to update the updated_at column
+-- Function to update the updated_at column with UTC timezone
 CREATE OR REPLACE FUNCTION update_updated_at_column()
 RETURNS TRIGGER AS $$
 BEGIN
-    NEW.updated_at = CURRENT_TIMESTAMP;
+    -- Use UTC timezone for consistency
+    NEW.updated_at = NOW() AT TIME ZONE 'UTC';
     RETURN NEW;
 END;
 $$ language 'plpgsql';
@@ -168,7 +169,15 @@ WHERE tablename IN ('pipeline_executions', 'stage_executions', 'job_executions')
 ORDER BY tablename, indexname;
 
 -- =====================================================
+-- Set Database Timezone to UTC
+-- =====================================================
+
+-- Set the database timezone to UTC for this session
+SET timezone = 'UTC';
+
+-- =====================================================
 -- Script Complete
 -- =====================================================
 -- The database schema has been created successfully!
+-- All timestamp columns use TIMESTAMPTZ with UTC timezone.
 -- You can now run the CI/CD application with the database.

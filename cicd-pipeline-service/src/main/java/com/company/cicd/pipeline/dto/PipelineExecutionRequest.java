@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Request DTO for pipeline execution with pre-validated job data.
@@ -49,7 +50,7 @@ public class PipelineExecutionRequest {
      * Default constructor for Jackson deserialization.
      */
     public PipelineExecutionRequest() {
-        this.requestedAt = LocalDateTime.now();
+        this.requestedAt = TimeUtil.now();
     }
 
     /**

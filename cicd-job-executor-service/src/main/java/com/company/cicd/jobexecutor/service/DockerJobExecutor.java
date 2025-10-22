@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service for executing jobs using Docker containers.
@@ -57,7 +58,7 @@ public class DockerJobExecutor {
         }
         
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
-        response.setStartTime(LocalDateTime.now());
+        response.setStartTime(TimeUtil.now());
         
         try {
             logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
@@ -79,7 +80,7 @@ public class DockerJobExecutor {
             // Clean up container
             cleanupContainer(containerId);
             
-            response.setEndTime(LocalDateTime.now());
+            response.setEndTime(TimeUtil.now());
             logger.info("Sequential job execution completed for jobId: {}, status: {}", 
                        request.getJobId(), response.getStatus());
             
@@ -88,7 +89,7 @@ public class DockerJobExecutor {
             response.setStatus(JobStatus.FAILED);
             response.setError(e.getMessage());
             response.setMessage("Job execution failed: " + e.getMessage());
-            response.setEndTime(LocalDateTime.now());
+            response.setEndTime(TimeUtil.now());
         }
         
         return response;

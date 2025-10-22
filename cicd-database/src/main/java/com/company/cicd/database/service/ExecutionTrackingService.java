@@ -12,8 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service class for managing pipeline, stage, and job execution tracking.
@@ -22,6 +24,14 @@ import java.util.Optional;
 @Service
 @Transactional
 public class ExecutionTrackingService {
+    
+    /**
+     * Get current time in UTC.
+     */
+    private LocalDateTime getCurrentLocalTime() {
+        // Use UTC timezone for consistency
+        return TimeUtil.now();
+    }
     
     private final PipelineExecutionRepository pipelineExecutionRepository;
     private final StageExecutionRepository stageExecutionRepository;
@@ -53,7 +63,7 @@ public class ExecutionTrackingService {
         
         PipelineExecution pipelineExecution = new PipelineExecution(
                 pipelineName,
-                LocalDateTime.now(),
+                getCurrentLocalTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on stage results
                 nextRunNo
         );
@@ -82,7 +92,7 @@ public class ExecutionTrackingService {
         if (endTime != null) {
             actualEndTime = endTime;
         } else {
-            actualEndTime = LocalDateTime.now();
+            actualEndTime = getCurrentLocalTime();
         }
         pipelineExecution.setEndTime(actualEndTime);
         
@@ -128,7 +138,7 @@ public class ExecutionTrackingService {
         StageExecution stageExecution = new StageExecution(
                 pipelineExecution.getPipelineName(),
                 stageName,
-                LocalDateTime.now(),
+                getCurrentLocalTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on job results
                 pipelineExecution
         );
@@ -153,7 +163,7 @@ public class ExecutionTrackingService {
         if (endTime != null) {
             actualEndTime = endTime;
         } else {
-            actualEndTime = LocalDateTime.now();
+            actualEndTime = getCurrentLocalTime();
         }
         stageExecution.setEndTime(actualEndTime);
         
@@ -204,7 +214,7 @@ public class ExecutionTrackingService {
                 jobName,
                 stageExecution.getStageName(),
                 stageExecution.getPipelineName(),
-                LocalDateTime.now(),
+                getCurrentLocalTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on actual execution
                 stageExecution
         );
@@ -229,7 +239,7 @@ public class ExecutionTrackingService {
         if (endTime != null) {
             actualEndTime = endTime;
         } else {
-            actualEndTime = LocalDateTime.now();
+            actualEndTime = getCurrentLocalTime();
         }
         jobExecution.setEndTime(actualEndTime);
         

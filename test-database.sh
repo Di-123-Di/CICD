@@ -93,7 +93,7 @@ test_data_insertion() {
     # Insert test pipeline execution
     PIPELINE_ID=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
         INSERT INTO pipeline_executions (pipeline_name, start_time, status, run_no)
-        VALUES ('$TEST_PIPELINE_NAME', CURRENT_TIMESTAMP, 'PENDING', 1)
+        VALUES ('$TEST_PIPELINE_NAME', NOW() AT TIME ZONE 'UTC', 'PENDING', 1)
         RETURNING id;
     " | head -1)
     
@@ -107,7 +107,7 @@ test_data_insertion() {
     # Insert test stage execution
     STAGE_ID=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
         INSERT INTO stage_executions (pipeline_name, stage_name, start_time, status, pipeline_execution_id)
-        VALUES ('$TEST_PIPELINE_NAME', 'test-stage', CURRENT_TIMESTAMP, 'PENDING', $PIPELINE_ID)
+        VALUES ('$TEST_PIPELINE_NAME', 'test-stage', NOW() AT TIME ZONE 'UTC', 'PENDING', $PIPELINE_ID)
         RETURNING id;
     " | head -1)
     
@@ -121,7 +121,7 @@ test_data_insertion() {
     # Insert test job execution
     JOB_ID=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
         INSERT INTO job_executions (job_id, job_name, stage_name, pipeline_name, start_time, status, stage_execution_id)
-        VALUES ('test-job-$(date +%s)', 'test-job', 'test-stage', '$TEST_PIPELINE_NAME', CURRENT_TIMESTAMP, 'PENDING', $STAGE_ID)
+        VALUES ('test-job-$(date +%s)', 'test-job', 'test-stage', '$TEST_PIPELINE_NAME', NOW() AT TIME ZONE 'UTC', 'PENDING', $STAGE_ID)
         RETURNING id;
     " | head -1)
     
@@ -175,7 +175,7 @@ test_status_updates() {
     # Update pipeline status
     PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
         UPDATE pipeline_executions 
-        SET status = 'SUCCESS', end_time = CURRENT_TIMESTAMP 
+        SET status = 'SUCCESS', end_time = NOW() AT TIME ZONE 'UTC' 
         WHERE pipeline_name = '$TEST_PIPELINE_NAME';
     " >/dev/null 2>&1
     
@@ -189,7 +189,7 @@ test_status_updates() {
     # Update stage status
     PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
         UPDATE stage_executions 
-        SET status = 'SUCCESS', end_time = CURRENT_TIMESTAMP 
+        SET status = 'SUCCESS', end_time = NOW() AT TIME ZONE 'UTC' 
         WHERE pipeline_name = '$TEST_PIPELINE_NAME';
     " >/dev/null 2>&1
     
@@ -203,7 +203,7 @@ test_status_updates() {
     # Update job status
     PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
         UPDATE job_executions 
-        SET status = 'SUCCESS', end_time = CURRENT_TIMESTAMP 
+        SET status = 'SUCCESS', end_time = NOW() AT TIME ZONE 'UTC' 
         WHERE pipeline_name = '$TEST_PIPELINE_NAME';
     " >/dev/null 2>&1
     
@@ -239,7 +239,7 @@ show_help() {
     echo "Options:"
     echo "  -h, --host HOST        Database host (default: localhost)"
     echo "  -p, --port PORT        Database port (default: 5432)"
-    echo "  -d, --database NAME    Database name (default: cicd_pipeline)"
+    echo "  -d, --database NAME    Database name (default: cicd_db)"
     echo "  -u, --user USER        Database user (default: cicd_user)"
     echo "  --cleanup              Clean up test data after testing"
     echo "  --help                 Show this help message"

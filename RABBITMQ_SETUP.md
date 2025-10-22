@@ -4,6 +4,8 @@
 
 This guide provides step-by-step instructions for setting up RabbitMQ for the CI/CD system. RabbitMQ is used for asynchronous job processing and message queuing between the Pipeline Service and Job Executor Service.
 
+**Note**: This guide focuses on local installation, which is recommended for development and testing.
+
 ## Prerequisites
 
 ### Required Software
@@ -15,11 +17,11 @@ This guide provides step-by-step instructions for setting up RabbitMQ for the CI
 - 1GB free disk space
 - Ports 5672 and 15672 available
 
-## Installation Methods
+## Installation
 
-### Method 1: Local Installation (Recommended)
+### Local Installation
 
-#### 1.1 Install RabbitMQ on macOS
+#### Install RabbitMQ on macOS
 ```bash
 # Install using Homebrew
 brew install rabbitmq
@@ -28,7 +30,7 @@ brew install rabbitmq
 # https://www.rabbitmq.com/download.html
 ```
 
-#### 1.2 Install RabbitMQ on Ubuntu/Debian
+#### Install RabbitMQ on Ubuntu/Debian
 ```bash
 # Add RabbitMQ repository
 curl -1sLf "https://keys.openpgp.org/vks/v1/by-fingerprint/0A9AF2115F4687BD29803A206B73A36E6026DFCA" | sudo gpg --dearmor | sudo tee /usr/share/keyrings/com.rabbitmq.team.gpg > /dev/null
@@ -43,7 +45,7 @@ sudo apt update
 sudo apt install rabbitmq-server
 ```
 
-#### 1.3 Install RabbitMQ on CentOS/RHEL
+#### Install RabbitMQ on CentOS/RHEL
 ```bash
 # Add RabbitMQ repository
 sudo yum install -y https://github.com/rabbitmq/erlang-rpm/releases/download/v25.3.2/erlang-25.3.2-1.el8.x86_64.rpm
@@ -84,34 +86,6 @@ sudo rabbitmqctl status
 curl -u admin:admin http://localhost:15672/api/overview
 ```
 
-### Method 2: Docker Installation (Alternative)
-
-#### 2.1 Run RabbitMQ Container
-```bash
-# Create a named volume for data persistence
-docker volume create rabbitmq_data
-
-# Run RabbitMQ container
-docker run -d \
-  --name cicd-rabbitmq \
-  --hostname rabbitmq \
-  -p 5672:5672 \
-  -p 15672:15672 \
-  -e RABBITMQ_DEFAULT_USER=admin \
-  -e RABBITMQ_DEFAULT_PASS=admin \
-  -v rabbitmq_data:/var/lib/rabbitmq \
-  rabbitmq:3.12-management
-```
-
-#### 2.2 Verify Container Status
-```bash
-# Check container status
-docker ps | grep rabbitmq
-
-# Check container health
-docker inspect cicd-rabbitmq | grep -A 5 "Health"
-```
-
 ## Configuration
 
 ### Default Configuration
@@ -146,11 +120,11 @@ The CI/CD system automatically creates the following queues:
 
 ### 3.1 Test Connection
 ```bash
-# Run the connection test script
-./test-rabbitmq-connection.sh
-
-# Or test manually using rabbitmqctl
+# Test manually using rabbitmqctl
 sudo rabbitmqctl status
+
+# Or test using curl
+curl -s http://localhost:15672
 ```
 
 ### 3.2 Access Management Interface
@@ -186,7 +160,7 @@ lsof -i :15672
 # Kill processes using the ports
 sudo kill -9 <PID>
 
-# Or change ports in docker-compose.yml
+# Or change ports in RabbitMQ configuration
 ```
 
 #### Issue 2: Service Won't Start
@@ -258,63 +232,57 @@ sudo tail -f /var/log/rabbitmq/rabbit@$(hostname)-error.log
 
 #### 1. Change Default Credentials
 ```bash
-# Stop container
-docker stop cicd-rabbitmq
+# Stop RabbitMQ service
+sudo systemctl stop rabbitmq-server
 
-# Remove container
-docker rm cicd-rabbitmq
+# Add new user
+sudo rabbitmqctl add_user your_username your_secure_password
 
-# Run with custom credentials
-docker run -d \
-  --name cicd-rabbitmq \
-  --hostname rabbitmq \
-  -p 5672:5672 \
-  -p 15672:15672 \
-  -e RABBITMQ_DEFAULT_USER=your_username \
-  -e RABBITMQ_DEFAULT_PASS=your_secure_password \
-  -v rabbitmq_data:/var/lib/rabbitmq \
-  rabbitmq:3.12-management
+# Set permissions
+sudo rabbitmqctl set_permissions -p / your_username ".*" ".*" ".*"
+
+# Set as administrator
+sudo rabbitmqctl set_user_tags your_username administrator
+
+# Delete default user
+sudo rabbitmqctl delete_user admin
+
+# Start RabbitMQ service
+sudo systemctl start rabbitmq-server
 ```
 
 #### 2. Enable SSL/TLS
 ```bash
 # Create SSL certificates directory
-mkdir -p rabbitmq-ssl
+sudo mkdir -p /etc/rabbitmq/ssl
 
 # Generate self-signed certificate (for testing)
-openssl req -x509 -newkey rsa:4096 -keyout rabbitmq-ssl/key.pem -out rabbitmq-ssl/cert.pem -days 365 -nodes
+sudo openssl req -x509 -newkey rsa:4096 -keyout /etc/rabbitmq/ssl/key.pem -out /etc/rabbitmq/ssl/cert.pem -days 365 -nodes
 
-# Run with SSL configuration
-docker run -d \
-  --name cicd-rabbitmq \
-  --hostname rabbitmq \
-  -p 5671:5671 \
-  -p 15671:15671 \
-  -e RABBITMQ_DEFAULT_USER=admin \
-  -e RABBITMQ_DEFAULT_PASS=admin \
-  -e RABBITMQ_SSL_CERTFILE=/etc/ssl/cert.pem \
-  -e RABBITMQ_SSL_KEYFILE=/etc/ssl/key.pem \
-  -v $(pwd)/rabbitmq-ssl:/etc/ssl \
-  -v rabbitmq_data:/var/lib/rabbitmq \
-  rabbitmq:3.12-management
+# Create RabbitMQ SSL configuration
+sudo tee /etc/rabbitmq/rabbitmq.conf << EOF
+listeners.ssl.default = 5671
+ssl_options.cacertfile = /etc/rabbitmq/ssl/cert.pem
+ssl_options.certfile = /etc/rabbitmq/ssl/cert.pem
+ssl_options.keyfile = /etc/rabbitmq/ssl/key.pem
+ssl_options.verify = verify_peer
+ssl_options.fail_if_no_peer_cert = false
+EOF
+
+# Restart RabbitMQ service
+sudo systemctl restart rabbitmq-server
 ```
 
 #### 3. Network Security
 ```bash
-# Create custom network
-docker network create --driver bridge cicd-network
+# Configure firewall (Ubuntu/Debian)
+sudo ufw allow from 127.0.0.1 to any port 5672
+sudo ufw allow from 127.0.0.1 to any port 15672
 
-# Run with custom network
-docker run -d \
-  --name cicd-rabbitmq \
-  --network cicd-network \
-  --hostname rabbitmq \
-  -p 5672:5672 \
-  -p 15672:15672 \
-  -e RABBITMQ_DEFAULT_USER=admin \
-  -e RABBITMQ_DEFAULT_PASS=admin \
-  -v rabbitmq_data:/var/lib/rabbitmq \
-  rabbitmq:3.12-management
+# Configure firewall (CentOS/RHEL)
+sudo firewall-cmd --permanent --add-rich-rule="rule family='ipv4' source address='127.0.0.1' port protocol='tcp' port='5672' accept"
+sudo firewall-cmd --permanent --add-rich-rule="rule family='ipv4' source address='127.0.0.1' port protocol='tcp' port='15672' accept"
+sudo firewall-cmd --reload
 ```
 
 ## Maintenance
@@ -323,30 +291,42 @@ docker run -d \
 
 #### Backup RabbitMQ Data
 ```bash
-# Stop RabbitMQ
-docker stop cicd-rabbitmq
+# Stop RabbitMQ service
+sudo systemctl stop rabbitmq-server
 
-# Create backup
-docker run --rm -v rabbitmq_data:/data -v $(pwd):/backup alpine tar czf /backup/rabbitmq-backup-$(date +%Y%m%d).tar.gz -C /data .
+# Create backup directory
+mkdir -p ~/rabbitmq-backups
 
-# Start RabbitMQ
-docker start cicd-rabbitmq
+# Backup RabbitMQ data directory
+sudo tar -czf ~/rabbitmq-backups/rabbitmq-backup-$(date +%Y%m%d).tar.gz -C /var/lib/rabbitmq .
+
+# Backup RabbitMQ configuration
+sudo cp -r /etc/rabbitmq ~/rabbitmq-backups/rabbitmq-config-$(date +%Y%m%d)
+
+# Start RabbitMQ service
+sudo systemctl start rabbitmq-server
 ```
 
 #### Restore RabbitMQ Data
 ```bash
-# Stop RabbitMQ
-docker stop cicd-rabbitmq
+# Stop RabbitMQ service
+sudo systemctl stop rabbitmq-server
 
 # Remove old data
-docker volume rm rabbitmq_data
-docker volume create rabbitmq_data
+sudo rm -rf /var/lib/rabbitmq/*
 
 # Restore from backup
-docker run --rm -v rabbitmq_data:/data -v $(pwd):/backup alpine tar xzf /backup/rabbitmq-backup-YYYYMMDD.tar.gz -C /data
+sudo tar -xzf ~/rabbitmq-backups/rabbitmq-backup-YYYYMMDD.tar.gz -C /var/lib/rabbitmq
 
-# Start RabbitMQ
-docker start cicd-rabbitmq
+# Restore configuration
+sudo cp -r ~/rabbitmq-backups/rabbitmq-config-YYYYMMDD/* /etc/rabbitmq/
+
+# Set proper permissions
+sudo chown -R rabbitmq:rabbitmq /var/lib/rabbitmq
+sudo chown -R rabbitmq:rabbitmq /etc/rabbitmq
+
+# Start RabbitMQ service
+sudo systemctl start rabbitmq-server
 ```
 
 ### Monitoring
@@ -456,12 +436,12 @@ The CI/CD system depends on the following RabbitMQ components:
 ### Testing Integration
 
 ```bash
-# Run integration tests
-./test-rabbitmq.sh
-
 # Test with real pipeline
 cd /path/to/test-project
 ./test-cicd.sh
+
+# Or test database connection
+./test-database.sh
 ```
 
 ## Support

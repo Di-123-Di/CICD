@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Message structure for job execution in RabbitMQ.
@@ -95,7 +96,7 @@ public class JobMessage {
     private static final long DEFAULT_TIMEOUT = 300L; // 5 minutes default
 
     public JobMessage() {
-        this.timestamp = LocalDateTime.now();
+        this.timestamp = TimeUtil.now();
         this.retryCount = 0;
         this.maxRetries = DEFAULT_MAX_RETRIES;
         this.priority = 0;

@@ -18,6 +18,7 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
+import com.company.cicd.common.util.TimeUtil;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.Optional;
@@ -259,7 +260,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 }
                 try {
                     executionTrackingService.updatePipelineExecution(pipelineExecutionId, pipelineStatus,
-                            LocalDateTime.now());
+                            TimeUtil.now());
                     logger.info("Pipeline {} marked as {}: {}/{} stages completed",
                             pipelineExecution.getPipelineName(), pipelineStatus, completedStages, totalStages);
                 } catch (Exception e) {
@@ -403,7 +404,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             // Update pipeline execution status to FAILED
             try {
                 executionTrackingService.updatePipelineExecution(pipelineExecutionId, ExecutionStatus.FAILED,
-                        LocalDateTime.now());
+                        TimeUtil.now());
             } catch (Exception updateException) {
                 logger.error("Failed to update pipeline execution status to FAILED", updateException);
             }
@@ -496,7 +497,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 } else {
                     newStageStatus = ExecutionStatus.SUCCESS;
                 }
-                LocalDateTime endTime = LocalDateTime.now();
+                LocalDateTime endTime = TimeUtil.now();
                 
                 executionTrackingService.updateStageExecution(stageExecution.getId(), newStageStatus, endTime);
                 logger.info("Stage {} marked as {} after job completion", stageExecution.getStageName(), newStageStatus);
@@ -564,7 +565,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 } else {
                     newPipelineStatus = ExecutionStatus.SUCCESS;
                 }
-                LocalDateTime endTime = LocalDateTime.now();
+                LocalDateTime endTime = TimeUtil.now();
                 
                 executionTrackingService.updatePipelineExecution(pipelineExecutionId, newPipelineStatus, endTime);
                 logger.info("Pipeline {} marked as {} after stage completion", 
@@ -642,7 +643,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                     // Only update to FAILED if not already in a terminal state with correct status
                     if (!ExecutionStatus.FAILED.equals(stageExecution.getStatus())) {
                         newStageStatus = ExecutionStatus.FAILED;
-                        endTime = LocalDateTime.now();
+                        endTime = TimeUtil.now();
                         logger.info("Stage {} marked as FAILED due to job failures: {}/{} jobs failed",
                                 stageExecution.getStageName(), failedJobs, jobExecutions.size());
                     }
@@ -650,7 +651,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                     // Update to SUCCESS if all jobs completed successfully
                     if (!ExecutionStatus.SUCCESS.equals(stageExecution.getStatus())) {
                         newStageStatus = ExecutionStatus.SUCCESS;
-                        endTime = LocalDateTime.now();
+                        endTime = TimeUtil.now();
                         logger.info("Stage {} marked as SUCCESS: {}/{} jobs completed",
                                 stageExecution.getStageName(), completedJobs, jobExecutions.size());
                     }
