@@ -19,27 +19,52 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 ┌─────────────────────┐    ┌──────────────────────┐    ┌─────────────────────┐    ┌─────────────────────┐
 │   CLI Client        │    │  Pipeline Service    │    │  Job Executor       │    │   PostgreSQL        │
 │                     │    │                      │    │  (Docker)           │    │   Database          │
-│  - Parse YAML       │───▶│  - Job Ordering      │───▶│  - Execute Jobs     │    │                     │
-│  - Validate Config  │    │  - Database Queries  │    │  - Update Database  │◀───│  - Pipeline Execs   │
-│  - Poll Status      │◀───│  - Status Aggregation│    │  - Track Job Status │───▶│  - Stage Execs      │
-└─────────────────────┘    └──────────────────────┘    └─────────────────────┘    │  - Job Execs        │
-                                │                                                      │  - Status Tracking  │
-                                └──────────────────────────────────────────────────────▶└─────────────────────┘
+│  - Parse YAML       │───▶│  - Job Ordering      │    │  - Execute Jobs     │    │                     │
+│  - Validate Config  │    │  - Create Pipeline   │    │  - Update Job Status│    │  - Pipeline Execs   │
+│  - Poll Status      │◀───│  - Create Stages     │    │  - Process RabbitMQ │    │  - Stage Execs      │
+│                     │    │  - Create Jobs       │    │  - Docker Containers│    │  - Job Execs        │
+│                     │    │  - Update Pipeline   │    │                     │    │  - Status Tracking  │
+│                     │    │  - Update Stages     │    │                     │    │                     │
+└─────────────────────┘    └──────────────────────┘    └─────────────────────┘    └─────────────────────┘
+                                │                                                      ▲
+                                │                                                      │
+                                │    ┌─────────────────────┐                          │
+                                │    │    RabbitMQ         │                          │
+                                │    │                     │                          │
+                                │    │  - Job Queue        │                          │
+                                │    │  - Message Broker   │                          │
+                                │    │  - Async Processing │                          │
+                                │    └─────────────────────┘                          │
+                                │           ▲                                         │
+                                │           │                                         │
+                                └───────────┼─────────────────────────────────────────┘
+                                           │
+                                           ▼
+                                ┌─────────────────────┐
+                                │   PostgreSQL        │
+                                │   Database          │
+                                │                     │
+                                │  - Pipeline Execs   │
+                                │  - Stage Execs      │
+                                │  - Job Execs        │
+                                │  - Status Tracking  │
+                                └─────────────────────┘
 ```
 
 ### Key Services
 
-- **PipelineExecutionService**: Main orchestration logic
-- **JobExecutorServiceClient**: HTTP client for real job execution with Docker integration 
+- **PipelineExecutionService**: Main orchestration logic and database operations
+- **RabbitMQJobPublisher**: Publishes jobs to RabbitMQ for job executor processing
 - **PipelineController**: REST API endpoints
+- **PipelineStatusMonitor**: Periodic status monitoring and updates
 
 ## Features
 
 ### ✅ Implemented
 - **Job Dependency Resolution**: Topological sorting of jobs based on `needs` requirements
 - **Non-blocking Processing**: Returns immediately while processing in background thread
-- **Database-Driven Status Tracking**: Real-time status tracking via PostgreSQL database queries
-- **Real Job Executor Integration**: Docker-based job execution via HTTP API
+- **Database-Driven Architecture**: All communication through PostgreSQL database
+- **RabbitMQ Integration**: Asynchronous job processing via message queues
 - **Database Persistence**: PostgreSQL storage for all execution data
 - **RESTful API**: HTTP endpoints for pipeline operations
 - **Error Handling**: Comprehensive error handling and status reporting
@@ -198,30 +223,39 @@ mvn spring-boot:run
 java -jar ../cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar run --file .pipelines/sample-pipeline.yaml --verbose
 ```
 
-## Real Job Executor Integration
+## Database-Driven Architecture
 
-The service integrates with the real Job Executor Service for Docker-based job execution with database persistence:
+The service uses a database-driven architecture with RabbitMQ for asynchronous job processing:
 
 ### Features
-- **Docker Integration**: Executes jobs in Docker containers
-- **Real HTTP Communication**: Makes actual HTTP calls to Job Executor Service
-- **Database Persistence**: All job status updates are stored in PostgreSQL database
-- **No Service Polling**: Pipeline Service does NOT poll Job Executor Service for status updates
-- **Database-Driven Status**: Status is determined by querying the database, not by polling services
-- **Error Handling**: Proper error handling and retry logic
+- **Database Communication Only**: No direct HTTP communication between services
+- **RabbitMQ Integration**: Asynchronous job processing via message queues
+- **Database Persistence**: All execution data stored in PostgreSQL database
+- **Real-time Updates**: Job Executor Service updates database directly
+- **Status Aggregation**: Pipeline Service reads from database to determine status
+- **Error Handling**: Comprehensive error handling and retry logic
 
-### Configuration
-```java
-// JobExecutorServiceClient.java
-// Job Executor Service endpoint configuration:
-private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
-private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
-```
+### Service Responsibilities
+
+#### Pipeline Service
+- **Creates** pipeline executions in database
+- **Creates** stage executions in database  
+- **Creates** job executions in database
+- **Updates** pipeline status based on stage completion
+- **Updates** stage status based on job completion
+- **Publishes** jobs to RabbitMQ for processing
+
+#### Job Executor Service
+- **Consumes** jobs from RabbitMQ queue
+- **Executes** jobs in Docker containers
+- **Updates** job status in database
+- **Processes** jobs sequentially (one at a time)
 
 ### Database Integration
-- **Job Executor Service** creates and updates job executions directly in the database
-- **Pipeline Service** queries the database to determine pipeline status
-- **No inter-service polling** - all communication is database-driven
+- **Pipeline Service** creates pipeline, stage, and job records
+- **Job Executor Service** updates job status directly in database
+- **Pipeline Service** reads from database to determine overall status
+- **No inter-service HTTP communication** - all coordination via database
 
 ## Job Dependency Resolution
 
@@ -426,16 +460,27 @@ INSERT INTO stage_executions (pipeline_name, stage_name, start_time, status, pip
 VALUES ('distributed-ski-resort-pipeline-minimal', 'test', '2025-10-17 15:57:59.504185', 'PENDING', 1);
 ```
 
-### Step 4: Pipeline Service → Job Executor Service (Job Submission)
+### Step 4: Pipeline Service → Database (Create Job Executions)
 
-**Pipeline Service submits jobs to Job Executor Service:**
-```http
-POST /job-executor/api/jobs/execute
-Content-Type: application/json
+**Pipeline Service creates job executions in database:**
+```sql
+INSERT INTO job_executions (job_id, job_name, stage_name, pipeline_name, start_time, status, stage_execution_id)
+VALUES ('c31bd347-0d9d-4fa1-9300-8b4fec822c7f', 'build-and-test', 'build', 'distributed-ski-resort-pipeline-minimal', '2025-10-17 15:57:59.513252', 'PENDING', 1);
 
+INSERT INTO job_executions (job_id, job_name, stage_name, pipeline_name, start_time, status, stage_execution_id)
+VALUES ('a42ce458-1e9e-5fb2-0411-9c5fed933d8e', 'quick-check', 'test', 'distributed-ski-resort-pipeline-minimal', '2025-10-17 15:57:59.523456', 'PENDING', 2);
+```
+
+### Step 5: Pipeline Service → RabbitMQ (Publish Jobs)
+
+**Pipeline Service publishes jobs to RabbitMQ queue:**
+```json
 {
   "jobId": "c31bd347-0d9d-4fa1-9300-8b4fec822c7f",
   "jobName": "build-and-test",
+  "stage": "build",
+  "pipelineName": "distributed-ski-resort-pipeline-minimal",
+  "image": "maven:3.8-eclipse-temurin-8",
   "script": [
     "echo \"=== MINIMAL BUILD AND TEST STAGE ===\"",
     "echo \"Checking Java version...\"",
@@ -451,30 +496,12 @@ Content-Type: application/json
     "echo \"Minimal pipeline completed successfully\""
   ],
   "workingDirectory": "/Users/amy/7580/tb-cicd",
-  "environment": {},
-  "timeout": 300,
-  "image": "maven:3.8-eclipse-temurin-8",
   "volumeMounts": {
     "/Users/amy/7580/tb-cicd": "/workspace"
-  }
+  },
+  "executionId": "1",
+  "runNumber": 1
 }
-```
-
-**Job Executor Service Response:**
-```json
-{
-  "jobId": "c31bd347-0d9d-4fa1-9300-8b4fec822c7f",
-  "status": "PENDING",
-  "message": "Job queued for sequential execution"
-}
-```
-
-### Step 5: Job Executor Service → Database (Create Job Execution)
-
-**Job Executor Service creates job execution in database:**
-```sql
-INSERT INTO job_executions (job_id, job_name, stage_name, pipeline_name, start_time, status, stage_execution_id)
-VALUES ('c31bd347-0d9d-4fa1-9300-8b4fec822c7f', 'build-and-test', 'build', 'distributed-ski-resort-pipeline-minimal', '2025-10-17 15:57:59.513252', 'PENDING', 1);
 ```
 
 ### Step 6: Job Executor Service → Database (Update Job Status - RUNNING)
@@ -495,7 +522,25 @@ SET status = 'SUCCESS', end_time = '2025-10-17 22:58:08.359159', updated_at = '2
 WHERE job_id = 'c31bd347-0d9d-4fa1-9300-8b4fec822c7f';
 ```
 
-### Step 8: CLI → Pipeline Service (Status Polling)
+### Step 8: Pipeline Service → Database (Update Stage Status)
+
+**Pipeline Service updates stage status based on job completion:**
+```sql
+UPDATE stage_executions 
+SET status = 'SUCCESS', end_time = '2025-10-17 22:58:08.400000', updated_at = '2025-10-17 22:58:08.400000'
+WHERE id = 1;
+```
+
+### Step 9: Pipeline Service → Database (Update Pipeline Status)
+
+**Pipeline Service updates pipeline status when all stages complete:**
+```sql
+UPDATE pipeline_executions 
+SET status = 'SUCCESS', end_time = '2025-10-17 22:58:10.500000', updated_at = '2025-10-17 22:58:10.500000'
+WHERE id = 1;
+```
+
+### Step 10: CLI → Pipeline Service (Status Polling)
 
 **CLI Request:**
 ```http
@@ -528,7 +573,7 @@ GROUP BY pe.id, pe.status, pe.pipeline_name;
 }
 ```
 
-### Step 9: CLI → Pipeline Service (Final Status - SUCCESS)
+### Step 11: CLI → Pipeline Service (Final Status - SUCCESS)
 
 **CLI Request:**
 ```http
@@ -565,16 +610,16 @@ Status: SUCCESS
 Completed 2/2 jobs
 ```
 
-### Key Points About the Real Workflow
+### Key Points About the Current Workflow
 
-1. **Database-Driven Architecture**: All status tracking is done through database queries, not polling
-2. **No Service-to-Service Polling**: Pipeline Service does NOT poll Job Executor Service for status updates
-3. **Job Executor Service Updates Database**: Job Executor Service directly updates job status in the database
-4. **Pipeline Service Reads from Database**: Pipeline Service queries the database to determine pipeline status
-5. **Immediate Response**: Pipeline Service returns "PENDING" immediately while processing in background
-6. **Status Transitions**: PENDING → EXECUTING → SUCCESS based on database state
-7. **Sequential Execution**: Jobs execute one at a time in dependency order via Job Executor Service
-8. **Real-time Polling**: CLI polls every 2 seconds for status updates from Pipeline Service
+1. **Database-Driven Architecture**: All communication between services happens through the database
+2. **No Direct HTTP Communication**: Pipeline Service and Job Executor Service never communicate directly
+3. **RabbitMQ Integration**: Jobs are published to RabbitMQ for asynchronous processing
+4. **Pipeline Service Responsibilities**: Creates pipeline, stage, and job records; updates pipeline and stage status
+5. **Job Executor Service Responsibilities**: Consumes jobs from RabbitMQ; executes in Docker; updates job status in database
+6. **Sequential Job Processing**: Jobs execute one at a time in dependency order
+7. **Real-time Status Updates**: Pipeline Service monitors database for job completion and updates stage/pipeline status
+8. **CLI Polling**: CLI polls Pipeline Service every 0.5 seconds for status updates
 9. **Database Persistence**: All execution data is stored in PostgreSQL database
-10. **ID Management**: Pipeline Service generates executionId, Job Executor Service generates jobIds
+10. **ID Management**: Pipeline Service generates executionId and jobIds; Job Executor Service uses provided jobIds
 
