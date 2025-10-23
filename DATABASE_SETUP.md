@@ -65,17 +65,17 @@ psql --version
 
 ### Quick Setup (Recommended)
 
-Use the automated setup script to create database and user only. Schema will be created by Flyway on app startup:
+Use the automated setup script to create everything:
 
 ```bash
-# Run the setup script (no schema creation)
+# Run the complete setup script
 ./setup-database.sh
 
 # This will:
 # - Create database: cicd_db
 # - Create user: cicd_user with password: cicd_password
-# - Grant privileges
-# - Skip table creation (Flyway handles schema)
+# - Grant all privileges
+# - Create all tables and indexes
 ```
 
 ### Manual Setup
@@ -117,21 +117,49 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cicd_user;
 
 ### Step 2: Create Tables
 
-Tables are created by Flyway automatically when the services start. Do not run manual schema scripts.
+**Now you can create the tables using one of these methods:**
 
-If you need to run migrations manually for troubleshooting:
+#### Option A: Use the Complete Setup Script (Recommended)
+
+The project includes a comprehensive setup script that drops all existing tables and recreates them:
 
 ```bash
-# Run migrations manually
-mvn -pl cicd-database flyway:migrate \
-  -Dflyway.url=jdbc:postgresql://localhost:5432/cicd_db \
-  -Dflyway.user=cicd_user \
-  -Dflyway.password=cicd_password
+# Navigate to the project directory
+cd /path/to/tb-cicd
+
+# Run the setup script
+psql -U cicd_user -d cicd_db -f cicd-database/setup-database.sql
 ```
 
-#### Manual Table Creation (Not Recommended)
+#### Option B: Use Flyway Migrations (Recommended for Production)
 
-Avoid manual table creation. If your DB is out-of-sync, reset and let Flyway re-apply migrations.
+The application uses Flyway for database migrations, which is the recommended approach:
+
+```bash
+# Build the project (this will run migrations automatically)
+mvn clean package
+
+# Or run migrations manually with database credentials
+mvn flyway:migrate -pl cicd-database -Dflyway.url=jdbc:postgresql://localhost:5432/cicd_db -Dflyway.user=cicd_user -Dflyway.password=cicd_password
+
+# Or set environment variables and run without parameters
+export FLYWAY_URL=jdbc:postgresql://localhost:5432/cicd_db
+export FLYWAY_USER=cicd_user
+export FLYWAY_PASSWORD=cicd_password
+mvn flyway:migrate -pl cicd-database
+```
+
+#### Option C: Manual Table Creation
+
+If you prefer to create tables manually, you can run the individual migration scripts:
+
+```bash
+# Run migrations in order
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V1__Create_pipeline_executions_table.sql
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V2__Create_stage_executions_table.sql
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V3__Create_job_executions_table.sql
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V4__Add_job_id_to_job_executions.sql
+```
 
 ## Application Configuration
 
@@ -171,24 +199,11 @@ DB_NAME=cicd_db
 DB_USER=cicd_user
 DB_PASSWORD=cicd_password
 DB_URL=jdbc:postgresql://localhost:5432/cicd_db
-
-# RabbitMQ Settings
-RABBITMQ_HOST=localhost
-RABBITMQ_PORT=5672
-RABBITMQ_USERNAME=admin
-RABBITMQ_PASSWORD=admin
-
-# Service Ports
-PIPELINE_SERVICE_PORT=8080
-JOB_EXECUTOR_SERVICE_PORT=8082
 ```
 
 3. Load environment variables:
 ```bash
-# Load .env file using the provided script
-source .env
-
-# Or load manually
+# Load .env file (if using a tool like dotenv)
 source .env
 
 # Or set them manually
@@ -204,10 +219,6 @@ export DB_PASSWORD=cicd_password
 export DB_URL=jdbc:postgresql://localhost:5432/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
-export RABBITMQ_HOST=localhost
-export RABBITMQ_PORT=5672
-export RABBITMQ_USERNAME=admin
-export RABBITMQ_PASSWORD=admin
 ```
 
 #### Option C: Using Configuration Files
