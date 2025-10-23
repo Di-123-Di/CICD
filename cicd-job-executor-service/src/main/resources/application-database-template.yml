@@ -14,7 +14,7 @@ spring:
       write-dates-as-timestamps: false
   
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/cicd_pipeline}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cicd_db}
     username: ${DB_USERNAME:cicd_user}
     password: ${DB_PASSWORD:cicd_password}
     driver-class-name: org.postgresql.Driver
@@ -34,7 +34,7 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: true
     baseline-version: 0
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/cicd_pipeline}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cicd_db}
     user: ${DB_USERNAME:cicd_user}
     password: ${DB_PASSWORD:cicd_password}
 

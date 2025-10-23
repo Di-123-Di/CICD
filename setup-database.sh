@@ -16,7 +16,7 @@ BLUE='\033[0;34m'
 NC='\033[0m' # No Color
 
 # Default values
-DB_NAME="cicd_pipeline"
+DB_NAME="cicd_db"
 DB_USER="cicd_user"
 DB_PASSWORD="cicd_password"
 DB_HOST="localhost"
@@ -162,7 +162,7 @@ show_help() {
     echo "Options:"
     echo "  -h, --host HOST        Database host (default: localhost)"
     echo "  -p, --port PORT        Database port (default: 5432)"
-    echo "  -d, --database NAME    Database name (default: cicd_pipeline)"
+    echo "  -d, --database NAME    Database name (default: cicd_db)"
     echo "  -u, --user USER        Database user (default: cicd_user)"
     echo "  -w, --password PASS    Database password (default: cicd_password)"
     echo "  -a, --admin-user USER  PostgreSQL admin user (default: postgres)"

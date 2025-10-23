@@ -107,10 +107,16 @@ public class JobExecutorServiceClient {
 
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 JobExecutionResponse jobResponse = response.getBody();
-                logger.info("Job submitted successfully. Job ID: {}, Status: {}",
-                        jobResponse.getJobId(), jobResponse.getStatus().toString());
+                if (jobResponse != null) {
+                    String statusStr = jobResponse.getStatus() != null ? jobResponse.getStatus().toString() : "UNKNOWN";
+                    logger.info("Job submitted successfully. Job ID: {}, Status: {}",
+                            jobResponse.getJobId(), statusStr);
 
-                return jobResponse.getJobId();
+                    return jobResponse.getJobId();
+                } else {
+                    logger.error("Job response body is null");
+                    throw new IOException("Invalid response from Job Executor Service");
+                }
             } else {
                 logger.error("Failed to submit job. Status: {}", response.getStatusCode());
                 throw new IOException("Failed to submit job to Job Executor Service");

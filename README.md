@@ -39,6 +39,9 @@ cicd dryrun .pipelines/pipeline.yaml
 
 # Run a pipeline
 cicd run --name "My Pipeline"
+
+# Generate reports
+cicd report --pipeline "My Pipeline"
 ```
 
 ## 📋 Features
@@ -48,6 +51,7 @@ cicd run --name "My Pipeline"
 - **Execution Planning**: Generate execution plans with dependency resolution
 - **Git Integration**: Validate Git state before execution
 - **Dryrun Mode**: Preview pipeline execution without running jobs
+- **Report Generation**: Generate detailed reports on pipeline executions at various levels
 
 ### Microservices
 - **Pipeline Service**: Job ordering and orchestration
@@ -131,7 +135,44 @@ cicd run --name "Java Build Pipeline"
 
 ```
 
-### 4. Git Validation
+### 4. Report Generation
+
+The `report` command generates detailed reports on pipeline executions at various levels of granularity:
+
+```bash
+# Report on all runs of a pipeline
+cicd report --pipeline "My Pipeline"
+
+# Report on a specific run
+cicd report --pipeline "My Pipeline" --run 1
+
+# Report on a specific stage of a run
+cicd report --pipeline "My Pipeline" --run 1 --stage "build"
+
+# Report on a specific job of a stage
+cicd report --pipeline "My Pipeline" --run 1 --stage "build" --job "compile"
+
+# Disable colored output
+cicd report --pipeline "My Pipeline" --no-color
+
+# Enable verbose output
+cicd report --pipeline "My Pipeline" -v
+```
+
+**Report Levels:**
+- **Pipeline Level**: Overview of all runs for a pipeline
+- **Run Level**: Details of a specific pipeline execution
+- **Stage Level**: Information about a specific stage within a run
+- **Job Level**: Detailed information about a specific job execution
+
+**Report Features:**
+- **Colorized Output**: Syntax-highlighted YAML reports with status colors
+- **Status Indicators**: Visual status indicators (SUCCESS, FAILED, RUNNING, PENDING)
+- **Git Information**: Branch, commit hash, and repository details
+- **Timing Information**: Start and end times for executions
+- **Dependency Tracking**: Job dependency relationships and execution order
+
+### 5. Git Validation
 
 The `run` command includes comprehensive Git validation:
 
@@ -216,7 +257,8 @@ cicd run --name sample-pipeline --branch main
 
 - **Pipeline Service**: Orchestrates job execution, runs locally for development
 - **Job Executor Service**: Executes jobs in Docker containers
-- **CLI**: Validates and triggers pipeline execution
+- **CLI**: Validates, triggers pipeline execution, and generates reports
+- **Report Service**: Fetches execution data and generates formatted reports
 
 ## 🧪 Testing
 
@@ -271,7 +313,8 @@ tb-cicd/
 ├── cicd-cli/                    # CLI tool
 │   ├── src/main/java/
 │   │   └── com/company/cicd/cli/
-│   │       ├── commands/        # CLI commands
+│   │       ├── commands/        # CLI commands (verify, dryrun, run, report)
+│   │       ├── service/         # Service layer (ReportService, PipelineServiceClient)
 │   │       ├── validation/      # Pipeline validation
 │   │       └── util/           # Utilities (Git, etc.)
 │   └── pom.xml
@@ -368,6 +411,40 @@ $ cicd verify .pipelines/invalid-pipeline.yaml
 .pipelines/invalid-pipeline.yaml:1:2: duplicate job name `compile`
 .pipelines/invalid-pipeline.yaml:2:1: job `test` references non-existent job `nonexistent-job`
 .pipelines/invalid-pipeline.yaml:1:1: cycle detected in `needs` requirements. job2 -> job1 -> job2
+```
+
+**Report Output:**
+```bash
+$ cicd report --pipeline "Java Build Pipeline" --run 1
+pipeline:
+  name: Java Build Pipeline
+  run-no: 1
+  status: SUCCESS
+  git-repo: https://github.com/example/my-project
+  git-branch: main
+  git-hash: abc123def456
+  start: 2024-01-15T10:30:00Z
+  end: 2024-01-15T10:35:00Z
+
+stages:
+  - name: build
+    status: SUCCESS
+    jobs:
+      - name: compile
+        status: SUCCESS
+        start: 2024-01-15T10:30:00Z
+        end: 2024-01-15T10:32:00Z
+      - name: package
+        status: SUCCESS
+        start: 2024-01-15T10:32:00Z
+        end: 2024-01-15T10:33:00Z
+  - name: test
+    status: SUCCESS
+    jobs:
+      - name: unit-tests
+        status: SUCCESS
+        start: 2024-01-15T10:33:00Z
+        end: 2024-01-15T10:34:00Z
 ```
 
 ## 🔧 Technology Stack

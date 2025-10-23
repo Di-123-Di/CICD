@@ -23,17 +23,19 @@ import java.util.Map;
  */
 @Service
 public class DockerJobExecutor {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
-    
+
     private final DockerClient dockerClient;
-    
+
     public DockerJobExecutor() {
         this.dockerClient = DockerClientBuilder.getInstance().build();
     }
-    
+
     // Constructor for testing with dependency injection
-    // Note: DockerClient is an interface and typically immutable, so no defensive copy needed
+    // Note: DockerClient is an interface and typically immutable, so no defensive
+    // copy needed
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public DockerJobExecutor(DockerClient dockerClient) {
         if (dockerClient != null) {
             this.dockerClient = dockerClient;
@@ -41,7 +43,7 @@ public class DockerJobExecutor {
             this.dockerClient = DockerClientBuilder.getInstance().build();
         }
     }
-    
+
     /**
      * Execute a job in a Docker container synchronously (for sequential execution).
      *
@@ -55,34 +57,34 @@ public class DockerJobExecutor {
             errorResponse.setMessage("JobExecutionRequest cannot be null");
             return errorResponse;
         }
-        
+
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
         response.setStartTime(LocalDateTime.now());
-        
+
         try {
             logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
-            
+
             // Create and start container (container will execute script directly)
             String containerId = createAndStartContainer(request);
             response.setMessage("Container created and started");
-            
+
             // Get execution results from container logs and exit code
             JobExecutionResponse executionResult = executeScriptInContainer(containerId, request);
-            
+
             // Merge results
             response.setStatus(executionResult.getStatus());
             response.setExitCode(executionResult.getExitCode());
             response.setOutput(executionResult.getOutput());
             response.setError(executionResult.getError());
             response.setMessage(executionResult.getMessage());
-            
+
             // Clean up container
             cleanupContainer(containerId);
-            
+
             response.setEndTime(LocalDateTime.now());
-            logger.info("Sequential job execution completed for jobId: {}, status: {}", 
-                       request.getJobId(), response.getStatus());
-            
+            logger.info("Sequential job execution completed for jobId: {}, status: {}",
+                    request.getJobId(), response.getStatus());
+
         } catch (Exception e) {
             logger.error("Error executing job {}: {}", request.getJobId(), e.getMessage(), e);
             response.setStatus(JobStatus.FAILED);
@@ -90,10 +92,10 @@ public class DockerJobExecutor {
             response.setMessage("Job execution failed: " + e.getMessage());
             response.setEndTime(LocalDateTime.now());
         }
-        
+
         return response;
     }
-    
+
     /**
      * Create and start a Docker container for job execution.
      */
@@ -104,15 +106,15 @@ public class DockerJobExecutor {
                     .withName("job-executor-" + request.getJobId())
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
-                    .withCmd("bash", "-c", String.join(" && ", request.getScript()))  // Execute script directly
+                    .withCmd("bash", "-c", String.join(" && ", request.getScript())) // Execute script directly
                     .withTty(false)
                     .withStdinOpen(false);
-            
+
             // Add volume mounts if specified using HostConfig
             List<Bind> binds = getVolumeBinds(request);
             logger.info("Volume mounts for job {}: {}", request.getJobId(), request.getVolumeMounts());
             logger.info("Generated {} binds for job {}", binds.size(), request.getJobId());
-            
+
             if (!binds.isEmpty()) {
                 // Use HostConfig instead of deprecated withBinds method
                 containerCmd.withHostConfig(new com.github.dockerjava.api.model.HostConfig()
@@ -121,39 +123,40 @@ public class DockerJobExecutor {
             } else {
                 logger.warn("No volume mounts configured for job {}", request.getJobId());
             }
-            
+
             CreateContainerResponse container = containerCmd.exec();
             String containerId = container.getId();
-            
+
             // Start container
             dockerClient.startContainerCmd(containerId).exec();
-            
+
             logger.info("Container {} created and started for job {}", containerId, request.getJobId());
             return containerId;
-            
+
         } catch (Exception e) {
             logger.error("Failed to create container for job {}: {}", request.getJobId(), e.getMessage());
             throw new RuntimeException("Failed to create Docker container", e);
         }
     }
-    
+
     /**
-     * Execute the script in the running container using logContainerCmd for real-time output.
+     * Execute the script in the running container using logContainerCmd for
+     * real-time output.
      */
     private JobExecutionResponse executeScriptInContainer(String containerId, JobExecutionRequest request) {
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
-        
+
         try {
             // Prepare the command - join script lines with && and execute via bash
             List<String> script = request.getScript();
             logger.info("DEBUG DockerJobExecutor: job {} has script list: {}", request.getJobId(), script);
             String scriptCommand = String.join(" && ", script);
             logger.info("DEBUG DockerJobExecutor: job {} joined command: {}", request.getJobId(), scriptCommand);
-            
+
             // Collect output using StringBuilder
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();
-            
+
             // Use logContainerCmd for real-time output instead of exec
             dockerClient.logContainerCmd(containerId)
                     .withStdOut(true)
@@ -175,11 +178,11 @@ public class DockerJobExecutor {
                             }
                         }
                     }).awaitCompletion();
-            
+
             // Get container exit code
             Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
             Integer exitCode = exitCodeLong != null ? exitCodeLong.intValue() : null;
-            
+
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {
                 response.setStatus(JobStatus.FAILED);
@@ -188,25 +191,25 @@ public class DockerJobExecutor {
                 response.setStatus(JobStatus.SUCCESS);
                 response.setMessage("Job executed successfully");
             }
-            
+
             response.setExitCode(exitCode);
             response.setOutput(output.toString());
             response.setError(error.toString());
-            
-            logger.info("Script execution completed for job {}, exit code: {}", 
-                       request.getJobId(), exitCode);
-            
+
+            logger.info("Script execution completed for job {}, exit code: {}",
+                    request.getJobId(), exitCode);
+
         } catch (Exception e) {
-            logger.error("Error executing script in container {} for job {}: {}", 
-                        containerId, request.getJobId(), e.getMessage());
+            logger.error("Error executing script in container {} for job {}: {}",
+                    containerId, request.getJobId(), e.getMessage());
             response.setStatus(JobStatus.FAILED);
             response.setError(e.getMessage());
             response.setMessage("Script execution failed: " + e.getMessage());
         }
-        
+
         return response;
     }
-    
+
     /**
      * Clean up the Docker container.
      */
@@ -214,17 +217,17 @@ public class DockerJobExecutor {
         try {
             // Stop container
             dockerClient.stopContainerCmd(containerId).exec();
-            
+
             // Remove container
             dockerClient.removeContainerCmd(containerId).exec();
-            
+
             logger.info("Container {} cleaned up successfully", containerId);
-            
+
         } catch (Exception e) {
             logger.warn("Failed to clean up container {}: {}", containerId, e.getMessage());
         }
     }
-    
+
     /**
      * Get working directory from request or return default.
      */
@@ -234,7 +237,7 @@ public class DockerJobExecutor {
         }
         return "/workspace";
     }
-    
+
     /**
      * Get environment variables from request or return empty array.
      */
@@ -246,29 +249,29 @@ public class DockerJobExecutor {
         }
         return new String[0];
     }
-    
+
     /**
      * Get volume binds from request or return empty list.
      */
     private List<Bind> getVolumeBinds(JobExecutionRequest request) {
         List<Bind> binds = new ArrayList<>();
-        
+
         if (request.getVolumeMounts() != null) {
             for (Map.Entry<String, String> mount : request.getVolumeMounts().entrySet()) {
                 String hostPath = mount.getKey();
                 String containerPath = mount.getValue();
-                
+
                 try {
                     Bind bind = new Bind(hostPath, new Volume(containerPath));
                     binds.add(bind);
                     logger.debug("Added volume mount: {} -> {}", hostPath, containerPath);
                 } catch (Exception e) {
-                    logger.warn("Failed to create volume mount {} -> {}: {}", 
-                              hostPath, containerPath, e.getMessage());
+                    logger.warn("Failed to create volume mount {} -> {}: {}",
+                            hostPath, containerPath, e.getMessage());
                 }
             }
         }
-        
+
         return binds;
     }
 }

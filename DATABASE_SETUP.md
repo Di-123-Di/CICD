@@ -72,7 +72,7 @@ Use the automated setup script to create everything:
 ./setup-database.sh
 
 # This will:
-# - Create database: cicd_pipeline
+# - Create database: cicd_db
 # - Create user: cicd_user with password: cicd_password
 # - Grant all privileges
 # - Create all tables and indexes
@@ -91,16 +91,16 @@ If you prefer to set up manually:
 psql -U postgres
 
 -- Create the database
-CREATE DATABASE cicd_pipeline;
+CREATE DATABASE cicd_db;
 
 -- Create the user
 CREATE USER cicd_user WITH PASSWORD 'cicd_password';
 
 -- Grant privileges
-GRANT ALL PRIVILEGES ON DATABASE cicd_pipeline TO cicd_user;
+GRANT ALL PRIVILEGES ON DATABASE cicd_db TO cicd_user;
 
 -- Connect to the new database
-\c cicd_pipeline
+\c cicd_db
 
 -- Grant schema privileges
 GRANT ALL PRIVILEGES ON SCHEMA public TO cicd_user;
@@ -128,7 +128,7 @@ The project includes a comprehensive setup script that drops all existing tables
 cd /path/to/tb-cicd
 
 # Run the setup script
-psql -U cicd_user -d cicd_pipeline -f cicd-database/setup-database.sql
+psql -U cicd_user -d cicd_db -f cicd-database/setup-database.sql
 ```
 
 #### Option B: Use Flyway Migrations (Recommended for Production)
@@ -140,10 +140,10 @@ The application uses Flyway for database migrations, which is the recommended ap
 mvn clean package
 
 # Or run migrations manually with database credentials
-mvn flyway:migrate -pl cicd-database -Dflyway.url=jdbc:postgresql://localhost:5432/cicd_pipeline -Dflyway.user=cicd_user -Dflyway.password=cicd_password
+mvn flyway:migrate -pl cicd-database -Dflyway.url=jdbc:postgresql://localhost:5432/cicd_db -Dflyway.user=cicd_user -Dflyway.password=cicd_password
 
 # Or set environment variables and run without parameters
-export FLYWAY_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+export FLYWAY_URL=jdbc:postgresql://localhost:5432/cicd_db
 export FLYWAY_USER=cicd_user
 export FLYWAY_PASSWORD=cicd_password
 mvn flyway:migrate -pl cicd-database
@@ -155,10 +155,10 @@ If you prefer to create tables manually, you can run the individual migration sc
 
 ```bash
 # Run migrations in order
-psql -U cicd_user -d cicd_pipeline -f cicd-database/src/main/resources/db/migration/V1__Create_pipeline_executions_table.sql
-psql -U cicd_user -d cicd_pipeline -f cicd-database/src/main/resources/db/migration/V2__Create_stage_executions_table.sql
-psql -U cicd_user -d cicd_pipeline -f cicd-database/src/main/resources/db/migration/V3__Create_job_executions_table.sql
-psql -U cicd_user -d cicd_pipeline -f cicd-database/src/main/resources/db/migration/V4__Add_job_id_to_job_executions.sql
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V1__Create_pipeline_executions_table.sql
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V2__Create_stage_executions_table.sql
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V3__Create_job_executions_table.sql
+psql -U cicd_user -d cicd_db -f cicd-database/src/main/resources/db/migration/V4__Add_job_id_to_job_executions.sql
 ```
 
 ## Application Configuration
@@ -195,10 +195,10 @@ cp env.example .env
 # Database Connection Settings
 DB_HOST=localhost
 DB_PORT=5432
-DB_NAME=cicd_pipeline
+DB_NAME=cicd_db
 DB_USER=cicd_user
 DB_PASSWORD=cicd_password
-DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+DB_URL=jdbc:postgresql://localhost:5432/cicd_db
 ```
 
 3. Load environment variables:
@@ -207,7 +207,7 @@ DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
 source .env
 
 # Or set them manually
-export DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+export DB_URL=jdbc:postgresql://localhost:5432/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
 ```
@@ -216,7 +216,7 @@ export DB_PASSWORD=cicd_password
 
 ```bash
 # Set environment variables directly
-export DB_URL=jdbc:postgresql://localhost:5432/cicd_pipeline
+export DB_URL=jdbc:postgresql://localhost:5432/cicd_db
 export DB_USERNAME=cicd_user
 export DB_PASSWORD=cicd_password
 ```
@@ -261,14 +261,14 @@ If you prefer to verify manually:
 
 ```bash
 # Test connection
-psql -U cicd_user -d cicd_pipeline -c "SELECT version();"
+psql -U cicd_user -d cicd_db -c "SELECT version();"
 ```
 
 ##### 2. Verify Tables
 
 ```sql
 -- Connect to database
-psql -U cicd_user -d cicd_pipeline
+psql -U cicd_user -d cicd_db
 
 -- List all tables
 \dt
@@ -562,7 +562,7 @@ LIMIT 20;
 
 ```sql
 -- Connect to database
-psql -U cicd_user -d cicd_pipeline
+psql -U cicd_user -d cicd_db
 
 -- List all tables
 \dt
@@ -606,11 +606,11 @@ psql -U cicd_user -d cicd_pipeline
 
 #### 3. Database Does Not Exist
 
-**Error:** `FATAL: database "cicd_pipeline" does not exist`
+**Error:** `FATAL: database "cicd_db" does not exist`
 
 **Solutions:**
-- Create the database: `createdb -U postgres cicd_pipeline`
-- Grant privileges to the user: `GRANT ALL PRIVILEGES ON DATABASE cicd_pipeline TO cicd_user;`
+- Create the database: `createdb -U postgres cicd_db`
+- Grant privileges to the user: `GRANT ALL PRIVILEGES ON DATABASE cicd_db TO cicd_user;`
 
 #### 4. Permission Denied
 
@@ -628,7 +628,7 @@ psql -U cicd_user -d cicd_pipeline
 - Check database connection settings
 - Ensure user has CREATE privileges
 - Check for existing tables that might conflict
-- Use the setup script to reset the database: `psql -U cicd_user -d cicd_pipeline -f cicd-database/setup-database.sql`
+- Use the setup script to reset the database: `psql -U cicd_user -d cicd_db -f cicd-database/setup-database.sql`
 
 ### Logs and Debugging
 
@@ -734,10 +734,10 @@ password: cicd_password
 
 ```bash
 # Create backup
-pg_dump -U cicd_user -d cicd_pipeline > cicd_backup_$(date +%Y%m%d_%H%M%S).sql
+pg_dump -U cicd_user -d cicd_db > cicd_backup_$(date +%Y%m%d_%H%M%S).sql
 
 # Restore backup
-psql -U cicd_user -d cicd_pipeline < cicd_backup_20231201_120000.sql
+psql -U cicd_user -d cicd_db < cicd_backup_20231201_120000.sql
 ```
 
 ## Support

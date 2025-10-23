@@ -2,7 +2,9 @@ package com.company.cicd.pipeline.controller;
 
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
+import com.company.cicd.pipeline.dto.ReportResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
+import com.company.cicd.pipeline.service.ReportService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * REST controller for pipeline execution operations.
@@ -28,9 +31,11 @@ public class PipelineController {
     private static final Logger logger = LoggerFactory.getLogger(PipelineController.class);
 
     private final PipelineExecutionService pipelineExecutionService;
+    private final ReportService reportService;
 
-    public PipelineController(PipelineExecutionService pipelineExecutionService) {
+    public PipelineController(PipelineExecutionService pipelineExecutionService, ReportService reportService) {
         this.pipelineExecutionService = pipelineExecutionService;
+        this.reportService = reportService;
     }
 
     /**
@@ -42,14 +47,14 @@ public class PipelineController {
     @PostMapping("/execute")
     public ResponseEntity<PipelineExecutionResponse> executePipeline(
             @Valid @RequestBody PipelineExecutionRequest request) {
-        
+
         logger.info("Received pipeline job ordering request: {}", request.getPipelineName());
-        
+
         try {
             PipelineExecutionResponse response = pipelineExecutionService.executePipeline(request);
             logger.info("Pipeline job ordering completed with ID: {}", response.getExecutionId());
             return ResponseEntity.status(HttpStatus.OK).body(response);
-            
+
         } catch (IllegalArgumentException e) {
             logger.warn("Invalid pipeline job ordering request: {}", e.getMessage());
             PipelineExecutionResponse errorResponse = PipelineExecutionResponse.builder()
@@ -58,7 +63,7 @@ public class PipelineController {
                     .message("Invalid request: " + e.getMessage())
                     .build();
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);
-            
+
         } catch (Exception e) {
             logger.error("Unexpected error during pipeline job ordering", e);
             PipelineExecutionResponse errorResponse = PipelineExecutionResponse.builder()
@@ -79,12 +84,12 @@ public class PipelineController {
     @GetMapping("/{executionId}/status")
     public ResponseEntity<PipelineExecutionResponse> getExecutionStatus(
             @PathVariable("executionId") String executionId) {
-        
+
         logger.debug("Getting status for execution ID: {}", executionId);
-        
+
         try {
             PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatus(executionId);
-            
+
             if (response == null) {
                 logger.warn("Execution not found: {}", executionId);
                 PipelineExecutionResponse notFoundResponse = PipelineExecutionResponse.builder()
@@ -94,9 +99,9 @@ public class PipelineController {
                         .build();
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFoundResponse);
             }
-            
+
             return ResponseEntity.ok(response);
-            
+
         } catch (Exception e) {
             logger.error("Error getting execution status for ID: {}", executionId, e);
             PipelineExecutionResponse errorResponse = PipelineExecutionResponse.builder()
@@ -105,6 +110,132 @@ public class PipelineController {
                     .message("Error retrieving status: " + e.getMessage())
                     .build();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        }
+    }
+
+    /**
+     * Get report for all runs of a pipeline.
+     * 
+     * @param pipelineName the pipeline name
+     * @return the pipeline report
+     */
+    @GetMapping("/{pipelineName}/report")
+    public ResponseEntity<ReportResponse> getPipelineReport(
+            @PathVariable("pipelineName") String pipelineName) {
+
+        logger.debug("Getting pipeline report for: {}", pipelineName);
+
+        try {
+            ReportResponse response = reportService.getPipelineReport(pipelineName);
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            logger.warn("Pipeline not found: {}", pipelineName);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ReportResponse.error("Pipeline not found: " + pipelineName));
+
+        } catch (Exception e) {
+            logger.error("Error getting pipeline report for: {}", pipelineName, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ReportResponse.error("Error retrieving report: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * Get report for a specific run of a pipeline.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNo        the run number
+     * @return the run report
+     */
+    @GetMapping("/{pipelineName}/report/{runNo}")
+    public ResponseEntity<ReportResponse> getRunReport(
+            @PathVariable("pipelineName") String pipelineName,
+            @PathVariable("runNo") Integer runNo) {
+
+        logger.debug("Getting run report for pipeline: {}, run: {}", pipelineName, runNo);
+
+        try {
+            ReportResponse response = reportService.getRunReport(pipelineName, runNo);
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            logger.warn("Run not found: {} - {}", pipelineName, runNo);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ReportResponse.error("Run not found: " + pipelineName + " - " + runNo));
+
+        } catch (Exception e) {
+            logger.error("Error getting run report for: {} - {}", pipelineName, runNo, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ReportResponse.error("Error retrieving report: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * Get report for a specific stage of a pipeline run.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNo        the run number
+     * @param stageName    the stage name
+     * @return the stage report
+     */
+    @GetMapping("/{pipelineName}/report/{runNo}/{stageName}")
+    public ResponseEntity<ReportResponse> getStageReport(
+            @PathVariable("pipelineName") String pipelineName,
+            @PathVariable("runNo") Integer runNo,
+            @PathVariable("stageName") String stageName) {
+
+        logger.debug("Getting stage report for pipeline: {}, run: {}, stage: {}", pipelineName, runNo, stageName);
+
+        try {
+            ReportResponse response = reportService.getStageReport(pipelineName, runNo, stageName);
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            logger.warn("Stage not found: {} - {} - {}", pipelineName, runNo, stageName);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ReportResponse.error("Stage not found: " + pipelineName + " - " + runNo + " - " + stageName));
+
+        } catch (Exception e) {
+            logger.error("Error getting stage report for: {} - {} - {}", pipelineName, runNo, stageName, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ReportResponse.error("Error retrieving report: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * Get report for a specific job of a stage in a pipeline run.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNo        the run number
+     * @param stageName    the stage name
+     * @param jobName      the job name
+     * @return the job report
+     */
+    @GetMapping("/{pipelineName}/report/{runNo}/{stageName}/{jobName}")
+    public ResponseEntity<ReportResponse> getJobReport(
+            @PathVariable("pipelineName") String pipelineName,
+            @PathVariable("runNo") Integer runNo,
+            @PathVariable("stageName") String stageName,
+            @PathVariable("jobName") String jobName) {
+
+        logger.debug("Getting job report for pipeline: {}, run: {}, stage: {}, job: {}",
+                pipelineName, runNo, stageName, jobName);
+
+        try {
+            ReportResponse response = reportService.getJobReport(pipelineName, runNo, stageName, jobName);
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            logger.warn("Job not found: {} - {} - {} - {}", pipelineName, runNo, stageName, jobName);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ReportResponse.error(
+                            "Job not found: " + pipelineName + " - " + runNo + " - " + stageName + " - " + jobName));
+
+        } catch (Exception e) {
+            logger.error("Error getting job report for: {} - {} - {} - {}", pipelineName, runNo, stageName, jobName, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ReportResponse.error("Error retrieving report: " + e.getMessage()));
         }
     }
 
