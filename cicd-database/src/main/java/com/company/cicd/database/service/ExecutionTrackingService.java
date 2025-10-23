@@ -1,6 +1,9 @@
 package com.company.cicd.database.service;
 
-import com.company.cicd.database.entity.*;
+import com.company.cicd.database.entity.JobExecution;
+import com.company.cicd.database.entity.PipelineExecution;
+import com.company.cicd.database.entity.StageExecution;
+import com.company.cicd.database.entity.ExecutionStatus;
 import com.company.cicd.database.repository.JobExecutionRepository;
 import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
@@ -9,8 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Optional;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service class for managing pipeline, stage, and job execution tracking.
@@ -19,6 +24,14 @@ import java.util.Optional;
 @Service
 @Transactional
 public class ExecutionTrackingService {
+    
+    /**
+     * Get current time in UTC.
+     */
+    private LocalDateTime getCurrentLocalTime() {
+        // Use UTC timezone for consistency
+        return TimeUtil.now();
+    }
     
     private final PipelineExecutionRepository pipelineExecutionRepository;
     private final StageExecutionRepository stageExecutionRepository;
@@ -50,7 +63,7 @@ public class ExecutionTrackingService {
         
         PipelineExecution pipelineExecution = new PipelineExecution(
                 pipelineName,
-                LocalDateTime.now(),
+                getCurrentLocalTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on stage results
                 nextRunNo
         );
@@ -75,7 +88,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Pipeline execution not found with ID: " + pipelineExecutionId));
         
         pipelineExecution.setStatus(status);
-        pipelineExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = getCurrentLocalTime();
+        }
+        pipelineExecution.setEndTime(actualEndTime);
         
         return pipelineExecutionRepository.save(pipelineExecution);
     }
@@ -119,7 +138,7 @@ public class ExecutionTrackingService {
         StageExecution stageExecution = new StageExecution(
                 pipelineExecution.getPipelineName(),
                 stageName,
-                LocalDateTime.now(),
+                getCurrentLocalTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on job results
                 pipelineExecution
         );
@@ -140,7 +159,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Stage execution not found with ID: " + stageExecutionId));
         
         stageExecution.setStatus(status);
-        stageExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = getCurrentLocalTime();
+        }
+        stageExecution.setEndTime(actualEndTime);
         
         return stageExecutionRepository.save(stageExecution);
     }
@@ -189,7 +214,7 @@ public class ExecutionTrackingService {
                 jobName,
                 stageExecution.getStageName(),
                 stageExecution.getPipelineName(),
-                LocalDateTime.now(),
+                getCurrentLocalTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on actual execution
                 stageExecution
         );
@@ -210,7 +235,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Job execution not found with ID: " + jobExecutionId));
         
         jobExecution.setStatus(status);
-        jobExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = getCurrentLocalTime();
+        }
+        jobExecution.setEndTime(actualEndTime);
         
         return jobExecutionRepository.save(jobExecution);
     }
@@ -224,6 +255,17 @@ public class ExecutionTrackingService {
     @Transactional(readOnly = true)
     public Optional<JobExecution> findJobExecutionById(Long jobExecutionId) {
         return jobExecutionRepository.findById(jobExecutionId);
+    }
+    
+    /**
+     * Find jobs by status list.
+     *
+     * @param statuses the list of statuses to search for
+     * @return the list of job executions with the specified statuses
+     */
+    @Transactional(readOnly = true)
+    public List<JobExecution> findJobsByStatus(List<ExecutionStatus> statuses) {
+        return jobExecutionRepository.findByStatusIn(statuses);
     }
     
     /**
@@ -301,6 +343,17 @@ public class ExecutionTrackingService {
     @Transactional(readOnly = true)
     public List<PipelineExecution> getRunningPipelineExecutions() {
         return pipelineExecutionRepository.findRunningExecutions();
+    }
+    
+    /**
+     * Find pipeline executions by status list.
+     *
+     * @param statuses the list of statuses to search for
+     * @return list of pipeline executions with the specified statuses
+     */
+    @Transactional(readOnly = true)
+    public List<PipelineExecution> findPipelinesByStatus(List<ExecutionStatus> statuses) {
+        return pipelineExecutionRepository.findByStatusIn(statuses);
     }
     
     /**

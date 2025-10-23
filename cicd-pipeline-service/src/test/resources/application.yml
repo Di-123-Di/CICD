@@ -1,0 +1,72 @@
+# Test Configuration for Pipeline Service
+spring:
+  application:
+    name: cicd-pipeline-service-test
+  profiles:
+    active: test
+  
+  # H2 Database Configuration for Tests
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  
+  # JPA Configuration for Tests
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+  
+  # Disable Flyway for tests
+  flyway:
+    enabled: false
+  
+  # RabbitMQ Configuration for Tests
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: admin
+    password: admin
+    virtual-host: /
+    connection-timeout: 15000
+    listener:
+      simple:
+        acknowledge-mode: auto
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 1000
+          max-interval: 10000
+          multiplier: 2.0
+
+# Logging Configuration
+logging:
+  level:
+    com.company.cicd.pipeline: INFO
+    org.springframework.web: INFO
+    org.springframework.amqp: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# Pipeline Service Configuration
+pipeline:
+  service:
+    execution:
+      timeout: 300
+    max-concurrent-executions: 10
+    job-timeout: 60

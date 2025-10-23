@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service for executing jobs using Docker containers.
@@ -59,8 +60,13 @@ public class DockerJobExecutor {
         }
 
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
+<<<<<<< HEAD
         response.setStartTime(LocalDateTime.now());
 
+=======
+        response.setStartTime(TimeUtil.now());
+        
+>>>>>>> rabbitmq-test
         try {
             logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
 
@@ -80,17 +86,25 @@ public class DockerJobExecutor {
 
             // Clean up container
             cleanupContainer(containerId);
+<<<<<<< HEAD
 
             response.setEndTime(LocalDateTime.now());
             logger.info("Sequential job execution completed for jobId: {}, status: {}",
                     request.getJobId(), response.getStatus());
 
+=======
+            
+            response.setEndTime(TimeUtil.now());
+            logger.info("Sequential job execution completed for jobId: {}, status: {}", 
+                       request.getJobId(), response.getStatus());
+            
+>>>>>>> rabbitmq-test
         } catch (Exception e) {
             logger.error("Error executing job {}: {}", request.getJobId(), e.getMessage(), e);
             response.setStatus(JobStatus.FAILED);
             response.setError(e.getMessage());
             response.setMessage("Job execution failed: " + e.getMessage());
-            response.setEndTime(LocalDateTime.now());
+            response.setEndTime(TimeUtil.now());
         }
 
         return response;
@@ -102,11 +116,27 @@ public class DockerJobExecutor {
     private String createAndStartContainer(JobExecutionRequest request) {
         try {
             // Create container with volume mounts
+            List<String> script = request.getScript();
+            if (script == null || script.isEmpty()) {
+                throw new IllegalArgumentException("Script cannot be null or empty");
+            }
+            
+            // Join script commands with && for bash execution
+            String scriptCommand = String.join(" && ", script);
+            logger.info("Executing script command: {}", scriptCommand);
+            
+            // Generate unique container name with timestamp to avoid conflicts
+            String containerName = "job-executor-" + request.getJobId() + "-" + System.currentTimeMillis();
+            
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
-                    .withName("job-executor-" + request.getJobId())
+                    .withName(containerName)
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
+<<<<<<< HEAD
                     .withCmd("bash", "-c", String.join(" && ", request.getScript())) // Execute script directly
+=======
+                    .withCmd("sh", "-c", scriptCommand)  // Execute script directly using sh for better compatibility
+>>>>>>> rabbitmq-test
                     .withTty(false)
                     .withStdinOpen(false);
 
@@ -156,13 +186,18 @@ public class DockerJobExecutor {
             // Collect output using StringBuilder
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();
+<<<<<<< HEAD
 
             // Use logContainerCmd for real-time output instead of exec
+=======
+            
+            // Collect logs and wait for container completion using callback
+>>>>>>> rabbitmq-test
             dockerClient.logContainerCmd(containerId)
                     .withStdOut(true)
                     .withStdErr(true)
                     .withFollowStream(true)
-                    .withTimestamps(true)
+                    .withTimestamps(false)
                     .exec(new com.github.dockerjava.api.async.ResultCallback.Adapter<com.github.dockerjava.api.model.Frame>() {
                         @Override
                         public void onNext(com.github.dockerjava.api.model.Frame item) {
@@ -178,11 +213,24 @@ public class DockerJobExecutor {
                             }
                         }
                     }).awaitCompletion();
+<<<<<<< HEAD
 
             // Get container exit code
             Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
             Integer exitCode = exitCodeLong != null ? exitCodeLong.intValue() : null;
 
+=======
+            
+            // Get container exit code after completion
+            Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
+            Integer exitCode;
+            if (exitCodeLong != null) {
+                exitCode = exitCodeLong.intValue();
+            } else {
+                exitCode = null;
+            }
+            
+>>>>>>> rabbitmq-test
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {
                 response.setStatus(JobStatus.FAILED);
@@ -211,10 +259,11 @@ public class DockerJobExecutor {
     }
 
     /**
-     * Clean up the Docker container.
+     * Clean up the Docker container with improved error handling.
      */
     private void cleanupContainer(String containerId) {
         try {
+<<<<<<< HEAD
             // Stop container
             dockerClient.stopContainerCmd(containerId).exec();
 
@@ -223,8 +272,58 @@ public class DockerJobExecutor {
 
             logger.info("Container {} cleaned up successfully", containerId);
 
+=======
+            // Check if container exists and get its status
+            com.github.dockerjava.api.command.InspectContainerResponse container = dockerClient.inspectContainerCmd(containerId).exec();
+            String containerStatus = container.getState().getStatus();
+            
+            logger.debug("Container {} status: {}", containerId, containerStatus);
+            
+            // Only stop if container is running
+            if ("running".equals(containerStatus)) {
+                try {
+                    dockerClient.stopContainerCmd(containerId).exec();
+                    logger.debug("Stopped container: {}", containerId);
+                } catch (Exception e) {
+                    logger.warn("Failed to stop container {}: {}", containerId, e.getMessage());
+                }
+            } else {
+                logger.debug("Container {} is not running (status: {}), skipping stop", containerId, containerStatus);
+            }
+            
+            // Remove container (force remove if needed)
+            try {
+                dockerClient.removeContainerCmd(containerId).exec();
+                logger.info("Container {} removed successfully", containerId);
+            } catch (Exception e) {
+                // If normal remove fails, try force remove
+                if (e.getMessage() != null && e.getMessage().contains("304")) {
+                    logger.debug("Container {} already removed or not found (304 error)", containerId);
+                } else {
+                    logger.warn("Failed to remove container {}, trying force remove: {}", containerId, e.getMessage());
+                    try {
+                        dockerClient.removeContainerCmd(containerId).withForce(true).exec();
+                        logger.info("Container {} force removed successfully", containerId);
+                    } catch (Exception forceException) {
+                        logger.warn("Failed to force remove container {}: {}", containerId, forceException.getMessage());
+                    }
+                }
+            }
+            
+>>>>>>> rabbitmq-test
         } catch (Exception e) {
-            logger.warn("Failed to clean up container {}: {}", containerId, e.getMessage());
+            // Handle specific Docker API errors
+            if (e.getMessage() != null) {
+                if (e.getMessage().contains("304")) {
+                    logger.debug("Container {} cleanup skipped - container not found or already removed (304)", containerId);
+                } else if (e.getMessage().contains("404")) {
+                    logger.debug("Container {} not found (404) - may have been already cleaned up", containerId);
+                } else {
+                    logger.warn("Failed to clean up container {}: {}", containerId, e.getMessage());
+                }
+            } else {
+                logger.warn("Failed to clean up container {}: {}", containerId, e.getClass().getSimpleName());
+            }
         }
     }
 

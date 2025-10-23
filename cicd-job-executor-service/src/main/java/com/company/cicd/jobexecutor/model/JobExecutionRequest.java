@@ -41,6 +41,18 @@ public class JobExecutionRequest {
     @JsonProperty("volumeMounts")
     private Map<String, String> volumeMounts;
     
+    @JsonProperty("stage")
+    private String stage;
+    
+    @JsonProperty("pipelineName")
+    private String pipelineName;
+    
+    @JsonProperty("needs")
+    private List<String> needs;
+    
+    @JsonProperty("environmentVariables")
+    private Map<String, String> environmentVariables;
+    
     // Constructors
     public JobExecutionRequest() {}
     
@@ -140,6 +152,54 @@ public class JobExecutionRequest {
             this.volumeMounts = new HashMap<>(volumeMounts);
         } else {
             this.volumeMounts = null;
+        }
+    }
+    
+    public String getStage() {
+        return stage;
+    }
+    
+    public void setStage(String stage) {
+        this.stage = stage;
+    }
+    
+    public String getPipelineName() {
+        return pipelineName;
+    }
+    
+    public void setPipelineName(String pipelineName) {
+        this.pipelineName = pipelineName;
+    }
+    
+    public List<String> getNeeds() {
+        if (needs != null) {
+            return new ArrayList<>(needs);
+        } else {
+            return null;
+        }
+    }
+    
+    public void setNeeds(List<String> needs) {
+        if (needs != null) {
+            this.needs = new ArrayList<>(needs);
+        } else {
+            this.needs = null;
+        }
+    }
+    
+    public Map<String, String> getEnvironmentVariables() {
+        if (environmentVariables != null) {
+            return new HashMap<>(environmentVariables);
+        } else {
+            return null;
+        }
+    }
+    
+    public void setEnvironmentVariables(Map<String, String> environmentVariables) {
+        if (environmentVariables != null) {
+            this.environmentVariables = new HashMap<>(environmentVariables);
+        } else {
+            this.environmentVariables = null;
         }
     }
 }

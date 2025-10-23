@@ -1,10 +1,24 @@
 package com.company.cicd.database.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -71,9 +85,14 @@ public class StageExecution {
     }
 
     // Constructor with required fields
+<<<<<<< HEAD
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public StageExecution(String pipelineName, String stageName, LocalDateTime startTime, ExecutionStatus status,
             PipelineExecution pipelineExecution) {
+=======
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
+    public StageExecution(String pipelineName, String stageName, LocalDateTime startTime, ExecutionStatus status, PipelineExecution pipelineExecution) {
+>>>>>>> rabbitmq-test
         this.pipelineName = pipelineName;
         this.stageName = stageName;
         this.startTime = startTime;
@@ -129,6 +148,7 @@ public class StageExecution {
     public void setStatus(ExecutionStatus status) {
         this.status = status;
     }
+<<<<<<< HEAD
 
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP")
     public PipelineExecution getPipelineExecution() {
@@ -136,6 +156,15 @@ public class StageExecution {
     }
 
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
+=======
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP")
+    public PipelineExecution getPipelineExecution() {
+        return pipelineExecution;
+    }
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
+>>>>>>> rabbitmq-test
     public void setPipelineExecution(PipelineExecution pipelineExecution) {
         this.pipelineExecution = pipelineExecution;
     }
@@ -155,11 +184,21 @@ public class StageExecution {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+<<<<<<< HEAD
 
+=======
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP")
+>>>>>>> rabbitmq-test
     public List<JobExecution> getJobExecutions() {
         return jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
     }
+<<<<<<< HEAD
 
+=======
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
+>>>>>>> rabbitmq-test
     public void setJobExecutions(List<JobExecution> jobExecutions) {
         this.jobExecutions = jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
     }
@@ -174,6 +213,22 @@ public class StageExecution {
         jobExecution.setStageExecution(null);
     }
 
+<<<<<<< HEAD
+=======
+    /**
+     * Gets the pipeline execution ID for toString method.
+     *
+     * @return the pipeline execution ID or null
+     */
+    private Long getPipelineExecutionId() {
+        if (pipelineExecution != null) {
+            return pipelineExecution.getId();
+        } else {
+            return null;
+        }
+    }
+    
+>>>>>>> rabbitmq-test
     @Override
     public String toString() {
         return "StageExecution{" +
@@ -183,7 +238,7 @@ public class StageExecution {
                 ", startTime=" + startTime +
                 ", endTime=" + endTime +
                 ", status=" + status +
-                ", pipelineExecutionId=" + (pipelineExecution != null ? pipelineExecution.getId() : null) +
+                ", pipelineExecutionId=" + getPipelineExecutionId() +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';

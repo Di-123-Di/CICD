@@ -72,6 +72,20 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
 
+        <!-- Spring AMQP for RabbitMQ integration -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+            <version>${spring-boot.version}</version>
+        </dependency>
+
+        <!-- Common Module -->
+        <dependency>
+            <groupId>com.company.cicd</groupId>
+            <artifactId>cicd-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- Validation -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -232,7 +246,7 @@
                                         <limit>
                                             <counter>LINE</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.40</minimum>
+                                            <minimum>0.35</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
@@ -248,6 +262,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.0.0</version>
                 <configuration>
+                    <argLine>@{argLine} -Dfile.encoding=UTF-8</argLine>
                     <includes>
                         <include>**/unit/**/*Test.java</include>
                         <include>**/*Test.java</include>

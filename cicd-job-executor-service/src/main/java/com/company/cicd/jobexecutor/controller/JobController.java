@@ -4,7 +4,8 @@ import com.company.cicd.jobexecutor.model.JobExecutionRequest;
 import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
 import com.company.cicd.jobexecutor.service.DockerJobExecutor;
-import com.company.cicd.database.entity.*;
+import com.company.cicd.database.entity.ExecutionStatus;
+import com.company.cicd.database.entity.JobExecution;
 import com.company.cicd.database.service.ExecutionTrackingService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
@@ -155,8 +156,12 @@ public class JobController {
 
                         result = dockerJobExecutor.executeJobSync(request);
 
-                        ExecutionStatus dbStatus = result.getStatus() == JobStatus.SUCCESS ? ExecutionStatus.SUCCESS
-                                : ExecutionStatus.FAILED;
+                        ExecutionStatus dbStatus;
+                        if (result.getStatus() == JobStatus.SUCCESS) {
+                            dbStatus = ExecutionStatus.SUCCESS;
+                        } else {
+                            dbStatus = ExecutionStatus.FAILED;
+                        }
 
                         try {
                             executionTrackingService.updateJobExecution(jobExecution.getId(), dbStatus,

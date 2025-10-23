@@ -241,4 +241,11 @@ database-config.env
 # Keep template files
 !application-database-template.yml
 !env.example
+<<<<<<< HEAD
 
+=======
+!database-config.env
+
+# Personal testing guide (keep private)
+TESTING_GUIDE.md
+>>>>>>> rabbitmq-test

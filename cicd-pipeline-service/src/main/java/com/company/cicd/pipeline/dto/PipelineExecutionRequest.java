@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Request DTO for pipeline execution with pre-validated job data.
@@ -33,6 +34,9 @@ public class PipelineExecutionRequest {
     @JsonProperty("workingDirectory")
     private String workingDirectory;
 
+    @JsonProperty("repositoryType")
+    private RepositoryType repositoryType;
+
     @JsonProperty("gitHash")
     private String gitHash;
 
@@ -46,7 +50,7 @@ public class PipelineExecutionRequest {
      * Default constructor for Jackson deserialization.
      */
     public PipelineExecutionRequest() {
-        this.requestedAt = LocalDateTime.now();
+        this.requestedAt = TimeUtil.now();
     }
 
     /**
@@ -165,6 +169,14 @@ public class PipelineExecutionRequest {
         this.workingDirectory = workingDirectory;
     }
 
+    public RepositoryType getRepositoryType() {
+        return repositoryType;
+    }
+
+    public void setRepositoryType(RepositoryType repositoryType) {
+        this.repositoryType = repositoryType;
+    }
+
     /**
      * Gets the Git hash.
      *
@@ -233,6 +245,7 @@ public class PipelineExecutionRequest {
                 Objects.equals(jobs, that.jobs) &&
                 Objects.equals(requestedAt, that.requestedAt) &&
                 Objects.equals(workingDirectory, that.workingDirectory) &&
+                Objects.equals(repositoryType, that.repositoryType) &&
                 Objects.equals(gitHash, that.gitHash) &&
                 Objects.equals(gitBranch, that.gitBranch) &&
                 Objects.equals(gitRepo, that.gitRepo);
@@ -240,7 +253,7 @@ public class PipelineExecutionRequest {
 
     @Override
     public int hashCode() {
-        return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt, workingDirectory, gitHash, gitBranch,
+        return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt, workingDirectory, repositoryType, gitHash, gitBranch,
                 gitRepo);
     }
 
@@ -252,9 +265,18 @@ public class PipelineExecutionRequest {
                 ", jobs=" + jobs +
                 ", requestedAt=" + requestedAt +
                 ", workingDirectory='" + workingDirectory + '\'' +
+                ", repositoryType=" + repositoryType +
                 ", gitHash='" + gitHash + '\'' +
                 ", gitBranch='" + gitBranch + '\'' +
                 ", gitRepo='" + gitRepo + '\'' +
                 '}';
+    }
+
+    /**
+     * Repository type enumeration for different source types.
+     */
+    public enum RepositoryType {
+        LOCAL,
+        GITHUB
     }
 }

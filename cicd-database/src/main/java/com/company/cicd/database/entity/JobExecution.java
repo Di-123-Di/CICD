@@ -1,10 +1,22 @@
 package com.company.cicd.database.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import java.time.LocalDateTime;
 
@@ -75,9 +87,14 @@ public class JobExecution {
     }
 
     // Constructor with required fields
+<<<<<<< HEAD
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime,
             ExecutionStatus status, StageExecution stageExecution) {
+=======
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
+    public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime, ExecutionStatus status, StageExecution stageExecution) {
+>>>>>>> rabbitmq-test
         this.jobId = jobId;
         this.jobName = jobName;
         this.stageName = stageName;
@@ -151,6 +168,7 @@ public class JobExecution {
     public void setStatus(ExecutionStatus status) {
         this.status = status;
     }
+<<<<<<< HEAD
 
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP")
     public StageExecution getStageExecution() {
@@ -158,6 +176,15 @@ public class JobExecution {
     }
 
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
+=======
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP")
+    public StageExecution getStageExecution() {
+        return stageExecution;
+    }
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
+>>>>>>> rabbitmq-test
     public void setStageExecution(StageExecution stageExecution) {
         this.stageExecution = stageExecution;
     }
@@ -178,6 +205,22 @@ public class JobExecution {
         this.updatedAt = updatedAt;
     }
 
+<<<<<<< HEAD
+=======
+    /**
+     * Gets the stage execution ID for toString method.
+     *
+     * @return the stage execution ID or null
+     */
+    private Long getStageExecutionId() {
+        if (stageExecution != null) {
+            return stageExecution.getId();
+        } else {
+            return null;
+        }
+    }
+    
+>>>>>>> rabbitmq-test
     @Override
     public String toString() {
         return "JobExecution{" +
@@ -189,7 +232,7 @@ public class JobExecution {
                 ", startTime=" + startTime +
                 ", endTime=" + endTime +
                 ", status=" + status +
-                ", stageExecutionId=" + (stageExecution != null ? stageExecution.getId() : null) +
+                ", stageExecutionId=" + getStageExecutionId() +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';

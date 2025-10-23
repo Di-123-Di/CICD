@@ -32,7 +32,7 @@ import java.util.List;
 @Command(name = "run", description = "Run a pipeline configuration locally", mixinStandardHelpOptions = true)
 public class RunCommand implements Runnable {
 
-    private static final int POLL_INTERVAL_MS = 2000;
+    private static final int POLL_INTERVAL_MS = 500; // 从2秒减少到0.5秒
     private static final int TIMEOUT_MINUTES = 10;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int MILLIS_PER_SECOND = 1000;
@@ -153,7 +153,8 @@ public class RunCommand implements Runnable {
 
         try {
             // Validate Git state first - always check for uncommitted changes
-            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
+            // Check the target project directory, not the CLI directory
+            Path workingDirectory = resolvePipelinePath().getParent();
             if (!validateGitState(workingDirectory)) {
                 return 1;
             }
@@ -372,7 +373,7 @@ public class RunCommand implements Runnable {
                 status = polled.getStatus();
 
                 // Show progress for job execution only when values change
-                if ("EXECUTING".equals(status)) {
+                if ("EXECUTING".equals(status) || "RUNNING".equals(status)) {
                     int completed;
                     if (polled.getCompletedJobs() != null) {
                         completed = polled.getCompletedJobs();

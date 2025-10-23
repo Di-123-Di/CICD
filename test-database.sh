@@ -52,7 +52,7 @@ test_connection() {
     fi
     
     if [ -n "$PSQL_PATH" ]; then
-        if $PSQL_PATH -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c '\q' 2>/dev/null; then
+        if PGPASSWORD=cicd_password $PSQL_PATH -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c '\q' 2>/dev/null; then
             print_success "Database connection successful"
             export PSQL_CMD="$PSQL_PATH"
             return 0
@@ -73,7 +73,7 @@ test_tables() {
     TABLES=("pipeline_executions" "stage_executions" "job_executions")
     
     for table in "${TABLES[@]}"; do
-        if $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "SELECT 1 FROM $table LIMIT 1;" >/dev/null 2>&1; then
+        if PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "SELECT 1 FROM $table LIMIT 1;" >/dev/null 2>&1; then
             print_success "Table $table exists and is accessible"
         else
             print_error "Table $table does not exist or is not accessible"
@@ -91,9 +91,9 @@ test_data_insertion() {
     export TEST_PIPELINE_NAME
     
     # Insert test pipeline execution
-    PIPELINE_ID=$($PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
-        INSERT INTO pipeline_executions (pipeline_name, start_time, status, run_no, git_hash, git_branch, git_repo)
-        VALUES ('$TEST_PIPELINE_NAME', CURRENT_TIMESTAMP, 'PENDING', 1, 'test123', 'main', 'https://github.com/test/repo.git')
+    PIPELINE_ID=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
+        INSERT INTO pipeline_executions (pipeline_name, start_time, status, run_no)
+        VALUES ('$TEST_PIPELINE_NAME', NOW() AT TIME ZONE 'UTC', 'PENDING', 1)
         RETURNING id;
     " | head -1)
     
@@ -105,9 +105,9 @@ test_data_insertion() {
     fi
     
     # Insert test stage execution
-    STAGE_ID=$($PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
+    STAGE_ID=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
         INSERT INTO stage_executions (pipeline_name, stage_name, start_time, status, pipeline_execution_id)
-        VALUES ('$TEST_PIPELINE_NAME', 'test-stage', CURRENT_TIMESTAMP, 'PENDING', $PIPELINE_ID)
+        VALUES ('$TEST_PIPELINE_NAME', 'test-stage', NOW() AT TIME ZONE 'UTC', 'PENDING', $PIPELINE_ID)
         RETURNING id;
     " | head -1)
     
@@ -119,9 +119,9 @@ test_data_insertion() {
     fi
     
     # Insert test job execution
-    JOB_ID=$($PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
+    JOB_ID=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "
         INSERT INTO job_executions (job_id, job_name, stage_name, pipeline_name, start_time, status, stage_execution_id)
-        VALUES ('test-job-001', 'test-job', 'test-stage', '$TEST_PIPELINE_NAME', CURRENT_TIMESTAMP, 'PENDING', $STAGE_ID)
+        VALUES ('test-job-$(date +%s)', 'test-job', 'test-stage', '$TEST_PIPELINE_NAME', NOW() AT TIME ZONE 'UTC', 'PENDING', $STAGE_ID)
         RETURNING id;
     " | head -1)
     
@@ -138,7 +138,7 @@ test_data_retrieval() {
     print_status "Testing data retrieval..."
     
     # Test pipeline execution retrieval
-    PIPELINE_COUNT=$($PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "SELECT COUNT(*) FROM pipeline_executions WHERE pipeline_name = '$TEST_PIPELINE_NAME';" | head -1)
+    PIPELINE_COUNT=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "SELECT COUNT(*) FROM pipeline_executions WHERE pipeline_name = '$TEST_PIPELINE_NAME';" | head -1)
     
     if [ "$PIPELINE_COUNT" -gt 0 ]; then
         print_success "Pipeline execution retrieval successful ($PIPELINE_COUNT records found)"
@@ -148,7 +148,7 @@ test_data_retrieval() {
     fi
     
     # Test stage execution retrieval
-    STAGE_COUNT=$($PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "SELECT COUNT(*) FROM stage_executions WHERE pipeline_name = '$TEST_PIPELINE_NAME';" | head -1)
+    STAGE_COUNT=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "SELECT COUNT(*) FROM stage_executions WHERE pipeline_name = '$TEST_PIPELINE_NAME';" | head -1)
     
     if [ "$STAGE_COUNT" -gt 0 ]; then
         print_success "Stage execution retrieval successful ($STAGE_COUNT records found)"
@@ -158,7 +158,7 @@ test_data_retrieval() {
     fi
     
     # Test job execution retrieval
-    JOB_COUNT=$($PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "SELECT COUNT(*) FROM job_executions WHERE pipeline_name = '$TEST_PIPELINE_NAME';" | head -1)
+    JOB_COUNT=$(PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -t -A -c "SELECT COUNT(*) FROM job_executions WHERE pipeline_name = '$TEST_PIPELINE_NAME';" | head -1)
     
     if [ "$JOB_COUNT" -gt 0 ]; then
         print_success "Job execution retrieval successful ($JOB_COUNT records found)"
@@ -173,9 +173,9 @@ test_status_updates() {
     print_status "Testing status updates..."
     
     # Update pipeline status
-    $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
+    PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
         UPDATE pipeline_executions 
-        SET status = 'SUCCESS', end_time = CURRENT_TIMESTAMP 
+        SET status = 'SUCCESS', end_time = NOW() AT TIME ZONE 'UTC' 
         WHERE pipeline_name = '$TEST_PIPELINE_NAME';
     " >/dev/null 2>&1
     
@@ -187,9 +187,9 @@ test_status_updates() {
     fi
     
     # Update stage status
-    $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
+    PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
         UPDATE stage_executions 
-        SET status = 'SUCCESS', end_time = CURRENT_TIMESTAMP 
+        SET status = 'SUCCESS', end_time = NOW() AT TIME ZONE 'UTC' 
         WHERE pipeline_name = '$TEST_PIPELINE_NAME';
     " >/dev/null 2>&1
     
@@ -201,9 +201,9 @@ test_status_updates() {
     fi
     
     # Update job status
-    $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
+    PGPASSWORD=cicd_password $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
         UPDATE job_executions 
-        SET status = 'SUCCESS', end_time = CURRENT_TIMESTAMP 
+        SET status = 'SUCCESS', end_time = NOW() AT TIME ZONE 'UTC' 
         WHERE pipeline_name = '$TEST_PIPELINE_NAME';
     " >/dev/null 2>&1
     

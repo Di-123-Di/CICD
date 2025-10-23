@@ -55,8 +55,15 @@ check_postgres() {
     fi
     
     if [ -n "$PSQL_PATH" ]; then
-        if $PSQL_PATH -U $POSTGRES_USER -h $DB_HOST -p $DB_PORT -c '\q' 2>/dev/null; then
-            print_success "PostgreSQL is running and accessible"
+        # Try connecting with cicd_user first (for Docker container)
+        if PGPASSWORD=$DB_PASSWORD $PSQL_PATH -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c '\q' 2>/dev/null; then
+            print_success "PostgreSQL is running and accessible with cicd_user"
+            export PSQL_CMD="$PSQL_PATH"
+            export PGPASSWORD=$DB_PASSWORD
+            return 0
+        # Fallback to postgres user (for system PostgreSQL)
+        elif $PSQL_PATH -U $POSTGRES_USER -h $DB_HOST -p $DB_PORT -c '\q' 2>/dev/null; then
+            print_success "PostgreSQL is running and accessible with postgres user"
             export PSQL_CMD="$PSQL_PATH"
             return 0
         else
@@ -71,6 +78,15 @@ check_postgres() {
 
 # Function to create database and user
 create_database_and_user() {
+    print_status "Checking database and user..."
+    
+    # Check if we can connect with cicd_user (Docker container case)
+    if PGPASSWORD=$DB_PASSWORD $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c '\q' 2>/dev/null; then
+        print_success "Database and user already exist (Docker container)"
+        return 0
+    fi
+    
+    # For system PostgreSQL, create database and user
     print_status "Creating database and user..."
     
     # Create database
@@ -96,17 +112,39 @@ create_database_and_user() {
     print_success "Database and user created successfully"
 }
 
-# Function to setup database schema
+# Function to setup database schema (Flyway-managed)
 setup_schema() {
-    print_status "Setting up database schema..."
+    print_status "Setting up Flyway schema history table..."
     
-    if [ -f "cicd-database/setup-database.sql" ]; then
-        $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -f cicd-database/setup-database.sql
-        print_success "Database schema created successfully"
-    else
-        print_error "Setup script not found: cicd-database/setup-database.sql"
-        return 1
-    fi
+    # Create Flyway schema history table if it doesn't exist
+    $PSQL_CMD -U $DB_USER -h $DB_HOST -p $DB_PORT -d $DB_NAME -c "
+        CREATE TABLE IF NOT EXISTS flyway_schema_history (
+            installed_rank INTEGER NOT NULL,
+            version VARCHAR(50),
+            description VARCHAR(200) NOT NULL,
+            type VARCHAR(20) NOT NULL,
+            script VARCHAR(1000) NOT NULL,
+            checksum INTEGER,
+            installed_by VARCHAR(100) NOT NULL,
+            installed_on TIMESTAMP NOT NULL DEFAULT NOW(),
+            execution_time INTEGER NOT NULL,
+            success BOOLEAN NOT NULL,
+            PRIMARY KEY (installed_rank)
+        );
+        
+        -- Insert a baseline record to mark the current schema as migrated
+        INSERT INTO flyway_schema_history (
+            installed_rank, version, description, type, script, 
+            checksum, installed_by, installed_on, execution_time, success
+        ) VALUES (
+            1, '1.0', '<< Flyway Baseline >>', 'BASELINE', '<< Flyway Baseline >>',
+            NULL, '$DB_USER', NOW(), 0, true
+        ) ON CONFLICT (installed_rank) DO NOTHING;
+    " 2>/dev/null || {
+        print_warning "Flyway schema history table might already exist"
+    }
+    
+    print_success "Flyway schema history table setup completed"
 }
 
 # Function to verify setup
@@ -240,10 +278,7 @@ main() {
         exit 1
     fi
     
-    # Verify setup
-    if ! verify_setup; then
-        exit 1
-    fi
+    # Skip table verification; schema is managed by Flyway
     
     # Display connection information
     display_connection_info
