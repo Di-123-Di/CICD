@@ -19,7 +19,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Test class focused on improving branch coverage for PipelineValidator.
- * This class tests edge cases and conditional branches that are not covered by existing tests.
+ * This class tests edge cases and conditional branches that are not covered by
+ * existing tests.
  */
 public class PipelineValidatorBranchTest {
 
@@ -35,7 +36,7 @@ public class PipelineValidatorBranchTest {
     void testFindCyclePath_EmptyCycleVertices() throws Exception {
         // Test the branch where cycleVertices is empty
         Method findCyclePath = PipelineValidator.class.getDeclaredMethod(
-            "findCyclePath", Graph.class, List.class);
+                "findCyclePath", Graph.class, List.class);
         findCyclePath.setAccessible(true);
 
         Graph<String, DefaultEdge> graph = new DefaultDirectedGraph<>(DefaultEdge.class);
@@ -51,7 +52,7 @@ public class PipelineValidatorBranchTest {
     void testFindCyclePath_ComplexCycle() throws Exception {
         // Test complex cycle detection with multiple branches
         Method findCyclePath = PipelineValidator.class.getDeclaredMethod(
-            "findCyclePath", Graph.class, List.class);
+                "findCyclePath", Graph.class, List.class);
         findCyclePath.setAccessible(true);
 
         Graph<String, DefaultEdge> graph = new DefaultDirectedGraph<>(DefaultEdge.class);
@@ -77,7 +78,7 @@ public class PipelineValidatorBranchTest {
     void testFindCyclePath_NoOutgoingEdges() throws Exception {
         // Test the branch where there are no outgoing edges
         Method findCyclePath = PipelineValidator.class.getDeclaredMethod(
-            "findCyclePath", Graph.class, List.class);
+                "findCyclePath", Graph.class, List.class);
         findCyclePath.setAccessible(true);
 
         Graph<String, DefaultEdge> graph = new DefaultDirectedGraph<>(DefaultEdge.class);
@@ -98,7 +99,7 @@ public class PipelineValidatorBranchTest {
     void testFormatCycleMessage_EmptyPath() throws Exception {
         // Test the branch where cyclePath is empty
         Method formatCycleMessage = PipelineValidator.class.getDeclaredMethod(
-            "formatCycleMessage", List.class);
+                "formatCycleMessage", List.class);
         formatCycleMessage.setAccessible(true);
 
         List<String> emptyPath = new ArrayList<>();
@@ -112,7 +113,7 @@ public class PipelineValidatorBranchTest {
     void testFormatCycleMessage_SingleElement() throws Exception {
         // Test the branch where cyclePath has only one element
         Method formatCycleMessage = PipelineValidator.class.getDeclaredMethod(
-            "formatCycleMessage", List.class);
+                "formatCycleMessage", List.class);
         formatCycleMessage.setAccessible(true);
 
         List<String> singlePath = Arrays.asList("A");
@@ -126,7 +127,7 @@ public class PipelineValidatorBranchTest {
     void testFormatCycleMessage_AlreadyCompleteCycle() throws Exception {
         // Test the branch where cyclePath already forms a complete cycle
         Method formatCycleMessage = PipelineValidator.class.getDeclaredMethod(
-            "formatCycleMessage", List.class);
+                "formatCycleMessage", List.class);
         formatCycleMessage.setAccessible(true);
 
         List<String> completeCycle = Arrays.asList("A", "B", "C", "A");
@@ -140,7 +141,7 @@ public class PipelineValidatorBranchTest {
     void testFormatCycleMessage_IncompleteCycle() throws Exception {
         // Test the branch where cyclePath doesn't form a complete cycle
         Method formatCycleMessage = PipelineValidator.class.getDeclaredMethod(
-            "formatCycleMessage", List.class);
+                "formatCycleMessage", List.class);
         formatCycleMessage.setAccessible(true);
 
         List<String> incompleteCycle = Arrays.asList("A", "B", "C");
@@ -194,26 +195,23 @@ public class PipelineValidatorBranchTest {
         assertTrue(result);
     }
 
-
-
     @Test
     void testGetAllJobNames_WithNullJobs() {
         // Test getAllJobNames with null jobs
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         stage.setJobs(null);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
 
         assertFalse(result.isValid());
     }
-
 
     @Test
     void testValidateStages_WithEmptyStages() {
@@ -225,7 +223,7 @@ public class PipelineValidatorBranchTest {
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("At least 1 stage must be defined")));
+                .anyMatch(error -> error.getMessage().contains("At least 1 stage must be defined")));
     }
 
     @Test
@@ -240,7 +238,7 @@ public class PipelineValidatorBranchTest {
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("Stage at index 0 is null")));
+                .anyMatch(error -> error.getMessage().contains("Stage at index 0 is null")));
     }
 
     @Test
@@ -248,21 +246,21 @@ public class PipelineValidatorBranchTest {
         // Test validateJobs with null job in the list
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
         jobs.add(null);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("Job at index 0 in stage `test-stage` is null")));
+                .anyMatch(error -> error.getMessage().contains("Job at index 0 in stage `test-stage` is null")));
     }
 
     @Test
@@ -270,17 +268,17 @@ public class PipelineValidatorBranchTest {
         // Test validateJobs with null job name
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName(null); // null name
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
@@ -294,17 +292,17 @@ public class PipelineValidatorBranchTest {
         // Test validateTypeMismatches with null job name
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName(null); // null name
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
@@ -318,11 +316,11 @@ public class PipelineValidatorBranchTest {
         // Test validateTypeMismatches with non-numeric string (should not be flagged)
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName("valid-job-name"); // valid string name
         job.setStage("test-stage");
@@ -331,7 +329,7 @@ public class PipelineValidatorBranchTest {
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
@@ -350,7 +348,7 @@ public class PipelineValidatorBranchTest {
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `name` key")));
+                .anyMatch(error -> error.getMessage().contains("wrong type of value given for `name` key")));
     }
 
     @Test
@@ -364,7 +362,7 @@ public class PipelineValidatorBranchTest {
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `description` key")));
+                .anyMatch(error -> error.getMessage().contains("wrong type of value given for `description` key")));
     }
 
     @Test
@@ -372,19 +370,19 @@ public class PipelineValidatorBranchTest {
         // Test validateTypeMismatches with numeric stage name
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("789"); // numeric name should be flagged
         stage.setJobs(new ArrayList<>());
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `name` key")));
+                .anyMatch(error -> error.getMessage().contains("wrong type of value given for `name` key")));
     }
 
     @Test
@@ -392,11 +390,11 @@ public class PipelineValidatorBranchTest {
         // Test validateTypeMismatches with numeric job stage
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName("test-job");
         job.setStage("101"); // numeric stage should be flagged
@@ -405,14 +403,14 @@ public class PipelineValidatorBranchTest {
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `stage` key")));
+                .anyMatch(error -> error.getMessage().contains("wrong type of value given for `stage` key")));
     }
 
     @Test
@@ -420,11 +418,11 @@ public class PipelineValidatorBranchTest {
         // Test validateTypeMismatches with numeric job image
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName("test-job");
         job.setStage("test-stage");
@@ -433,14 +431,14 @@ public class PipelineValidatorBranchTest {
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `image` key")));
+                .anyMatch(error -> error.getMessage().contains("wrong type of value given for `image` key")));
     }
 
     @Test
@@ -448,11 +446,11 @@ public class PipelineValidatorBranchTest {
         // Test validateTypeMismatches with numeric script item
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName("test-job");
         job.setStage("test-stage");
@@ -461,14 +459,14 @@ public class PipelineValidatorBranchTest {
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `script` key")));
+                .anyMatch(error -> error.getMessage().contains("wrong type of value given for `script` key")));
     }
 
     @Test
@@ -476,11 +474,11 @@ public class PipelineValidatorBranchTest {
         // Test validateTypeMismatches with numeric needs item
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName("test-job");
         job.setStage("test-stage");
@@ -490,14 +488,14 @@ public class PipelineValidatorBranchTest {
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
 
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-            .anyMatch(error -> error.getMessage().contains("wrong type of value given for `needs` key")));
+                .anyMatch(error -> error.getMessage().contains("wrong type of value given for `needs` key")));
     }
 
     @Test
@@ -505,11 +503,11 @@ public class PipelineValidatorBranchTest {
         // Test circular dependency detection with empty graph
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName("job1");
         job.setStage("test-stage");
@@ -519,7 +517,7 @@ public class PipelineValidatorBranchTest {
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);
@@ -532,11 +530,11 @@ public class PipelineValidatorBranchTest {
         // Test circular dependency detection with null needs
         PipelineConfiguration config = new PipelineConfiguration();
         List<Stage> stages = new ArrayList<>();
-        
+
         Stage stage = new Stage();
         stage.setName("test-stage");
         List<Job> jobs = new ArrayList<>();
-        
+
         Job job = new Job();
         job.setName("job1");
         job.setStage("test-stage");
@@ -546,7 +544,7 @@ public class PipelineValidatorBranchTest {
         jobs.add(job);
         stage.setJobs(jobs);
         stages.add(stage);
-        
+
         config.setStages(stages);
 
         ValidationResult<Void> result = validator.validate(config);

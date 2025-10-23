@@ -4,6 +4,7 @@ import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
+import com.company.cicd.pipeline.service.ReportService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,13 +34,18 @@ class PipelineControllerTest {
         @Mock
         private PipelineExecutionService pipelineExecutionService;
 
+        @Mock
+        private ReportService reportService;
+
         private ObjectMapper objectMapper;
 
         @BeforeEach
         void setUp() {
                 objectMapper = new ObjectMapper();
                 objectMapper.findAndRegisterModules(); // Enable Java 8 time support
-                mockMvc = MockMvcBuilders.standaloneSetup(new PipelineController(pipelineExecutionService)).build();
+                mockMvc = MockMvcBuilders
+                                .standaloneSetup(new PipelineController(pipelineExecutionService, reportService))
+                                .build();
         }
 
         @Test
