@@ -171,12 +171,20 @@ public class StageExecution {
     
     @SuppressFBWarnings("EI_EXPOSE_REP")
     public List<JobExecution> getJobExecutions() {
-        return jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
+        if (jobExecutions != null) {
+            return new ArrayList<>(jobExecutions);
+        } else {
+            return new ArrayList<>();
+        }
     }
     
     @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setJobExecutions(List<JobExecution> jobExecutions) {
-        this.jobExecutions = jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
+        if (jobExecutions != null) {
+            this.jobExecutions = new ArrayList<>(jobExecutions);
+        } else {
+            this.jobExecutions = new ArrayList<>();
+        }
     }
 
     public void addJobExecution(JobExecution jobExecution) {

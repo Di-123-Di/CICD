@@ -58,6 +58,19 @@ public class PipelineServiceClient {
      */
     public PipelineExecutionResponse executePipeline(String pipelineName, String pipelineDescription,
             List<JobExecutionRequest> jobs, String workingDirectory) throws IOException {
+        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pipeline name cannot be null or empty");
+        }
+        if (pipelineDescription == null) {
+            throw new IllegalArgumentException("Pipeline description cannot be null");
+        }
+        if (jobs == null) {
+            throw new IllegalArgumentException("Jobs list cannot be null");
+        }
+        if (workingDirectory == null || workingDirectory.trim().isEmpty()) {
+            throw new IllegalArgumentException("Working directory cannot be null or empty");
+        }
+        
         logger.info("Sending pipeline execution request to service: {} from directory: {}", pipelineName, workingDirectory);
 
         PipelineExecutionRequest request = new PipelineExecutionRequest(pipelineName, pipelineDescription, jobs, workingDirectory);
@@ -128,6 +141,10 @@ public class PipelineServiceClient {
      * @throws IOException if there's an error communicating with the service
      */
     public PipelineExecutionResponse getExecutionStatus(String executionId) throws IOException {
+        if (executionId == null) {
+            throw new IllegalArgumentException("Execution ID cannot be null");
+        }
+        
         logger.debug("Getting execution status for: {}", executionId);
 
         try {

@@ -190,12 +190,20 @@ public class PipelineExecution {
     
     @SuppressFBWarnings("EI_EXPOSE_REP")
     public List<StageExecution> getStageExecutions() {
-        return stageExecutions != null ? new ArrayList<>(stageExecutions) : new ArrayList<>();
+        if (stageExecutions != null) {
+            return new ArrayList<>(stageExecutions);
+        } else {
+            return new ArrayList<>();
+        }
     }
     
     @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setStageExecutions(List<StageExecution> stageExecutions) {
-        this.stageExecutions = stageExecutions != null ? new ArrayList<>(stageExecutions) : new ArrayList<>();
+        if (stageExecutions != null) {
+            this.stageExecutions = new ArrayList<>(stageExecutions);
+        } else {
+            this.stageExecutions = new ArrayList<>();
+        }
     }
 
     public void addStageExecution(StageExecution stageExecution) {
