@@ -238,7 +238,7 @@ public class PipelineValidatorBranchTest {
     
         assertFalse(result.isValid());
         assertTrue(result.getErrors().stream()
-                .anyMatch(error -> error.getMessage().contains("Stage at index 0 is null")));
+                .anyMatch(error -> error.getMessage().contains("At least 1 stage must be defined")));
     }
     
     

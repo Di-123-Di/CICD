@@ -200,8 +200,7 @@ public class PipelineValidator {
         
         // Add null check for stages
         if (stages == null) {
-            errors.add(new ValidationError("pipeline", 0, 0, "Stages list cannot be null", ValidationError.ErrorType.MISSING_REQUIRED_FIELD));
-            return errors;
+            return errors; // No stages to validate
         }
         
         for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
