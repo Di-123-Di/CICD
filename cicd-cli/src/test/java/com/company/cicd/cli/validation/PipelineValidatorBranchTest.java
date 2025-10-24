@@ -237,12 +237,8 @@ public class PipelineValidatorBranchTest {
         ValidationResult<Void> result = validator.validate(config);
     
         assertFalse(result.isValid());
-<<<<<<< HEAD
         assertTrue(result.getErrors().stream()
                 .anyMatch(error -> error.getMessage().contains("Stage at index 0 is null")));
-=======
-        assertFalse(result.getErrors().isEmpty());
->>>>>>> rabbitmq-test
     }
     
     

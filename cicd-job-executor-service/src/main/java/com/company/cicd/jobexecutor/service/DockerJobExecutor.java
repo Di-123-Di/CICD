@@ -60,13 +60,8 @@ public class DockerJobExecutor {
         }
 
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
-<<<<<<< HEAD
-        response.setStartTime(LocalDateTime.now());
-
-=======
         response.setStartTime(TimeUtil.now());
         
->>>>>>> rabbitmq-test
         try {
             logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
 
@@ -86,24 +81,15 @@ public class DockerJobExecutor {
 
             // Clean up container
             cleanupContainer(containerId);
-<<<<<<< HEAD
-
-            response.setEndTime(LocalDateTime.now());
-            logger.info("Sequential job execution completed for jobId: {}, status: {}",
-                    request.getJobId(), response.getStatus());
-
-=======
             
             response.setEndTime(TimeUtil.now());
             logger.info("Sequential job execution completed for jobId: {}, status: {}", 
                        request.getJobId(), response.getStatus());
-            
->>>>>>> rabbitmq-test
+
         } catch (Exception e) {
             logger.error("Error executing job {}: {}", request.getJobId(), e.getMessage(), e);
             response.setStatus(JobStatus.FAILED);
             response.setError(e.getMessage());
-            response.setMessage("Job execution failed: " + e.getMessage());
             response.setEndTime(TimeUtil.now());
         }
 
@@ -132,11 +118,7 @@ public class DockerJobExecutor {
                     .withName(containerName)
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
-<<<<<<< HEAD
-                    .withCmd("bash", "-c", String.join(" && ", request.getScript())) // Execute script directly
-=======
                     .withCmd("sh", "-c", scriptCommand)  // Execute script directly using sh for better compatibility
->>>>>>> rabbitmq-test
                     .withTty(false)
                     .withStdinOpen(false);
 
@@ -186,13 +168,8 @@ public class DockerJobExecutor {
             // Collect output using StringBuilder
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();
-<<<<<<< HEAD
-
-            // Use logContainerCmd for real-time output instead of exec
-=======
             
             // Collect logs and wait for container completion using callback
->>>>>>> rabbitmq-test
             dockerClient.logContainerCmd(containerId)
                     .withStdOut(true)
                     .withStdErr(true)
@@ -213,14 +190,8 @@ public class DockerJobExecutor {
                             }
                         }
                     }).awaitCompletion();
-<<<<<<< HEAD
 
-            // Get container exit code
-            Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
-            Integer exitCode = exitCodeLong != null ? exitCodeLong.intValue() : null;
 
-=======
-            
             // Get container exit code after completion
             Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
             Integer exitCode;
@@ -230,7 +201,6 @@ public class DockerJobExecutor {
                 exitCode = null;
             }
             
->>>>>>> rabbitmq-test
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {
                 response.setStatus(JobStatus.FAILED);
@@ -263,16 +233,6 @@ public class DockerJobExecutor {
      */
     private void cleanupContainer(String containerId) {
         try {
-<<<<<<< HEAD
-            // Stop container
-            dockerClient.stopContainerCmd(containerId).exec();
-
-            // Remove container
-            dockerClient.removeContainerCmd(containerId).exec();
-
-            logger.info("Container {} cleaned up successfully", containerId);
-
-=======
             // Check if container exists and get its status
             com.github.dockerjava.api.command.InspectContainerResponse container = dockerClient.inspectContainerCmd(containerId).exec();
             String containerStatus = container.getState().getStatus();
@@ -310,7 +270,6 @@ public class DockerJobExecutor {
                 }
             }
             
->>>>>>> rabbitmq-test
         } catch (Exception e) {
             // Handle specific Docker API errors
             if (e.getMessage() != null) {

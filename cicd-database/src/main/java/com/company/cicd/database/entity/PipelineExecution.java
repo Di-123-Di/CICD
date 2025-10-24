@@ -187,21 +187,13 @@ public class PipelineExecution {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
-<<<<<<< HEAD
-
-=======
     
     @SuppressFBWarnings("EI_EXPOSE_REP")
->>>>>>> rabbitmq-test
     public List<StageExecution> getStageExecutions() {
         return stageExecutions != null ? new ArrayList<>(stageExecutions) : new ArrayList<>();
     }
-<<<<<<< HEAD
-
-=======
     
     @SuppressFBWarnings("EI_EXPOSE_REP2")
->>>>>>> rabbitmq-test
     public void setStageExecutions(List<StageExecution> stageExecutions) {
         this.stageExecutions = stageExecutions != null ? new ArrayList<>(stageExecutions) : new ArrayList<>();
     }

@@ -85,14 +85,8 @@ public class StageExecution {
     }
 
     // Constructor with required fields
-<<<<<<< HEAD
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
-    public StageExecution(String pipelineName, String stageName, LocalDateTime startTime, ExecutionStatus status,
-            PipelineExecution pipelineExecution) {
-=======
     @SuppressFBWarnings("EI_EXPOSE_REP2")
     public StageExecution(String pipelineName, String stageName, LocalDateTime startTime, ExecutionStatus status, PipelineExecution pipelineExecution) {
->>>>>>> rabbitmq-test
         this.pipelineName = pipelineName;
         this.stageName = stageName;
         this.startTime = startTime;
@@ -148,15 +142,6 @@ public class StageExecution {
     public void setStatus(ExecutionStatus status) {
         this.status = status;
     }
-<<<<<<< HEAD
-
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP")
-    public PipelineExecution getPipelineExecution() {
-        return pipelineExecution;
-    }
-
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
-=======
     
     @SuppressFBWarnings("EI_EXPOSE_REP")
     public PipelineExecution getPipelineExecution() {
@@ -164,7 +149,6 @@ public class StageExecution {
     }
     
     @SuppressFBWarnings("EI_EXPOSE_REP2")
->>>>>>> rabbitmq-test
     public void setPipelineExecution(PipelineExecution pipelineExecution) {
         this.pipelineExecution = pipelineExecution;
     }
@@ -184,21 +168,13 @@ public class StageExecution {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
-<<<<<<< HEAD
-
-=======
     
     @SuppressFBWarnings("EI_EXPOSE_REP")
->>>>>>> rabbitmq-test
     public List<JobExecution> getJobExecutions() {
         return jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
     }
-<<<<<<< HEAD
-
-=======
     
     @SuppressFBWarnings("EI_EXPOSE_REP2")
->>>>>>> rabbitmq-test
     public void setJobExecutions(List<JobExecution> jobExecutions) {
         this.jobExecutions = jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
     }
@@ -213,8 +189,6 @@ public class StageExecution {
         jobExecution.setStageExecution(null);
     }
 
-<<<<<<< HEAD
-=======
     /**
      * Gets the pipeline execution ID for toString method.
      *
@@ -228,7 +202,6 @@ public class StageExecution {
         }
     }
     
->>>>>>> rabbitmq-test
     @Override
     public String toString() {
         return "StageExecution{" +

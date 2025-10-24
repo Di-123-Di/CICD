@@ -87,14 +87,8 @@ public class JobExecution {
     }
 
     // Constructor with required fields
-<<<<<<< HEAD
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
-    public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime,
-            ExecutionStatus status, StageExecution stageExecution) {
-=======
     @SuppressFBWarnings("EI_EXPOSE_REP2")
     public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime, ExecutionStatus status, StageExecution stageExecution) {
->>>>>>> rabbitmq-test
         this.jobId = jobId;
         this.jobName = jobName;
         this.stageName = stageName;
@@ -168,15 +162,6 @@ public class JobExecution {
     public void setStatus(ExecutionStatus status) {
         this.status = status;
     }
-<<<<<<< HEAD
-
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP")
-    public StageExecution getStageExecution() {
-        return stageExecution;
-    }
-
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
-=======
     
     @SuppressFBWarnings("EI_EXPOSE_REP")
     public StageExecution getStageExecution() {
@@ -184,7 +169,6 @@ public class JobExecution {
     }
     
     @SuppressFBWarnings("EI_EXPOSE_REP2")
->>>>>>> rabbitmq-test
     public void setStageExecution(StageExecution stageExecution) {
         this.stageExecution = stageExecution;
     }
@@ -205,8 +189,6 @@ public class JobExecution {
         this.updatedAt = updatedAt;
     }
 
-<<<<<<< HEAD
-=======
     /**
      * Gets the stage execution ID for toString method.
      *
@@ -220,7 +202,6 @@ public class JobExecution {
         }
     }
     
->>>>>>> rabbitmq-test
     @Override
     public String toString() {
         return "JobExecution{" +

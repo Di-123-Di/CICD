@@ -197,13 +197,6 @@ public class PipelineValidator {
         List<ValidationError> errors = new ArrayList<>();
         List<Stage> stages = config.getStages();
         Set<String> allJobNames = new HashSet<>();
-<<<<<<< HEAD
-
-        if (stages == null) {
-            return errors; // No stages to validate
-        }
-
-=======
         
         // Add null check for stages
         if (stages == null) {
@@ -211,7 +204,6 @@ public class PipelineValidator {
             return errors;
         }
         
->>>>>>> rabbitmq-test
         for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
             Stage stage = stages.get(stageIndex);
             if (stage != null && stage.getJobs() != null) {
@@ -317,20 +309,14 @@ public class PipelineValidator {
     private List<ValidationError> validateJobReferences(PipelineConfiguration config) {
         List<ValidationError> errors = new ArrayList<>();
         Set<String> allJobNames = getAllJobNames(config);
-<<<<<<< HEAD
 
-=======
         
->>>>>>> rabbitmq-test
         List<Stage> stages = config.getStages();
         if (stages == null) {
             return errors; // No stages to validate
         }
-<<<<<<< HEAD
 
-=======
         
->>>>>>> rabbitmq-test
         for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
             Stage stage = stages.get(stageIndex);
             if (stage != null && stage.getJobs() != null) {
@@ -373,11 +359,8 @@ public class PipelineValidator {
         if (stages == null) {
             return errors; // No stages to validate
         }
-<<<<<<< HEAD
 
-=======
         
->>>>>>> rabbitmq-test
         for (Stage stage : stages) {
             if (stage != null && stage.getJobs() != null) {
                 for (Job job : stage.getJobs()) {
@@ -509,20 +492,14 @@ public class PipelineValidator {
      */
     private Set<String> getAllJobNames(PipelineConfiguration config) {
         Set<String> jobNames = new HashSet<>();
-<<<<<<< HEAD
 
-=======
         
->>>>>>> rabbitmq-test
         List<Stage> stages = config.getStages();
         if (stages == null) {
             return jobNames; // No stages to process
         }
-<<<<<<< HEAD
 
-=======
         
->>>>>>> rabbitmq-test
         for (Stage stage : stages) {
             if (stage != null && stage.getJobs() != null) {
                 for (Job job : stage.getJobs()) {
@@ -546,20 +523,14 @@ public class PipelineValidator {
 
         // Validate pipeline-level fields
         validatePipelineTypeMismatches(config, errors);
-<<<<<<< HEAD
 
-=======
         
->>>>>>> rabbitmq-test
         List<Stage> stages = config.getStages();
         if (stages == null) {
             return errors; // No stages to validate
         }
-<<<<<<< HEAD
 
-=======
         
->>>>>>> rabbitmq-test
         for (Stage stage : stages) {
             if (stage != null) {
                 // Validate stage-level fields
@@ -586,15 +557,6 @@ public class PipelineValidator {
         List<ValidationError> errors = new ArrayList<>();
         Set<String> jobNames = new HashSet<>();
         List<String> duplicateJobs = new ArrayList<>();
-<<<<<<< HEAD
-
-        // Collect all job names from all stages
-        List<Stage> stages = config.getStages();
-        if (stages == null) {
-            return errors; // No stages to validate
-        }
-
-=======
         
         // Check if stages is null
         List<Stage> stages = config.getStages();
@@ -603,7 +565,6 @@ public class PipelineValidator {
         }
         
         // Collect all job names from all stages
->>>>>>> rabbitmq-test
         for (Stage stage : stages) {
             if (stage != null && stage.getJobs() != null) {
                 for (Job job : stage.getJobs()) {
