@@ -2,6 +2,7 @@ package com.company.cicd.database.config;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration;
 import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
 import org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
@@ -13,7 +14,8 @@ import org.springframework.context.annotation.Import;
  */
 @SpringBootApplication(exclude = {
     FlywayAutoConfiguration.class,
-    LiquibaseAutoConfiguration.class
+    LiquibaseAutoConfiguration.class,
+    RabbitAutoConfiguration.class
 })
 @Import(DatabaseConfig.class)
 @ComponentScan(basePackages = "com.company.cicd.database")
