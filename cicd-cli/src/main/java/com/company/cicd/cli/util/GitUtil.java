@@ -30,11 +30,10 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getCurrentBranch(Path workingDirectory) throws IOException {
-        Repository repository = getRepository(workingDirectory);
-        if (repository == null) {
-            return null;
-        }
-        try (repository) {
+        try (Repository repository = getRepository(workingDirectory)) {
+            if (repository == null) {
+                return null;
+            }
             return repository.getBranch();
         }
     }
@@ -49,11 +48,10 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getCurrentCommit(Path workingDirectory) throws IOException {
-        Repository repository = getRepository(workingDirectory);
-        if (repository == null) {
-            return null;
-        }
-        try (repository) {
+        try (Repository repository = getRepository(workingDirectory)) {
+            if (repository == null) {
+                return null;
+            }
             ObjectId head = repository.resolve("HEAD");
             if (head == null) {
                 return null;
@@ -76,12 +74,11 @@ public class GitUtil {
      */
     public static boolean isCurrentState(Path workingDirectory, String expectedBranch, String expectedCommit)
             throws IOException {
-        Repository repository = getRepository(workingDirectory);
-        if (repository == null) {
-            return false;
-        }
+        try (Repository repository = getRepository(workingDirectory)) {
+            if (repository == null) {
+                return false;
+            }
 
-        try (repository) {
             // Check branch if specified
             if (expectedBranch != null) {
                 String currentBranch = repository.getBranch();
@@ -162,12 +159,11 @@ public class GitUtil {
             return null;
         }
 
-        Repository repository = getRepository(workingDirectory);
-        if (repository == null) {
-            return null;
-        }
+        try (Repository repository = getRepository(workingDirectory)) {
+            if (repository == null) {
+                return null;
+            }
 
-        try (repository) {
             ObjectId objectId = repository.resolve(commitHash);
             if (objectId == null) {
                 return null;
@@ -185,12 +181,11 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static boolean hasUncommittedChanges(Path workingDirectory) throws IOException {
-        Repository repository = getRepository(workingDirectory);
-        if (repository == null) {
-            return false;
-        }
+        try (Repository repository = getRepository(workingDirectory)) {
+            if (repository == null) {
+                return false;
+            }
 
-        try (repository) {
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
                 return !status.isClean();
@@ -209,12 +204,11 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getUncommittedChangesStatus(Path workingDirectory) throws IOException {
-        Repository repository = getRepository(workingDirectory);
-        if (repository == null) {
-            return null;
-        }
+        try (Repository repository = getRepository(workingDirectory)) {
+            if (repository == null) {
+                return null;
+            }
 
-        try (repository) {
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
 
@@ -268,12 +262,11 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getRepositoryUrl(Path workingDirectory) throws IOException {
-        Repository repository = getRepository(workingDirectory);
-        if (repository == null) {
-            return null;
-        }
+        try (Repository repository = getRepository(workingDirectory)) {
+            if (repository == null) {
+                return null;
+            }
 
-        try (repository) {
             org.eclipse.jgit.transport.RemoteConfig remoteConfig;
             try {
                 remoteConfig = new org.eclipse.jgit.transport.RemoteConfig(

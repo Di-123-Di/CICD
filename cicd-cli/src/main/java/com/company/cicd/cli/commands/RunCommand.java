@@ -153,8 +153,8 @@ public class RunCommand implements Runnable {
 
         try {
             // Validate Git state first - always check for uncommitted changes
-            // Check the target project directory, not the CLI directory
-            Path workingDirectory = resolvePipelinePath().getParent();
+            // Check the current directory where the CLI is executed from
+            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
             if (!validateGitState(workingDirectory)) {
                 return 1;
             }
