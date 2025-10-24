@@ -108,7 +108,12 @@ public class JobExecutorServiceClient {
             if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                 JobExecutionResponse jobResponse = response.getBody();
                 if (jobResponse != null) {
-                    String statusStr = jobResponse.getStatus() != null ? jobResponse.getStatus().toString() : "UNKNOWN";
+                    String statusStr;
+                    if (jobResponse.getStatus() != null) {
+                        statusStr = jobResponse.getStatus().toString();
+                    } else {
+                        statusStr = "UNKNOWN";
+                    }
                     logger.info("Job submitted successfully. Job ID: {}, Status: {}",
                             jobResponse.getJobId(), statusStr);
 

@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Integration tests for ExecutionTrackingService.
@@ -141,11 +142,11 @@ public class ExecutionTrackingServiceTest {
         @Test
         public void testGetPipelineExecutions() {
                 // Given
-                executionTrackingService.createPipelineExecution("pipeline1", "abc123", "main",
+                executionTrackingService.createPipelineExecution("pipeline1", "abc1230", "main",
                                 "https://github.com/test/repo1.git");
-                executionTrackingService.createPipelineExecution("pipeline2", "def456", "develop",
+                executionTrackingService.createPipelineExecution("pipeline2", "def4560", "develop",
                                 "https://github.com/test/repo2.git");
-                executionTrackingService.createPipelineExecution("pipeline1", "ghi789", "main",
+                executionTrackingService.createPipelineExecution("pipeline1", "fed7890", "main",
                                 "https://github.com/test/repo1.git");
 
                 // When
@@ -155,5 +156,151 @@ public class ExecutionTrackingServiceTest {
                 assertThat(executions).hasSize(2);
                 assertThat(executions.get(0).getRunNo()).isEqualTo(2); // Latest run first
                 assertThat(executions.get(1).getRunNo()).isEqualTo(1);
+        }
+
+        @Test
+        public void testCreatePipelineExecutionWithNullGitMetadata() {
+                // Given
+                String pipelineName = "test-pipeline-null-git";
+
+                // When
+                PipelineExecution pipelineExecution = executionTrackingService.createPipelineExecution(
+                                pipelineName, null, null, null);
+
+                // Then
+                assertThat(pipelineExecution).isNotNull();
+                assertThat(pipelineExecution.getGitHash()).isNull();
+                assertThat(pipelineExecution.getGitBranch()).isNull();
+                assertThat(pipelineExecution.getGitRepo()).isNull();
+        }
+
+        @Test
+        public void testCreatePipelineExecutionWithShortGitHash() {
+                // Given
+                String pipelineName = "test-pipeline-short-hash";
+                String shortHash = "a1b2"; // 4 characters minimum
+
+                // When
+                PipelineExecution pipelineExecution = executionTrackingService.createPipelineExecution(
+                                pipelineName, shortHash, "main", "https://github.com/test/repo.git");
+
+                // Then
+                assertThat(pipelineExecution).isNotNull();
+                assertThat(pipelineExecution.getGitHash()).isEqualTo(shortHash);
+        }
+
+        @Test
+        public void testCreatePipelineExecutionWithFullGitHash() {
+                // Given
+                String pipelineName = "test-pipeline-full-hash";
+                String fullHash = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"; // 40 characters
+
+                // When
+                PipelineExecution pipelineExecution = executionTrackingService.createPipelineExecution(
+                                pipelineName, fullHash, "feature/test", "git@github.com:test/repo.git");
+
+                // Then
+                assertThat(pipelineExecution).isNotNull();
+                assertThat(pipelineExecution.getGitHash()).isEqualTo(fullHash);
+                assertThat(pipelineExecution.getGitRepo()).isEqualTo("git@github.com:test/repo.git");
+        }
+
+        @Test
+        public void testCreatePipelineExecutionWithInvalidGitHash() {
+                // Given
+                String pipelineName = "test-pipeline-invalid-hash";
+                String invalidHash = "xyz123"; // Contains non-hex characters
+
+                // When & Then
+                assertThatThrownBy(() -> executionTrackingService.createPipelineExecution(
+                                pipelineName, invalidHash, "main", "https://github.com/test/repo.git"))
+                                .isInstanceOf(IllegalArgumentException.class)
+                                .hasMessageContaining("Invalid Git hash format");
+        }
+
+        @Test
+        public void testCreatePipelineExecutionWithInvalidGitRepo() {
+                // Given
+                String pipelineName = "test-pipeline-invalid-repo";
+                String invalidRepo = "not a valid url";
+
+                // When & Then
+                assertThatThrownBy(() -> executionTrackingService.createPipelineExecution(
+                                pipelineName, "abc123", "main", invalidRepo))
+                                .isInstanceOf(IllegalArgumentException.class)
+                                .hasMessageContaining("Invalid Git repository URL format");
+        }
+
+        @Test
+        public void testCreatePipelineExecutionWithDifferentRepoFormats() {
+                // Test HTTPS URL
+                PipelineExecution exec1 = executionTrackingService.createPipelineExecution(
+                                "pipeline-https", "aaa111", "main", "https://github.com/test/repo.git");
+                assertThat(exec1.getGitRepo()).isEqualTo("https://github.com/test/repo.git");
+
+                // Test SSH URL
+                PipelineExecution exec2 = executionTrackingService.createPipelineExecution(
+                                "pipeline-ssh", "bbb222", "main", "git@github.com:test/repo.git");
+                assertThat(exec2.getGitRepo()).isEqualTo("git@github.com:test/repo.git");
+
+                // Test file URL
+                PipelineExecution exec3 = executionTrackingService.createPipelineExecution(
+                                "pipeline-file", "ccc333", "main", "file:///local/repo");
+                assertThat(exec3.getGitRepo()).isEqualTo("file:///local/repo");
+
+                // Test local path
+                PipelineExecution exec4 = executionTrackingService.createPipelineExecution(
+                                "pipeline-local", "ddd444", "main", "/absolute/path/to/repo");
+                assertThat(exec4.getGitRepo()).isEqualTo("/absolute/path/to/repo");
+        }
+
+        @Test
+        public void testRunNumberAutoIncrement() {
+                // Given
+                String pipelineName = "test-pipeline-auto-increment";
+
+                // When
+                PipelineExecution exec1 = executionTrackingService.createPipelineExecution(
+                                pipelineName, "eee555", "main", "https://github.com/test/repo.git");
+                PipelineExecution exec2 = executionTrackingService.createPipelineExecution(
+                                pipelineName, "fff666", "main", "https://github.com/test/repo.git");
+                PipelineExecution exec3 = executionTrackingService.createPipelineExecution(
+                                pipelineName, "aaa777", "develop", "https://github.com/test/repo.git");
+
+                // Then
+                assertThat(exec1.getRunNo()).isEqualTo(1);
+                assertThat(exec2.getRunNo()).isEqualTo(2);
+                assertThat(exec3.getRunNo()).isEqualTo(3);
+        }
+
+        @Test
+        public void testGitMetadataPersistence() {
+                // Given
+                String pipelineName = "test-git-persistence";
+                String gitHash = "abc1234";
+                String gitBranch = "feature/git-metadata";
+                String gitRepo = "https://github.com/company/cicd.git";
+
+                // When
+                PipelineExecution created = executionTrackingService.createPipelineExecution(
+                                pipelineName, gitHash, gitBranch, gitRepo);
+                Optional<PipelineExecution> retrieved = executionTrackingService.findPipelineExecutionById(
+                                created.getId());
+
+                // Then
+                assertThat(retrieved).isPresent();
+                PipelineExecution execution = retrieved.get();
+                assertThat(execution.getGitHash()).isEqualTo(gitHash);
+                assertThat(execution.getGitBranch()).isEqualTo(gitBranch);
+                assertThat(execution.getGitRepo()).isEqualTo(gitRepo);
+        }
+
+        @Test
+        public void testCreatePipelineExecutionWithEmptyPipelineName() {
+                // When & Then
+                assertThatThrownBy(() -> executionTrackingService.createPipelineExecution(
+                                "", "abc123", "main", "https://github.com/test/repo.git"))
+                                .isInstanceOf(IllegalArgumentException.class)
+                                .hasMessageContaining("Pipeline name cannot be null or empty");
         }
 }

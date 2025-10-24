@@ -194,7 +194,7 @@ public class ReportService {
                 responseBody = response.toString().trim();
             }
 
-            if (responseCode == 404) {
+            if (responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
                 throw new IOException("Not found (404)");
             } else {
                 throw new IOException("HTTP error " + responseCode + ": " + responseBody);

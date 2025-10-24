@@ -1,10 +1,25 @@
 package com.company.cicd.database.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import com.company.cicd.common.util.TimeUtil;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -55,11 +70,9 @@ public class StageExecution {
     @JoinColumn(name = "pipeline_execution_id", nullable = false)
     private PipelineExecution pipelineExecution;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
@@ -70,10 +83,21 @@ public class StageExecution {
     public StageExecution() {
     }
 
+    // JPA lifecycle callbacks for UTC timestamp management
+    @PrePersist
+    protected void onCreate() {
+        createdAt = TimeUtil.now();
+        updatedAt = TimeUtil.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = TimeUtil.now();
+    }
+
     // Constructor with required fields
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
-    public StageExecution(String pipelineName, String stageName, LocalDateTime startTime, ExecutionStatus status,
-            PipelineExecution pipelineExecution) {
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
+    public StageExecution(String pipelineName, String stageName, LocalDateTime startTime, ExecutionStatus status, PipelineExecution pipelineExecution) {
         this.pipelineName = pipelineName;
         this.stageName = stageName;
         this.startTime = startTime;
@@ -129,13 +153,13 @@ public class StageExecution {
     public void setStatus(ExecutionStatus status) {
         this.status = status;
     }
-
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP")
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP")
     public PipelineExecution getPipelineExecution() {
         return pipelineExecution;
     }
-
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setPipelineExecution(PipelineExecution pipelineExecution) {
         this.pipelineExecution = pipelineExecution;
     }
@@ -155,13 +179,23 @@ public class StageExecution {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
-
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP")
     public List<JobExecution> getJobExecutions() {
-        return jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
+        if (jobExecutions != null) {
+            return new ArrayList<>(jobExecutions);
+        } else {
+            return new ArrayList<>();
+        }
     }
-
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setJobExecutions(List<JobExecution> jobExecutions) {
-        this.jobExecutions = jobExecutions != null ? new ArrayList<>(jobExecutions) : new ArrayList<>();
+        if (jobExecutions != null) {
+            this.jobExecutions = new ArrayList<>(jobExecutions);
+        } else {
+            this.jobExecutions = new ArrayList<>();
+        }
     }
 
     public void addJobExecution(JobExecution jobExecution) {
@@ -174,6 +208,19 @@ public class StageExecution {
         jobExecution.setStageExecution(null);
     }
 
+    /**
+     * Gets the pipeline execution ID for toString method.
+     *
+     * @return the pipeline execution ID or null
+     */
+    private Long getPipelineExecutionId() {
+        if (pipelineExecution != null) {
+            return pipelineExecution.getId();
+        } else {
+            return null;
+        }
+    }
+    
     @Override
     public String toString() {
         return "StageExecution{" +
@@ -183,7 +230,7 @@ public class StageExecution {
                 ", startTime=" + startTime +
                 ", endTime=" + endTime +
                 ", status=" + status +
-                ", pipelineExecutionId=" + (pipelineExecution != null ? pipelineExecution.getId() : null) +
+                ", pipelineExecutionId=" + getPipelineExecutionId() +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';

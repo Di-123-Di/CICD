@@ -1,6 +1,9 @@
 package com.company.cicd.database.service;
 
-import com.company.cicd.database.entity.*;
+import com.company.cicd.database.entity.JobExecution;
+import com.company.cicd.database.entity.PipelineExecution;
+import com.company.cicd.database.entity.StageExecution;
+import com.company.cicd.database.entity.ExecutionStatus;
 import com.company.cicd.database.repository.JobExecutionRepository;
 import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
@@ -11,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Service class for managing pipeline, stage, and job execution tracking.
@@ -19,6 +23,41 @@ import java.util.Optional;
 @Service
 @Transactional
 public class ExecutionTrackingService {
+    
+    /**
+     * Get current time in UTC.
+     */
+    private LocalDateTime getCurrentUtcTime() {
+        return TimeUtil.now();
+    }
+    
+    /**
+     * Validate Git hash format.
+     * 
+     * @param gitHash the Git hash to validate
+     * @return true if valid or null, false otherwise
+     */
+    private boolean isValidGitHash(String gitHash) {
+        if (gitHash == null) {
+            return true; // null is acceptable
+        }
+        // Accept 4-40 hexadecimal characters (short or full hashes)
+        return gitHash.matches("^[0-9a-fA-F]{4,40}$");
+    }
+    
+    /**
+     * Validate Git repository URL format.
+     * 
+     * @param gitRepo the Git repository URL to validate
+     * @return true if valid or null, false otherwise
+     */
+    private boolean isValidGitRepoUrl(String gitRepo) {
+        if (gitRepo == null) {
+            return true; // null is acceptable
+        }
+        // Accept HTTPS, SSH, file URLs, or local paths
+        return gitRepo.matches("^(https?://.*|git@.*|file://.*|/.*)$");
+    }
     
     private final PipelineExecutionRepository pipelineExecutionRepository;
     private final StageExecutionRepository stageExecutionRepository;
@@ -44,13 +83,27 @@ public class ExecutionTrackingService {
      * @param gitBranch the git branch
      * @param gitRepo the git repository URL
      * @return the created pipeline execution
+     * @throws IllegalArgumentException if Git metadata validation fails
      */
     public PipelineExecution createPipelineExecution(String pipelineName, String gitHash, String gitBranch, String gitRepo) {
+        // Validate input
+        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pipeline name cannot be null or empty");
+        }
+        
+        // Validate Git metadata
+        if (gitHash != null && !gitHash.isEmpty() && !isValidGitHash(gitHash)) {
+            throw new IllegalArgumentException("Invalid Git hash format: " + gitHash);
+        }
+        if (gitRepo != null && !gitRepo.isEmpty() && !isValidGitRepoUrl(gitRepo)) {
+            throw new IllegalArgumentException("Invalid Git repository URL format: " + gitRepo);
+        }
+        
         Integer nextRunNo = pipelineExecutionRepository.findLatestRunNoByPipelineName(pipelineName) + 1;
         
         PipelineExecution pipelineExecution = new PipelineExecution(
                 pipelineName,
-                LocalDateTime.now(),
+                getCurrentUtcTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on stage results
                 nextRunNo
         );
@@ -75,7 +128,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Pipeline execution not found with ID: " + pipelineExecutionId));
         
         pipelineExecution.setStatus(status);
-        pipelineExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = getCurrentUtcTime();
+        }
+        pipelineExecution.setEndTime(actualEndTime);
         
         return pipelineExecutionRepository.save(pipelineExecution);
     }
@@ -119,7 +178,7 @@ public class ExecutionTrackingService {
         StageExecution stageExecution = new StageExecution(
                 pipelineExecution.getPipelineName(),
                 stageName,
-                LocalDateTime.now(),
+                getCurrentUtcTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on job results
                 pipelineExecution
         );
@@ -140,7 +199,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Stage execution not found with ID: " + stageExecutionId));
         
         stageExecution.setStatus(status);
-        stageExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = getCurrentUtcTime();
+        }
+        stageExecution.setEndTime(actualEndTime);
         
         return stageExecutionRepository.save(stageExecution);
     }
@@ -189,7 +254,7 @@ public class ExecutionTrackingService {
                 jobName,
                 stageExecution.getStageName(),
                 stageExecution.getPipelineName(),
-                LocalDateTime.now(),
+                getCurrentUtcTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on actual execution
                 stageExecution
         );
@@ -210,7 +275,13 @@ public class ExecutionTrackingService {
                 .orElseThrow(() -> new IllegalArgumentException("Job execution not found with ID: " + jobExecutionId));
         
         jobExecution.setStatus(status);
-        jobExecution.setEndTime(endTime != null ? endTime : LocalDateTime.now());
+        LocalDateTime actualEndTime;
+        if (endTime != null) {
+            actualEndTime = endTime;
+        } else {
+            actualEndTime = getCurrentUtcTime();
+        }
+        jobExecution.setEndTime(actualEndTime);
         
         return jobExecutionRepository.save(jobExecution);
     }
@@ -224,6 +295,17 @@ public class ExecutionTrackingService {
     @Transactional(readOnly = true)
     public Optional<JobExecution> findJobExecutionById(Long jobExecutionId) {
         return jobExecutionRepository.findById(jobExecutionId);
+    }
+    
+    /**
+     * Find jobs by status list.
+     *
+     * @param statuses the list of statuses to search for
+     * @return the list of job executions with the specified statuses
+     */
+    @Transactional(readOnly = true)
+    public List<JobExecution> findJobsByStatus(List<ExecutionStatus> statuses) {
+        return jobExecutionRepository.findByStatusIn(statuses);
     }
     
     /**
@@ -301,6 +383,17 @@ public class ExecutionTrackingService {
     @Transactional(readOnly = true)
     public List<PipelineExecution> getRunningPipelineExecutions() {
         return pipelineExecutionRepository.findRunningExecutions();
+    }
+    
+    /**
+     * Find pipeline executions by status list.
+     *
+     * @param statuses the list of statuses to search for
+     * @return list of pipeline executions with the specified statuses
+     */
+    @Transactional(readOnly = true)
+    public List<PipelineExecution> findPipelinesByStatus(List<ExecutionStatus> statuses) {
+        return pipelineExecutionRepository.findByStatusIn(statuses);
     }
     
     /**

@@ -24,6 +24,15 @@ public class PipelineExecutionRequest {
     @JsonProperty("workingDirectory")
     private String workingDirectory;
 
+    @JsonProperty("gitHash")
+    private String gitHash;
+
+    @JsonProperty("gitBranch")
+    private String gitBranch;
+
+    @JsonProperty("gitRepo")
+    private String gitRepo;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -107,6 +116,30 @@ public class PipelineExecutionRequest {
         this.workingDirectory = workingDirectory;
     }
 
+    public String getGitHash() {
+        return gitHash;
+    }
+
+    public void setGitHash(String gitHash) {
+        this.gitHash = gitHash;
+    }
+
+    public String getGitBranch() {
+        return gitBranch;
+    }
+
+    public void setGitBranch(String gitBranch) {
+        this.gitBranch = gitBranch;
+    }
+
+    public String getGitRepo() {
+        return gitRepo;
+    }
+
+    public void setGitRepo(String gitRepo) {
+        this.gitRepo = gitRepo;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -119,12 +152,16 @@ public class PipelineExecutionRequest {
         return Objects.equals(pipelineName, that.pipelineName) &&
                 Objects.equals(pipelineDescription, that.pipelineDescription) &&
                 Objects.equals(jobs, that.jobs) &&
-                Objects.equals(workingDirectory, that.workingDirectory);
+                Objects.equals(workingDirectory, that.workingDirectory) &&
+                Objects.equals(gitHash, that.gitHash) &&
+                Objects.equals(gitBranch, that.gitBranch) &&
+                Objects.equals(gitRepo, that.gitRepo);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(pipelineName, pipelineDescription, jobs, workingDirectory);
+        return Objects.hash(pipelineName, pipelineDescription, jobs, workingDirectory, 
+                gitHash, gitBranch, gitRepo);
     }
 
     @Override
@@ -134,6 +171,9 @@ public class PipelineExecutionRequest {
                 ", pipelineDescription='" + pipelineDescription + '\'' +
                 ", jobs=" + jobs +
                 ", workingDirectory='" + workingDirectory + '\'' +
+                ", gitHash='" + gitHash + '\'' +
+                ", gitBranch='" + gitBranch + '\'' +
+                ", gitRepo='" + gitRepo + '\'' +
                 '}';
     }
 }

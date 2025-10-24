@@ -13,6 +13,7 @@ services:
       - docker-dind
     networks:
       - job-executor-network
+      - cicd-network
 
   docker-dind:
     image: docker:dind
@@ -40,6 +41,8 @@ services:
 networks:
   job-executor-network:
     driver: bridge
+  cicd-network:
+    external: true
 
 volumes:
   docker-certs-ca:

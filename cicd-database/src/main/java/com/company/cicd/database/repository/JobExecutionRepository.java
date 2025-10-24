@@ -80,6 +80,22 @@ public interface JobExecutionRepository extends JpaRepository<JobExecution, Long
     List<JobExecution> findByStatus(ExecutionStatus status);
     
     /**
+     * Find all job executions by status list.
+     *
+     * @param statuses the list of execution statuses
+     * @return list of job executions
+     */
+    List<JobExecution> findByStatusIn(List<ExecutionStatus> statuses);
+    
+    /**
+     * Find all job executions by stage execution ID.
+     *
+     * @param stageExecutionId the stage execution ID
+     * @return list of job executions
+     */
+    List<JobExecution> findByStageExecutionId(Long stageExecutionId);
+    
+    /**
      * Find all job executions within a time range.
      *
      * @param startTime the start time (inclusive)

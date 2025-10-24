@@ -1,11 +1,25 @@
 package com.company.cicd.database.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import com.company.cicd.common.util.TimeUtil;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -63,11 +77,9 @@ public class PipelineExecution {
     @Column(name = "git_repo", length = 500)
     private String gitRepo;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
@@ -76,6 +88,18 @@ public class PipelineExecution {
 
     // Default constructor
     public PipelineExecution() {
+    }
+
+    // JPA lifecycle callbacks for UTC timestamp management
+    @PrePersist
+    protected void onCreate() {
+        createdAt = TimeUtil.now();
+        updatedAt = TimeUtil.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = TimeUtil.now();
     }
 
     // Constructor with required fields
@@ -174,13 +198,23 @@ public class PipelineExecution {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
-
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP")
     public List<StageExecution> getStageExecutions() {
-        return stageExecutions != null ? new ArrayList<>(stageExecutions) : new ArrayList<>();
+        if (stageExecutions != null) {
+            return new ArrayList<>(stageExecutions);
+        } else {
+            return new ArrayList<>();
+        }
     }
-
+    
+    @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setStageExecutions(List<StageExecution> stageExecutions) {
-        this.stageExecutions = stageExecutions != null ? new ArrayList<>(stageExecutions) : new ArrayList<>();
+        if (stageExecutions != null) {
+            this.stageExecutions = new ArrayList<>(stageExecutions);
+        } else {
+            this.stageExecutions = new ArrayList<>();
+        }
     }
 
     public void addStageExecution(StageExecution stageExecution) {

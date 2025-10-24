@@ -32,7 +32,7 @@ import java.util.List;
 @Command(name = "run", description = "Run a pipeline configuration locally", mixinStandardHelpOptions = true)
 public class RunCommand implements Runnable {
 
-    private static final int POLL_INTERVAL_MS = 2000;
+    private static final int POLL_INTERVAL_MS = 500; // Reduced from 2 seconds to 0.5 seconds
     private static final int TIMEOUT_MINUTES = 10;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int MILLIS_PER_SECOND = 1000;
@@ -153,7 +153,8 @@ public class RunCommand implements Runnable {
 
         try {
             // Validate Git state first - always check for uncommitted changes
-            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
+            // Check the target project directory, not the CLI directory
+            Path workingDirectory = resolvePipelinePath().getParent();
             if (!validateGitState(workingDirectory)) {
                 return 1;
             }
@@ -307,19 +308,60 @@ public class RunCommand implements Runnable {
                 printVerboseInfo("Pipeline Service is healthy at http://localhost:8080");
             }
 
-            // Send pipeline execution request to service with working directory
+            // Capture Git metadata
+            String gitHash = null;
+            String gitBranch = null;
+            String gitRepo = null;
+            try {
+                gitHash = GitUtil.getCurrentCommit(workingDirectory);
+                gitBranch = GitUtil.getCurrentBranch(workingDirectory);
+                gitRepo = GitUtil.getRepositoryUrl(workingDirectory);
+                
+                if (verbose) {
+                    printVerboseInfo("Captured Git metadata:");
+                    String branchDisplay;
+                    if (gitBranch != null) {
+                        branchDisplay = gitBranch;
+                    } else {
+                        branchDisplay = "N/A";
+                    }
+                    printVerboseInfo("  Branch: " + branchDisplay);
+                    
+                    String commitDisplay;
+                    if (gitHash != null) {
+                        commitDisplay = gitHash;
+                    } else {
+                        commitDisplay = "N/A";
+                    }
+                    printVerboseInfo("  Commit: " + commitDisplay);
+                    
+                    String repoDisplay;
+                    if (gitRepo != null) {
+                        repoDisplay = gitRepo;
+                    } else {
+                        repoDisplay = "N/A";
+                    }
+                    printVerboseInfo("  Repository: " + repoDisplay);
+                }
+            } catch (IOException e) {
+                System.err.println(colorize("Warning: Failed to capture Git metadata: " + e.getMessage(), Ansi.Color.YELLOW));
+                if (verbose) {
+                    e.printStackTrace();
+                }
+            }
+
+            // Send pipeline execution request to service with working directory and Git metadata
             PipelineExecutionRequest request = new PipelineExecutionRequest(
                     pipelineConfig.getName(),
                     pipelineConfig.getDescription(),
                     jobRequests,
                     workingDirectory.toString());
+            request.setGitHash(gitHash);
+            request.setGitBranch(gitBranch);
+            request.setGitRepo(gitRepo);
 
             System.out.println(colorize("Sending pipeline to Pipeline Service for job ordering...", Ansi.Color.YELLOW));
-            PipelineExecutionResponse response = client.executePipeline(
-                    request.getPipelineName(),
-                    request.getPipelineDescription(),
-                    request.getJobs(),
-                    request.getWorkingDirectory());
+            PipelineExecutionResponse response = client.executePipeline(request);
 
             if (response == null) {
                 System.err.println(colorize("Error: No response from Pipeline Service", Ansi.Color.RED));
@@ -372,7 +414,7 @@ public class RunCommand implements Runnable {
                 status = polled.getStatus();
 
                 // Show progress for job execution only when values change
-                if ("EXECUTING".equals(status)) {
+                if ("EXECUTING".equals(status) || "RUNNING".equals(status)) {
                     int completed;
                     if (polled.getCompletedJobs() != null) {
                         completed = polled.getCompletedJobs();

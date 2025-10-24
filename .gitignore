@@ -242,3 +242,5 @@ database-config.env
 !application-database-template.yml
 !env.example
 
+!database-config.env
+
