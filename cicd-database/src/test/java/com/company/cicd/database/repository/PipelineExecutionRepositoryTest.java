@@ -5,6 +5,9 @@ import com.company.cicd.database.entity.PipelineExecution;
 import com.company.cicd.database.config.TestConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration;
+import org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration;
+import org.springframework.boot.autoconfigure.liquibase.LiquibaseAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
@@ -19,7 +22,11 @@ import static org.assertj.core.api.Assertions.*;
 /**
  * Integration tests for PipelineExecutionRepository.
  */
-@DataJpaTest
+@DataJpaTest(excludeAutoConfiguration = {
+    RabbitAutoConfiguration.class,
+    FlywayAutoConfiguration.class,
+    LiquibaseAutoConfiguration.class
+})
 @ContextConfiguration(classes = TestConfig.class)
 @ActiveProfiles("test")
 public class PipelineExecutionRepositoryTest {
