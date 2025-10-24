@@ -259,4 +259,36 @@ public class GitUtil {
             }
         }
     }
+
+    /**
+     * Gets the repository URL from the Git remote origin.
+     *
+     * @param workingDirectory the working directory containing the Git repository
+     * @return the repository URL, or null if not in a Git repository or no remote configured
+     * @throws IOException if there's an error accessing the Git repository
+     */
+    public static String getRepositoryUrl(Path workingDirectory) throws IOException {
+        Repository repository = getRepository(workingDirectory);
+        if (repository == null) {
+            return null;
+        }
+
+        try (repository) {
+            org.eclipse.jgit.transport.RemoteConfig remoteConfig;
+            try {
+                remoteConfig = new org.eclipse.jgit.transport.RemoteConfig(
+                    repository.getConfig(), 
+                    "origin"
+                );
+            } catch (Exception e) {
+                return null;
+            }
+
+            if (remoteConfig.getURIs().isEmpty()) {
+                return null;
+            }
+
+            return remoteConfig.getURIs().get(0).toString();
+        }
+    }
 }

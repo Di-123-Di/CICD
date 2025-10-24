@@ -33,7 +33,7 @@ spring:
     enabled: ${FLYWAY_ENABLED:true}
     locations: classpath:db/migration
     baseline-on-migrate: true
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cicd_db}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cicd_db?options=-c%20timezone%3DUTC}
     user: ${SPRING_DATASOURCE_USERNAME:cicd_user}
     password: ${SPRING_DATASOURCE_PASSWORD:cicd_password}
 

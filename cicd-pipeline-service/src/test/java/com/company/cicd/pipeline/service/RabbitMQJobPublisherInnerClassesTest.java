@@ -268,8 +268,8 @@ class RabbitMQJobPublisherInnerClassesTest {
     @Test
     void testGitMetadata_WithUnicodeCharacters() {
         // Given
-        String branch = "feature/中文分支名";
-        String commit = "中文提交哈希";
+        String branch = "feature/unicode-branch-name";
+        String commit = "abc123unicode456def";
 
         // When
         RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata(

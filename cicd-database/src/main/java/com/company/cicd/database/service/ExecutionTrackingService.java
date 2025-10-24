@@ -27,9 +27,36 @@ public class ExecutionTrackingService {
     /**
      * Get current time in UTC.
      */
-    private LocalDateTime getCurrentLocalTime() {
-        // Use UTC timezone for consistency
+    private LocalDateTime getCurrentUtcTime() {
         return TimeUtil.now();
+    }
+    
+    /**
+     * Validate Git hash format.
+     * 
+     * @param gitHash the Git hash to validate
+     * @return true if valid or null, false otherwise
+     */
+    private boolean isValidGitHash(String gitHash) {
+        if (gitHash == null) {
+            return true; // null is acceptable
+        }
+        // Accept 4-40 hexadecimal characters (short or full hashes)
+        return gitHash.matches("^[0-9a-fA-F]{4,40}$");
+    }
+    
+    /**
+     * Validate Git repository URL format.
+     * 
+     * @param gitRepo the Git repository URL to validate
+     * @return true if valid or null, false otherwise
+     */
+    private boolean isValidGitRepoUrl(String gitRepo) {
+        if (gitRepo == null) {
+            return true; // null is acceptable
+        }
+        // Accept HTTPS, SSH, file URLs, or local paths
+        return gitRepo.matches("^(https?://.*|git@.*|file://.*|/.*)$");
     }
     
     private final PipelineExecutionRepository pipelineExecutionRepository;
@@ -56,13 +83,27 @@ public class ExecutionTrackingService {
      * @param gitBranch the git branch
      * @param gitRepo the git repository URL
      * @return the created pipeline execution
+     * @throws IllegalArgumentException if Git metadata validation fails
      */
     public PipelineExecution createPipelineExecution(String pipelineName, String gitHash, String gitBranch, String gitRepo) {
+        // Validate input
+        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pipeline name cannot be null or empty");
+        }
+        
+        // Validate Git metadata
+        if (gitHash != null && !gitHash.isEmpty() && !isValidGitHash(gitHash)) {
+            throw new IllegalArgumentException("Invalid Git hash format: " + gitHash);
+        }
+        if (gitRepo != null && !gitRepo.isEmpty() && !isValidGitRepoUrl(gitRepo)) {
+            throw new IllegalArgumentException("Invalid Git repository URL format: " + gitRepo);
+        }
+        
         Integer nextRunNo = pipelineExecutionRepository.findLatestRunNoByPipelineName(pipelineName) + 1;
         
         PipelineExecution pipelineExecution = new PipelineExecution(
                 pipelineName,
-                getCurrentLocalTime(),
+                getCurrentUtcTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on stage results
                 nextRunNo
         );
@@ -91,7 +132,7 @@ public class ExecutionTrackingService {
         if (endTime != null) {
             actualEndTime = endTime;
         } else {
-            actualEndTime = getCurrentLocalTime();
+            actualEndTime = getCurrentUtcTime();
         }
         pipelineExecution.setEndTime(actualEndTime);
         
@@ -137,7 +178,7 @@ public class ExecutionTrackingService {
         StageExecution stageExecution = new StageExecution(
                 pipelineExecution.getPipelineName(),
                 stageName,
-                getCurrentLocalTime(),
+                getCurrentUtcTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on job results
                 pipelineExecution
         );
@@ -162,7 +203,7 @@ public class ExecutionTrackingService {
         if (endTime != null) {
             actualEndTime = endTime;
         } else {
-            actualEndTime = getCurrentLocalTime();
+            actualEndTime = getCurrentUtcTime();
         }
         stageExecution.setEndTime(actualEndTime);
         
@@ -213,7 +254,7 @@ public class ExecutionTrackingService {
                 jobName,
                 stageExecution.getStageName(),
                 stageExecution.getPipelineName(),
-                getCurrentLocalTime(),
+                getCurrentUtcTime(),
                 ExecutionStatus.PENDING, // Initially set to PENDING, will be updated based on actual execution
                 stageExecution
         );
@@ -238,7 +279,7 @@ public class ExecutionTrackingService {
         if (endTime != null) {
             actualEndTime = endTime;
         } else {
-            actualEndTime = getCurrentLocalTime();
+            actualEndTime = getCurrentUtcTime();
         }
         jobExecution.setEndTime(actualEndTime);
         

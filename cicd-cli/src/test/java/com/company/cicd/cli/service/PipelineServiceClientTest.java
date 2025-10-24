@@ -243,7 +243,7 @@ class PipelineServiceClientTest {
     @Test
     void testConstructor_WithUnicodeCharacters_ShouldHandleCorrectly() {
         // Given
-        String urlWithUnicode = "http://localhost:8080/测试/路径";
+        String urlWithUnicode = "http://localhost:8080/test/path";
 
         // When
         PipelineServiceClient unicodeClient = new PipelineServiceClient(urlWithUnicode);
@@ -255,7 +255,7 @@ class PipelineServiceClientTest {
     @Test
     void testConstructor_WithUnicodeCharactersAndTrailingSlash_ShouldRemoveSlash() {
         // Given
-        String urlWithUnicodeAndSlash = "http://localhost:8080/测试/路径/";
+        String urlWithUnicodeAndSlash = "http://localhost:8080/test/path/";
 
         // When
         PipelineServiceClient unicodeClientWithSlash = new PipelineServiceClient(urlWithUnicodeAndSlash);

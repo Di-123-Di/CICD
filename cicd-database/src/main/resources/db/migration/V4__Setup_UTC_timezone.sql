@@ -1,36 +1,47 @@
--- Fix timezone handling to use UTC consistently
--- Convert all TIMESTAMP columns to TIMESTAMPTZ and set timezone to UTC
+-- Comprehensive UTC timezone setup for all tables
+-- This migration combines the timezone fixes from V4, V5, and V6
 
--- Update pipeline_executions table
+-- Convert all TIMESTAMP columns to TIMESTAMPTZ with UTC
 ALTER TABLE pipeline_executions 
     ALTER COLUMN start_time TYPE TIMESTAMPTZ USING start_time AT TIME ZONE 'UTC',
     ALTER COLUMN end_time TYPE TIMESTAMPTZ USING end_time AT TIME ZONE 'UTC',
     ALTER COLUMN created_at TYPE TIMESTAMPTZ USING created_at AT TIME ZONE 'UTC',
     ALTER COLUMN updated_at TYPE TIMESTAMPTZ USING updated_at AT TIME ZONE 'UTC';
 
--- Update stage_executions table  
 ALTER TABLE stage_executions
     ALTER COLUMN start_time TYPE TIMESTAMPTZ USING start_time AT TIME ZONE 'UTC',
     ALTER COLUMN end_time TYPE TIMESTAMPTZ USING end_time AT TIME ZONE 'UTC',
     ALTER COLUMN created_at TYPE TIMESTAMPTZ USING created_at AT TIME ZONE 'UTC',
     ALTER COLUMN updated_at TYPE TIMESTAMPTZ USING updated_at AT TIME ZONE 'UTC';
 
--- Update job_executions table
 ALTER TABLE job_executions
     ALTER COLUMN start_time TYPE TIMESTAMPTZ USING start_time AT TIME ZONE 'UTC',
     ALTER COLUMN end_time TYPE TIMESTAMPTZ USING end_time AT TIME ZONE 'UTC',
     ALTER COLUMN created_at TYPE TIMESTAMPTZ USING created_at AT TIME ZONE 'UTC',
     ALTER COLUMN updated_at TYPE TIMESTAMPTZ USING updated_at AT TIME ZONE 'UTC';
 
--- Update the trigger function to use UTC explicitly
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    -- Use UTC timezone for consistency
-    NEW.updated_at = NOW() AT TIME ZONE 'UTC';
-    RETURN NEW;
-END;
-$$ language 'plpgsql';
+-- Remove DEFAULT CURRENT_TIMESTAMP from all tables
+-- Timestamps will be controlled by JPA @PrePersist and @PreUpdate callbacks
+ALTER TABLE pipeline_executions 
+    ALTER COLUMN created_at DROP DEFAULT,
+    ALTER COLUMN updated_at DROP DEFAULT;
 
--- Set database timezone to UTC for this session
+ALTER TABLE stage_executions
+    ALTER COLUMN created_at DROP DEFAULT,
+    ALTER COLUMN updated_at DROP DEFAULT;
+
+ALTER TABLE job_executions
+    ALTER COLUMN created_at DROP DEFAULT,
+    ALTER COLUMN updated_at DROP DEFAULT;
+
+-- Set session timezone to UTC for all connections
 SET timezone = 'UTC';
+
+-- Create a function to ensure UTC timestamps (utility function)
+CREATE OR REPLACE FUNCTION ensure_utc_timestamp(timestamp_with_tz TIMESTAMPTZ)
+RETURNS TIMESTAMPTZ AS $$
+BEGIN
+    RETURN timestamp_with_tz AT TIME ZONE 'UTC';
+END;
+$$ LANGUAGE plpgsql;
+

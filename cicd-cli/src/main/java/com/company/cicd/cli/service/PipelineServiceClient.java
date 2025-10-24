@@ -1,8 +1,8 @@
 package com.company.cicd.cli.service;
 
+import com.company.cicd.cli.dto.JobExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionResponse;
-import com.company.cicd.cli.dto.JobExecutionRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import org.slf4j.Logger;
@@ -47,33 +47,31 @@ public class PipelineServiceClient {
     }
 
     /**
-     * Execute a pipeline by sending job data to the Pipeline Service.
+     * Execute a pipeline by sending a complete request to the Pipeline Service.
      * 
-     * @param pipelineName        the name of the pipeline
-     * @param pipelineDescription the description of the pipeline
-     * @param jobs                the list of jobs to execute
-     * @param workingDirectory    the working directory where pipeline is executed
+     * @param request the pipeline execution request
      * @return the execution response from the service
      * @throws IOException if there's an error communicating with the service
      */
-    public PipelineExecutionResponse executePipeline(String pipelineName, String pipelineDescription,
-            List<JobExecutionRequest> jobs, String workingDirectory) throws IOException {
-        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+    public PipelineExecutionResponse executePipeline(PipelineExecutionRequest request) throws IOException {
+        if (request == null) {
+            throw new IllegalArgumentException("Pipeline execution request cannot be null");
+        }
+        if (request.getPipelineName() == null || request.getPipelineName().trim().isEmpty()) {
             throw new IllegalArgumentException("Pipeline name cannot be null or empty");
         }
-        if (pipelineDescription == null) {
+        if (request.getPipelineDescription() == null) {
             throw new IllegalArgumentException("Pipeline description cannot be null");
         }
-        if (jobs == null) {
+        if (request.getJobs() == null) {
             throw new IllegalArgumentException("Jobs list cannot be null");
         }
-        if (workingDirectory == null || workingDirectory.trim().isEmpty()) {
+        if (request.getWorkingDirectory() == null || request.getWorkingDirectory().trim().isEmpty()) {
             throw new IllegalArgumentException("Working directory cannot be null or empty");
         }
         
-        logger.info("Sending pipeline execution request to service: {} from directory: {}", pipelineName, workingDirectory);
-
-        PipelineExecutionRequest request = new PipelineExecutionRequest(pipelineName, pipelineDescription, jobs, workingDirectory);
+        logger.info("Sending pipeline execution request to service: {} from directory: {}", 
+                request.getPipelineName(), request.getWorkingDirectory());
 
         String requestBody = objectMapper.writeValueAsString(request);
 
@@ -131,6 +129,24 @@ public class PipelineServiceClient {
         } catch (Exception e) {
             throw new IOException("Request failed", e);
         }
+    }
+
+    /**
+     * Execute a pipeline by sending job data to the Pipeline Service.
+     * This is a backward-compatible overload that creates a PipelineExecutionRequest internally.
+     * 
+     * @param pipelineName        the name of the pipeline
+     * @param pipelineDescription the description of the pipeline
+     * @param jobs                the list of jobs to execute
+     * @param workingDirectory    the working directory where pipeline is executed
+     * @return the execution response from the service
+     * @throws IOException if there's an error communicating with the service
+     */
+    public PipelineExecutionResponse executePipeline(String pipelineName, String pipelineDescription,
+            List<JobExecutionRequest> jobs, String workingDirectory) throws IOException {
+        PipelineExecutionRequest request = new PipelineExecutionRequest(
+                pipelineName, pipelineDescription, jobs, workingDirectory);
+        return executePipeline(request);
     }
 
     /**

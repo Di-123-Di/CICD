@@ -1,5 +1,7 @@
 package com.company.cicd.pipeline;
 
+import java.util.TimeZone;
+
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -18,6 +20,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class PipelineServiceApplication {
 
     public static void main(String[] args) {
+        // Set default timezone to UTC for consistent timestamp handling
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
         SpringApplication.run(PipelineServiceApplication.class, args);
     }
 }

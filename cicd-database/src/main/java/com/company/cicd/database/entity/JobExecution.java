@@ -11,12 +11,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import com.company.cicd.common.util.TimeUtil;
 
 import java.time.LocalDateTime;
 
@@ -74,16 +75,26 @@ public class JobExecution {
     @JoinColumn(name = "stage_execution_id", nullable = false)
     private StageExecution stageExecution;
 
-    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
     // Default constructor
     public JobExecution() {
+    }
+
+    // JPA lifecycle callbacks for UTC timestamp management
+    @PrePersist
+    protected void onCreate() {
+        createdAt = TimeUtil.now();
+        updatedAt = TimeUtil.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = TimeUtil.now();
     }
 
     // Constructor with required fields

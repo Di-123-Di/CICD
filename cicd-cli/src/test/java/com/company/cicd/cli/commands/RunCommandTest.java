@@ -1,6 +1,7 @@
 package com.company.cicd.cli.commands;
 
 import com.company.cicd.cli.dto.JobExecutionRequest;
+import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import com.company.cicd.cli.service.PipelineServiceClient;
 import com.company.cicd.cli.validation.PipelineValidator;
@@ -171,7 +172,7 @@ class RunCommandTest {
         mockResponse.setOrderedJobs(orderedJobs);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(), any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
         when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
         when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
@@ -350,7 +351,7 @@ class RunCommandTest {
         mockResponse.setOrderedJobs(orderedJobs);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(), any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
         when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         try {
@@ -476,7 +477,7 @@ class RunCommandTest {
         mockResponse.setOrderedJobs(orderedJobs);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(), any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
         when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
@@ -545,7 +546,7 @@ class RunCommandTest {
         mockResponse.setOrderedJobs(orderedJobs);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(), any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
         when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
@@ -812,7 +813,7 @@ class RunCommandTest {
         mockResponse.setOrderedJobs(orderedJobs);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(), any(), any(), any())).thenReturn(mockResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
         when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
