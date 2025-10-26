@@ -52,6 +52,10 @@
     "picocli",
     "jgit",
     "jansi",
+    "yourname",
+    "pkill",
+    "PGPASSWORD",
+    "psql",
     "junit5",
     "testcontainers",
     "wiremock",
@@ -346,9 +350,6 @@
     "@cspell/dict-css/cspell-ext.json",
     "@cspell/dict-bash/cspell-ext.json",
     "@cspell/dict-docker/cspell-ext.json",
-    "@cspell/dict-yaml/cspell-ext.json",
-    "@cspell/dict-json/cspell-ext.json",
-    "@cspell/dict-xml/cspell-ext.json",
     "@cspell/dict-markdown/cspell-ext.json"
   ]
 }
