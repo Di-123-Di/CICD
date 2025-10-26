@@ -283,6 +283,7 @@ class JobMessageTest {
     }
 
     @Test
+    @SuppressWarnings("unlikely-arg-type")
     void equals_WithDifferentClass_ShouldReturnFalse() {
         // Given
         JobMessage jobMessage = new JobMessage("job-1", "exec-1", "Pipeline", "build", null);

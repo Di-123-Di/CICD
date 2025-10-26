@@ -21,7 +21,10 @@ public class DeadLetterQueueHandler {
     private final RabbitMQJobProcessor rabbitMQJobProcessor;
 
     @Autowired
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public DeadLetterQueueHandler(RabbitMQJobProcessor rabbitMQJobProcessor) {
+        // Store reference to Spring-managed service bean
+        // This is effectively immutable in the Spring context and managed by the framework
         this.rabbitMQJobProcessor = rabbitMQJobProcessor;
     }
 

@@ -1,6 +1,5 @@
 package com.company.cicd.pipeline.integration;
 
-import com.company.cicd.common.model.ExecutionJob;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
@@ -13,9 +12,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Arrays;
-import java.util.List;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;

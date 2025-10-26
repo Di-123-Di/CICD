@@ -2,9 +2,6 @@ package com.company.cicd.pipeline.service;
 
 import com.company.cicd.database.entity.*;
 import com.company.cicd.database.service.ExecutionTrackingService;
-import com.company.cicd.pipeline.dto.JobExecutionRequest;
-import com.company.cicd.pipeline.service.RabbitMQJobPublisher;
-import com.company.cicd.pipeline.service.JobExecutorServiceClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,14 +11,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 

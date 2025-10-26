@@ -113,7 +113,6 @@ public class YamlParser {
                            config.setStages(stages);
                        } else if (config.getStagesRaw() instanceof List) {
                            // Check if stages is a list of Stage objects
-                           @SuppressWarnings("unchecked")
                            List<?> stagesList = (List<?>) config.getStagesRaw();
                            if (!stagesList.isEmpty() && stagesList.get(0) instanceof Stage) {
                                // This is the nested format: stages with embedded jobs

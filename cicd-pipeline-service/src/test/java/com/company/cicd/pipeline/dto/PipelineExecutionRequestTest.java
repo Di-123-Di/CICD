@@ -171,6 +171,7 @@ class PipelineExecutionRequestTest {
     }
 
     @Test
+    @SuppressWarnings("unlikely-arg-type")
     void equals_WithDifferentClass_ShouldReturnFalse() {
         // Given
         PipelineExecutionRequest request = new PipelineExecutionRequest("Test Pipeline", "Description", null);

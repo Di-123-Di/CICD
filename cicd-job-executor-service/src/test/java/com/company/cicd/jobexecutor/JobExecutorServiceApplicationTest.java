@@ -1,9 +1,6 @@
 package com.company.cicd.jobexecutor;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.TestPropertySource;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -346,7 +343,7 @@ class JobExecutorServiceApplicationTest {
         try {
             var mainMethod = JobExecutorServiceApplication.class.getMethod("main", String[].class);
             assertThat(mainMethod).isNotNull();
-            assertThat(mainMethod.isAccessible()).isFalse(); // Should be accessible via reflection
+            assertThat(mainMethod.canAccess(null)).isTrue(); // Should be accessible via reflection
         } catch (NoSuchMethodException e) {
             fail("Main method should exist", e);
         }

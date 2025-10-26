@@ -1,6 +1,5 @@
 package com.company.cicd.pipeline.service;
 
-import com.company.cicd.common.model.ExecutionJob;
 import com.company.cicd.pipeline.config.PipelineRabbitMQConfig;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.JobStatus;
@@ -381,21 +380,6 @@ public class RabbitMQJobPublisher {
             logger.error("Error processing job status message: {}", statusMessage, e);
             return false;
         }
-    }
-
-    /**
-     * Converts JobExecutionRequest to ExecutionJob.
-     *
-     * @param jobRequest the job execution request
-     * @return the execution job
-     */
-    private ExecutionJob convertToExecutionJob(JobExecutionRequest jobRequest) {
-        return new ExecutionJob(
-            jobRequest.getJobName(),
-            jobRequest.getImage(),
-            jobRequest.getScript(),
-            getNeedsOrDefault(jobRequest)
-        );
     }
 
     /**

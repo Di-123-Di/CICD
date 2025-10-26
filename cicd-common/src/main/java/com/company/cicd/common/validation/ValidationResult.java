@@ -162,7 +162,7 @@ public class ValidationResult<T> {
      * @param other the other validation result
      * @return a new combined validation result
      */
-    public ValidationResult combine(ValidationResult other) {
+    public ValidationResult<T> combine(ValidationResult<?> other) {
         if (other == null) {
             return this;
         }
@@ -170,7 +170,7 @@ public class ValidationResult<T> {
         List<ValidationError> combinedErrors = new ArrayList<>(this.errors);
         combinedErrors.addAll(other.getErrors());
         
-        return new ValidationResult(this.valid && other.valid, combinedErrors);
+        return new ValidationResult<>(this.valid && other.valid, combinedErrors);
     }
     
     /**

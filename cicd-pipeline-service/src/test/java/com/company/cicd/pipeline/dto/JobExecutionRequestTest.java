@@ -308,6 +308,7 @@ class JobExecutionRequestTest {
     }
 
     @Test
+    @SuppressWarnings("unlikely-arg-type")
     void equals_WithDifferentClass_ShouldReturnFalse() {
         // Given
         JobExecutionRequest request = new JobExecutionRequest("test-job", "build", "maven:3.8.5-openjdk-17", null, null);
