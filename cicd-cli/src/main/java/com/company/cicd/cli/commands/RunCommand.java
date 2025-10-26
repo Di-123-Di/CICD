@@ -149,16 +149,21 @@ public class RunCommand implements Runnable {
         }
 
         try {
+            // Resolve the pipeline file path first
+            Path resolvedPath = resolvePipelinePath();
+            String filename = resolvedPath.toString();
+            
+            // Use the pipeline file's directory as the working directory for Git operations
+            Path workingDirectory = resolvedPath.getParent();
+            if (workingDirectory == null) {
+                workingDirectory = Paths.get(System.getProperty("user.dir"));
+            }
+            
             // Validate Git state first - always check for uncommitted changes
-            // Check the current directory where the CLI is executed from
-            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
+            // Check the directory where the pipeline file is located
             if (!validateGitState(workingDirectory)) {
                 return 1;
             }
-
-            // Resolve the pipeline file path
-            Path resolvedPath = resolvePipelinePath();
-            String filename = resolvedPath.toString();
 
             if (verbose) {
                 printVerboseInfo("Running pipeline: " + resolvedPath);
