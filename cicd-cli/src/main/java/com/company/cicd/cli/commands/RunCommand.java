@@ -311,13 +311,19 @@ public class RunCommand implements Runnable {
             }
 
             // Capture Git metadata
+            // Use project root directory for Git operations, not pipeline file directory
+            Path projectRoot = workingDirectory.getParent();
+            if (projectRoot == null) {
+                projectRoot = workingDirectory;
+            }
+            
             String gitHash = null;
             String gitBranch = null;
             String gitRepo = null;
             try {
-                gitHash = GitUtil.getCurrentCommit(workingDirectory);
-                gitBranch = GitUtil.getCurrentBranch(workingDirectory);
-                gitRepo = GitUtil.getRepositoryUrl(workingDirectory);
+                gitHash = GitUtil.getCurrentCommit(projectRoot);
+                gitBranch = GitUtil.getCurrentBranch(projectRoot);
+                gitRepo = GitUtil.getRepositoryUrl(projectRoot);
                 
                 if (verbose) {
                     printVerboseInfo("Captured Git metadata:");
@@ -352,7 +358,8 @@ public class RunCommand implements Runnable {
                 }
             }
 
-            // Send pipeline execution request to service with working directory and Git metadata
+            // Send pipeline execution request to service with Git metadata
+            // Use pipeline file's directory as the base working directory, but let jobs override with their own
             PipelineExecutionRequest request = new PipelineExecutionRequest(
                     pipelineConfig.getName(),
                     pipelineConfig.getDescription(),

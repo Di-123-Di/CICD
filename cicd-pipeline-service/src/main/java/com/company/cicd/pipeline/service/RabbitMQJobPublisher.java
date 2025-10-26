@@ -174,10 +174,16 @@ public class RabbitMQJobPublisher {
             logger.debug("Using pre-generated jobId: {} for job: {} in stage: {}", 
                         jobId, jobRequest.getJobName(), jobRequest.getStage());
             
-            // Create volume mounts for the job
+            // Use volume mounts from job request if available, otherwise fallback to workingDirectory
             Map<String, String> volumeMounts = new HashMap<>();
-            if (workingDirectory != null && !workingDirectory.isEmpty()) {
+            if (jobRequest.getVolumeMounts() != null && !jobRequest.getVolumeMounts().isEmpty()) {
+                // Use volume mounts from pipeline YAML configuration
+                volumeMounts.putAll(jobRequest.getVolumeMounts());
+                logger.debug("Using volume mounts from job configuration: {}", volumeMounts);
+            } else if (workingDirectory != null && !workingDirectory.isEmpty()) {
+                // Fallback to workingDirectory from CLI
                 volumeMounts.put(workingDirectory, "/workspace");
+                logger.debug("Using fallback volume mount from workingDirectory: {} -> /workspace", workingDirectory);
             }
             
             // Create job message for RabbitMQ
@@ -246,10 +252,16 @@ public class RabbitMQJobPublisher {
             String jobId = UUID.randomUUID().toString();
             logger.debug("Generated jobId: {} for job: {} in stage: {}", jobId, jobRequest.getJobName(), jobRequest.getStage());
             
-            // Create volume mounts for the job
+            // Use volume mounts from job request if available, otherwise fallback to workingDirectory
             Map<String, String> volumeMounts = new HashMap<>();
-            if (workingDirectory != null && !workingDirectory.isEmpty()) {
+            if (jobRequest.getVolumeMounts() != null && !jobRequest.getVolumeMounts().isEmpty()) {
+                // Use volume mounts from pipeline YAML configuration
+                volumeMounts.putAll(jobRequest.getVolumeMounts());
+                logger.debug("Using volume mounts from job configuration: {}", volumeMounts);
+            } else if (workingDirectory != null && !workingDirectory.isEmpty()) {
+                // Fallback to workingDirectory from CLI
                 volumeMounts.put(workingDirectory, "/workspace");
+                logger.debug("Using fallback volume mount from workingDirectory: {} -> /workspace", workingDirectory);
             }
             
             // Create job message for RabbitMQ

@@ -126,7 +126,6 @@ public class GitUtil {
             Repository repository = builder
                     .setGitDir(workingDirectory.resolve(".git").toFile())
                     .readEnvironment()
-                    .findGitDir()
                     .build();
             return repository;
         } catch (Exception e) {
@@ -194,7 +193,15 @@ public class GitUtil {
 
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
-                return !status.isClean();
+                
+                // Only check tracked files that have changes, ignore untracked files
+                boolean hasChanges = !status.getModified().isEmpty() ||
+                                   !status.getAdded().isEmpty() ||
+                                   !status.getRemoved().isEmpty() ||
+                                   !status.getChanged().isEmpty() ||
+                                   !status.getConflicting().isEmpty();
+                
+                return hasChanges;
             } catch (GitAPIException e) {
                 throw new IOException("Failed to check Git status: " + e.getMessage(), e);
             }
@@ -218,7 +225,14 @@ public class GitUtil {
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
 
-                if (status.isClean()) {
+                // Only check tracked files that have changes, ignore untracked files
+                boolean hasChanges = !status.getModified().isEmpty() ||
+                                   !status.getAdded().isEmpty() ||
+                                   !status.getRemoved().isEmpty() ||
+                                   !status.getChanged().isEmpty() ||
+                                   !status.getConflicting().isEmpty();
+
+                if (!hasChanges) {
                     return null;
                 }
 
@@ -246,9 +260,16 @@ public class GitUtil {
                     }
                 }
 
-                if (!status.getUntracked().isEmpty()) {
-                    sb.append("  Untracked files:\n");
-                    for (String file : status.getUntracked()) {
+                if (!status.getChanged().isEmpty()) {
+                    sb.append("  Changed files:\n");
+                    for (String file : status.getChanged()) {
+                        sb.append("    ").append(file).append("\n");
+                    }
+                }
+
+                if (!status.getConflicting().isEmpty()) {
+                    sb.append("  Conflicting files:\n");
+                    for (String file : status.getConflicting()) {
                         sb.append("    ").append(file).append("\n");
                     }
                 }

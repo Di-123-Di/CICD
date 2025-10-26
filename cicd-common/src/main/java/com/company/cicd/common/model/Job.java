@@ -2,7 +2,9 @@ package com.company.cicd.common.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -25,6 +27,12 @@ public class Job {
     
     @JsonProperty("image")
     private String image;
+    
+    @JsonProperty("workingDirectory")
+    private String workingDirectory;
+    
+    @JsonProperty("volumeMounts")
+    private Map<String, String> volumeMounts;
     
     /**
      * Default constructor for Jackson deserialization.
@@ -155,6 +163,50 @@ public class Job {
         this.image = image;
     }
     
+    /**
+     * Gets the working directory for this job.
+     *
+     * @return the working directory
+     */
+    public String getWorkingDirectory() {
+        return workingDirectory;
+    }
+    
+    /**
+     * Sets the working directory for this job.
+     *
+     * @param workingDirectory the working directory
+     */
+    public void setWorkingDirectory(String workingDirectory) {
+        this.workingDirectory = workingDirectory;
+    }
+    
+    /**
+     * Gets the volume mounts for this job.
+     *
+     * @return the volume mounts map
+     */
+    public Map<String, String> getVolumeMounts() {
+        if (volumeMounts != null) {
+            return new HashMap<>(volumeMounts);
+        } else {
+            return null;
+        }
+    }
+    
+    /**
+     * Sets the volume mounts for this job.
+     *
+     * @param volumeMounts the volume mounts map
+     */
+    public void setVolumeMounts(Map<String, String> volumeMounts) {
+        if (volumeMounts != null) {
+            this.volumeMounts = new HashMap<>(volumeMounts);
+        } else {
+            this.volumeMounts = null;
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -168,12 +220,14 @@ public class Job {
                Objects.equals(stage, job.stage) &&
                Objects.equals(script, job.script) &&
                Objects.equals(needs, job.needs) &&
-               Objects.equals(image, job.image);
+               Objects.equals(image, job.image) &&
+               Objects.equals(workingDirectory, job.workingDirectory) &&
+               Objects.equals(volumeMounts, job.volumeMounts);
     }
     
     @Override
     public int hashCode() {
-        return Objects.hash(name, stage, script, needs, image);
+        return Objects.hash(name, stage, script, needs, image, workingDirectory, volumeMounts);
     }
     
     @Override
@@ -184,6 +238,8 @@ public class Job {
                ", script=" + script +
                ", needs=" + needs +
                ", image='" + image + '\'' +
+               ", workingDirectory='" + workingDirectory + '\'' +
+               ", volumeMounts=" + volumeMounts +
                '}';
     }
 }
