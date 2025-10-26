@@ -1,12 +1,7 @@
 package com.company.cicd.cli.service;
 
-import com.company.cicd.cli.dto.JobExecutionRequest;
-import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
-import java.util.Arrays;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,11 +11,9 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class PipelineServiceClientTest {
 
-    private PipelineServiceClient client;
-
     @BeforeEach
     void setUp() {
-        client = new PipelineServiceClient("http://localhost:8080");
+        // No setup needed for these tests
     }
 
     @Test

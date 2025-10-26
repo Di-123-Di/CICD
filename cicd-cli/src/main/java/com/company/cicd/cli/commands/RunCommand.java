@@ -61,8 +61,6 @@ public class RunCommand implements Runnable {
 
     private final YamlParser yamlParser;
     private final PipelineValidator validator;
-    private final ExecutionPlanGenerator planGenerator; // retained for backwards compatibility; not used after service
-                                                        // integration
     private final PipelineServiceClient serviceClient;
 
     /**
@@ -71,7 +69,6 @@ public class RunCommand implements Runnable {
     public RunCommand() {
         this.yamlParser = new YamlParser();
         this.validator = null; // Will be initialized with filename in execute()
-        this.planGenerator = new ExecutionPlanGenerator();
         this.serviceClient = null; // Will be initialized with localhost URL in execute()
     }
 
@@ -80,15 +77,15 @@ public class RunCommand implements Runnable {
      *
      * @param yamlParser    the YAML parser to use
      * @param validator     the pipeline validator to use
-     * @param planGenerator the execution plan generator to use
+     * @param planGenerator the execution plan generator to use (deprecated, not used)
      * @param serviceClient the pipeline service client to use
      */
     public RunCommand(YamlParser yamlParser, PipelineValidator validator, ExecutionPlanGenerator planGenerator,
             PipelineServiceClient serviceClient) {
         this.yamlParser = yamlParser;
         this.validator = validator;
-        this.planGenerator = planGenerator;
         this.serviceClient = serviceClient;
+        // planGenerator parameter is ignored for backwards compatibility
     }
 
     @Override

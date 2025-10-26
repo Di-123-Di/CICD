@@ -1,9 +1,7 @@
 package com.company.cicd.cli.util;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -83,7 +81,7 @@ class GitUtilTest {
         Path tempDir = Files.createTempDirectory("non-git-test");
         try {
             // Act - note: may still find parent .git due to JGit search behavior
-            String branch = GitUtil.getCurrentBranch(tempDir);
+            GitUtil.getCurrentBranch(tempDir);
 
             // Assert - just verify no exception thrown
             // May be null if no Git repo found, or a branch if parent dir has .git
@@ -113,7 +111,7 @@ class GitUtilTest {
         Path tempDir = Files.createTempDirectory("non-git-test");
         try {
             // Act
-            String commit = GitUtil.getCurrentCommit(tempDir);
+            GitUtil.getCurrentCommit(tempDir);
 
             // Assert - may find parent Git repo or return null
             // Just verify no exception is thrown
@@ -142,7 +140,7 @@ class GitUtilTest {
         Path tempDir = Files.createTempDirectory("non-git-test");
         try {
             // Act
-            String shortCommit = GitUtil.getCurrentShortCommit(tempDir);
+            GitUtil.getCurrentShortCommit(tempDir);
 
             // Assert - may find parent Git repo or return null
             // Just verify no exception is thrown
@@ -221,7 +219,7 @@ class GitUtilTest {
         Path tempDir = Files.createTempDirectory("non-git-test");
         try {
             // Act
-            String expanded = GitUtil.expandCommitHash(tempDir, "abc123");
+            GitUtil.expandCommitHash(tempDir, "abc123");
 
             // Assert - may resolve using parent Git repo or return null
             // Just verify no exception is thrown
@@ -373,7 +371,7 @@ class GitUtilTest {
         Path tempDir = Files.createTempDirectory("non-git-test");
         try {
             // Act
-            String status = GitUtil.getUncommittedChangesStatus(tempDir);
+            GitUtil.getUncommittedChangesStatus(tempDir);
 
             // Assert - may find parent Git repo, just verify no exception
             // Don't assert on specific value

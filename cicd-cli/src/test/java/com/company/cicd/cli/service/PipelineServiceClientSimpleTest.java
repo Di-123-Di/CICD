@@ -1,7 +1,6 @@
 package com.company.cicd.cli.service;
 
 import com.company.cicd.cli.dto.JobExecutionRequest;
-import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

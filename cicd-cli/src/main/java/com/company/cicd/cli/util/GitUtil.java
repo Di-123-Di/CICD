@@ -121,12 +121,18 @@ public class GitUtil {
      * @throws IOException if there's an error accessing the Git repository
      */
     private static Repository getRepository(Path workingDirectory) throws IOException {
-        FileRepositoryBuilder builder = new FileRepositoryBuilder();
-        return builder
-                .setGitDir(workingDirectory.resolve(".git").toFile())
-                .readEnvironment()
-                .findGitDir()
-                .build();
+        try {
+            FileRepositoryBuilder builder = new FileRepositoryBuilder();
+            Repository repository = builder
+                    .setGitDir(workingDirectory.resolve(".git").toFile())
+                    .readEnvironment()
+                    .findGitDir()
+                    .build();
+            return repository;
+        } catch (Exception e) {
+            // Return null if repository cannot be opened
+            return null;
+        }
     }
 
     /**
