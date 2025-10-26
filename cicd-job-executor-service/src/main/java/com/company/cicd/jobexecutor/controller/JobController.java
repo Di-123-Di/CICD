@@ -19,6 +19,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
+import com.company.cicd.jobexecutor.service.RabbitMQJobProcessor;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -44,6 +46,9 @@ public class JobController {
 
     @Autowired
     private ExecutionTrackingService executionTrackingService;
+
+    @Autowired
+    private RabbitMQJobProcessor rabbitMQJobProcessor;
 
     // Job execution tracking is now done via database lookups using jobId
 
@@ -224,5 +229,35 @@ public class JobController {
                 "completedJobCount", 0,
                 "isProcessing", isProcessing.get());
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Clear failure tracking for a pipeline.
+     * This endpoint allows Pipeline Service to clear failure tracking state
+     * when starting a new pipeline execution.
+     *
+     * @param pipelineName the pipeline name
+     * @return response indicating success or failure
+     */
+    @PostMapping("/clear-failure-tracking/{pipelineName}")
+    public ResponseEntity<Map<String, String>> clearFailureTracking(@PathVariable String pipelineName) {
+        try {
+            logger.info("Clearing failure tracking for pipeline: {}", pipelineName);
+            rabbitMQJobProcessor.clearPipelineFailureTracking(pipelineName);
+            
+            Map<String, String> response = Map.of(
+                    "status", "SUCCESS",
+                    "message", "Failure tracking cleared for pipeline: " + pipelineName,
+                    "pipelineName", pipelineName);
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            logger.error("Error clearing failure tracking for pipeline: {}", pipelineName, e);
+            Map<String, String> errorResponse = Map.of(
+                    "status", "ERROR",
+                    "message", "Failed to clear failure tracking: " + e.getMessage(),
+                    "pipelineName", pipelineName);
+            return ResponseEntity.status(500).body(errorResponse);
+        }
     }
 }

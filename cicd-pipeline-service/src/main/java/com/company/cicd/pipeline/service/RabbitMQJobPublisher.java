@@ -9,6 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -443,6 +445,35 @@ public class RabbitMQJobPublisher {
             failedStages.entrySet().removeIf(entry -> 
                 entry.getKey().startsWith(pipelineName + "_"));
             logger.info("Cleared failure tracking for pipeline: {}", pipelineName);
+            
+            // Also clear failure tracking in Job Executor Service
+            clearJobExecutorFailureTracking(pipelineName);
+        }
+    }
+    
+    /**
+     * Clears failure tracking in Job Executor Service via HTTP API.
+     *
+     * @param pipelineName the pipeline name
+     */
+    private void clearJobExecutorFailureTracking(String pipelineName) {
+        try {
+            String jobExecutorUrl = "http://localhost:8082/job-executor/api/jobs/clear-failure-tracking/" + pipelineName;
+            logger.info("Clearing failure tracking in Job Executor Service for pipeline: {}", pipelineName);
+            
+            // Make HTTP POST request to Job Executor Service
+            RestTemplate restTemplate = new RestTemplate();
+            ResponseEntity<Map<String, Object>> response = restTemplate.postForEntity(jobExecutorUrl, null, (Class<Map<String, Object>>) (Class<?>) Map.class);
+            
+            if (response.getStatusCode().is2xxSuccessful()) {
+                logger.info("Successfully cleared failure tracking in Job Executor Service for pipeline: {}", pipelineName);
+            } else {
+                logger.warn("Failed to clear failure tracking in Job Executor Service for pipeline: {}, status: {}", 
+                           pipelineName, response.getStatusCode());
+            }
+        } catch (Exception e) {
+            logger.warn("Error clearing failure tracking in Job Executor Service for pipeline: {}, error: {}", 
+                       pipelineName, e.getMessage());
         }
     }
 
