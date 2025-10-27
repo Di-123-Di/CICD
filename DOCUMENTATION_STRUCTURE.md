@@ -83,7 +83,7 @@ tb-cicd/
 ├── TESTING.md                   ← Test the system
 ├── TROUBLESHOOTING.md           ← Common issues (DB & RMQ)
 ├── ADVANCED.md                  ← VM-specific and advanced setup
-└── DATABASE_SETUP.md            ← SQL queries (optional)
+└── DATABASE_QUERIES.md          ← SQL queries (optional)
 ```
 
 ### Why This Structure Works:
@@ -106,7 +106,7 @@ tb-cicd/
 - ✅ Deleted UBUNTU_VM_TESTING_GUIDE.md - Content integrated into INSTALLATION.md, TESTING.md, ADVANCED.md
 - ✅ Deleted TESTING_GUIDE.md - Duplicate of GETTING_STARTED.md
 - ✅ Deleted RABBITMQ_SETUP.md - Content merged into TROUBLESHOOTING.md
-- ✅ Simplified DATABASE_SETUP.md - Removed duplicate troubleshooting, kept SQL queries
+- ✅ Renamed DATABASE_SETUP.md → DATABASE_QUERIES.md - Now focused on SQL queries
 
 ### Final Structure:
 
@@ -117,7 +117,7 @@ tb-cicd/
 ✅ TESTING.md               - System tests
 ✅ TROUBLESHOOTING.md       - Common issues (DB & RMQ included)
 ✅ ADVANCED.md              - VM-specific & advanced
-✅ DATABASE_SETUP.md        - SQL queries only
+✅ DATABASE_QUERIES.md      - SQL queries reference
 ```
 
 ## Key Principles
@@ -164,7 +164,7 @@ tb-cicd/
 4. ✅ Create single TROUBLESHOOTING.md - COMPLETED
 5. ✅ Delete duplicate TESTING_GUIDE.md - COMPLETED
 6. ✅ Delete redundant RABBITMQ_SETUP.md - COMPLETED
-7. ✅ Simplify DATABASE_SETUP.md - COMPLETED
+7. ✅ Rename DATABASE_SETUP.md → DATABASE_QUERIES.md - COMPLETED
 8. ✅ Delete redundant CONFIGURATION.md - COMPLETED
 
 **All documentation reorganization tasks are now complete!**

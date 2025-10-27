@@ -4,7 +4,7 @@
 
 **Related Guides**:
 - [GETTING_STARTED.md](GETTING_STARTED.md) - Configure and run your first pipeline
-- [DATABASE_SETUP.md](DATABASE_SETUP.md) - Database queries (optional)
+- [DATABASE_QUERIES.md](DATABASE_QUERIES.md) - SQL queries (optional)
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Database and RabbitMQ issues
 
 ## Table of Contents
@@ -291,13 +291,10 @@ rabbitmqctl status
 
 ## Next Steps
 
-1. **Configure**: Run `./setup-docker-compose.sh` (creates `.env` file)
-2. **Run first pipeline**: See [GETTING_STARTED.md](GETTING_STARTED.md)
+1. **Run your first pipeline**: See [GETTING_STARTED.md](GETTING_STARTED.md)
+2. **Test the system**: See [TESTING.md](TESTING.md)
 3. **Troubleshoot**: See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) if you encounter issues
 
-For advanced topics:
-- [DATABASE_SETUP.md](DATABASE_SETUP.md) - Database queries and verification
-- [RABBITMQ_SETUP.md](RABBITMQ_SETUP.md) - RabbitMQ management
 
 ## Troubleshooting
 
@@ -334,6 +331,7 @@ groups $USER  # Should include 'docker'
 
 For environment-specific issues:
 - **Ubuntu VMs**: See [ADVANCED.md](ADVANCED.md) for VM-specific troubleshooting
-- **Database issues**: See [DATABASE_SETUP.md](DATABASE_SETUP.md#troubleshooting)
-- **RabbitMQ issues**: See [RABBITMQ_SETUP.md](RABBITMQ_SETUP.md#troubleshooting)
+- **Database issues**: See [TROUBLESHOOTING.md](TROUBLESHOOTING.md#2-database-connection-issues)
+- **RabbitMQ issues**: See [TROUBLESHOOTING.md](TROUBLESHOOTING.md#3-rabbitmq-connection-issues)
+- **Advanced topics**: See [DATABASE_QUERIES.md](DATABASE_QUERIES.md) for SQL queries
 

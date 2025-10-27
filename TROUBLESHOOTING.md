@@ -265,7 +265,7 @@ timeout: 3600  # 1 hour
 2. Verify environment variables: `env | grep SPRING`
 3. Test individual services in isolation
 4. Check [INSTALLATION.md](INSTALLATION.md) for setup issues
-5. Review [DATABASE_SETUP.md](DATABASE_SETUP.md) for SQL query examples
+5. Review [DATABASE_QUERIES.md](DATABASE_QUERIES.md) for SQL query examples
 
 ## VM-Specific Issues
 

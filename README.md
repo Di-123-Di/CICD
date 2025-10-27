@@ -456,8 +456,8 @@ stages:
 **Note for Ubuntu VMs**: See [INSTALLATION.md](INSTALLATION.md#ubuntu-debian-vm-or-native) for detailed Ubuntu installation steps.
 
 **Reference**:
-- **[DATABASE_SETUP.md](DATABASE_SETUP.md)** - Database configuration details
-- **[RABBITMQ_SETUP.md](RABBITMQ_SETUP.md)** - RabbitMQ configuration details
+- **[DATABASE_QUERIES.md](DATABASE_QUERIES.md)** - SQL queries and database details
+- **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** - Database and RabbitMQ issues
 
 ## 📄 License
 

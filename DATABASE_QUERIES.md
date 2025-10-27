@@ -1,6 +1,6 @@
-# PostgreSQL Database Guide
+# SQL Queries Reference
 
-**Quick Note**: Database is already set up during installation. This guide is for **verification** and **advanced queries**.
+**Purpose**: Collection of useful SQL queries for exploring and analyzing the CI/CD pipeline database.
 
 **Related Guides**:
 - [INSTALLATION.md](INSTALLATION.md) - Database already created during installation

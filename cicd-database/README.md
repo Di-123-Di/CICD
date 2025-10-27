@@ -88,7 +88,9 @@ All execution entities use consistent status values:
 
 ## Database Setup
 
-For complete database setup instructions, see: **[DATABASE_SETUP.md](../../DATABASE_SETUP.md)**
+For complete installation instructions, see: **[INSTALLATION.md](../../INSTALLATION.md)**
+
+For SQL queries and database reference, see: **[DATABASE_QUERIES.md](../../DATABASE_QUERIES.md)**
 
 This includes:
 - PostgreSQL installation
@@ -114,7 +116,7 @@ Add the database module to your service:
 
 ### Configuration
 
-For detailed configuration instructions, see: **[DATABASE_SETUP.md](../../DATABASE_SETUP.md#application-configuration)**
+For configuration instructions, see: **[GETTING_STARTED.md](../../GETTING_STARTED.md)**
 
 ### Service Usage
 

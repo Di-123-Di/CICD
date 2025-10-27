@@ -6,7 +6,64 @@ This guide helps you run your first pipeline in 4 easy steps.
 
 Before starting, make sure you have:
 - ✅ Installed all dependencies (see [INSTALLATION.md](INSTALLATION.md))
-- ✅ Built the project: `./mvnw clean package`
+- ✅ Built all JAR packages
+
+### Build the Project
+
+```bash
+# Build all modules
+./mvnw clean install -DskipTests
+
+# Or build specific modules
+./mvnw clean package -pl cicd-pipeline-service
+./mvnw clean package -pl cicd-job-executor-service
+./mvnw clean package -pl cicd-cli
+```
+
+### Install CLI
+
+**macOS**:
+```bash
+# Use macOS-specific installer (no sudo required)
+./install-macos.sh
+
+# If PATH not updated, reload shell
+source ~/.zshrc
+
+# Verify installation
+cicd --version
+```
+
+**Linux/Ubuntu**:
+```bash
+# Use Linux installer (requires sudo)
+sudo ./install.sh
+
+# Verify installation
+cicd --version
+```
+
+**Windows** (WSL/Git Bash):
+```bash
+# Run Linux installer in WSL
+sudo ./install.sh
+
+# Or use Git Bash (may require additional setup)
+bash install.sh
+
+# Verify installation
+cicd --version
+```
+
+**What the scripts do**:
+- Build the project with `./mvnw clean package`
+- Create a global `cicd` command
+- Link the project directory for JAR file access
+
+**Note**: If installation fails, you can run the CLI directly:
+```bash
+java -jar cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar --help
+```
 
 ## Quick Start (4 Terminals)
 
@@ -26,7 +83,7 @@ sudo systemctl start rabbitmq-server
 ### Terminal 2: Start Pipeline Service
 
 ```bash
-# Set environment variables
+# Set environment variables (required)
 export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/cicd_db
 export SPRING_DATASOURCE_USERNAME=cicd_user
 export SPRING_DATASOURCE_PASSWORD=cicd_password
@@ -36,7 +93,8 @@ export SPRING_RABBITMQ_USERNAME=admin
 export SPRING_RABBITMQ_PASSWORD=admin
 
 # Start the service
-java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar
+cd cicd-pipeline-service
+java -jar target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar
 ```
 
 **Wait for**: `Started PipelineServiceApplication in X.XXX seconds`
@@ -44,11 +102,12 @@ java -jar cicd-pipeline-service/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar
 ### Terminal 3: Start Job Executor Service
 
 ```bash
-# Create .env file (first time only)
-cp env.example .env
+# Run setup script if .env doesn't exist
+./setup-docker-compose.sh
 
-# Edit .env if needed, then start
-docker-compose up job-executor-service
+# Start the service
+# Try 'docker compose' (V2), fallback to 'docker-compose' (V1)
+docker compose up job-executor-service || docker-compose up job-executor-service
 ```
 
 **Wait for**: `Started JobExecutorServiceApplication in X.XXX seconds`
@@ -56,21 +115,31 @@ docker-compose up job-executor-service
 ### Terminal 4: Run Your Pipeline
 
 ```bash
-# Navigate to your project directory
+# Navigate to your project directory (must be a git repository)
 cd /path/to/your/project
 
-# Run a pipeline
+# Run a pipeline (quotes needed for names with spaces)
 cicd run --name "My Pipeline"
+
+# Or without quotes if no spaces
+# cicd run --name MyPipeline
 ```
 
 ## Your First Pipeline Example
 
 ### 1. Create a Pipeline File
 
+**Note**: This example creates a Python-based pipeline. Make sure you have a Git repository first.
+
 ```bash
+# Navigate to your git repository (or create one)
+cd ~/my-project
+git init
+
+# Create pipeline file using Python
 mkdir -p .pipelines
-cat > .pipelines/my-pipeline.yaml << 'EOF'
-pipeline:
+python3 << 'EOF'
+pipeline_content = """pipeline:
   name: "My First Pipeline"
   description: "A simple test pipeline"
 
@@ -84,6 +153,7 @@ compile:
   - script:
     - echo "Compiling..."
     - echo "Build complete"
+    - python --version
 
 test:
   - stage: test
@@ -91,8 +161,15 @@ test:
   - script:
     - echo "Running tests..."
     - echo "All tests passed"
+    - python -c "print('Tests OK')"
   - needs:
     - compile
+"""
+
+with open('.pipelines/my-pipeline.yaml', 'w') as f:
+    f.write(pipeline_content)
+
+print("✓ Created .pipelines/my-pipeline.yaml")
 EOF
 ```
 
@@ -121,8 +198,9 @@ cicd dryrun .pipelines/my-pipeline.yaml
 
 ### Run a Pipeline
 ```bash
-# By pipeline name
+# By pipeline name (quotes needed if name has spaces)
 cicd run --name "My Pipeline"
+# Or without quotes: cicd run --name MyPipeline
 
 # By file path
 cicd run --file .pipelines/my-pipeline.yaml
@@ -142,6 +220,8 @@ cicd report --pipeline "My Pipeline" --run 1
 # Specific stage
 cicd report --pipeline "My Pipeline" --run 1 --stage "build"
 ```
+
+**Note**: Quotes around pipeline names are required when the name contains spaces. For single-word names, quotes are optional.
 
 ## Common Tasks
 
@@ -224,6 +304,6 @@ git stash
 ## Related Guides
 
 - [INSTALLATION.md](INSTALLATION.md) - Install dependencies
-- [CONFIGURATION.md](CONFIGURATION.md) - Configure environment variables
 - [TESTING.md](TESTING.md) - Run tests on the system
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Solve common issues
+- [DATABASE_QUERIES.md](DATABASE_QUERIES.md) - SQL queries for analyzing pipeline data
