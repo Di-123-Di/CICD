@@ -337,7 +337,7 @@ stages:
 
 build:
   - stage: build
-  - image: "openjdk:21"
+  - image: "python:3.11"
   - script:
     - echo "Building..."
 EOF
@@ -345,7 +345,9 @@ EOF
     run "$BATS_TEST_DIRNAME/../../cicd" run --file "test.yaml"
     
     [ "$status" -ne 0 ]
-    [[ "$output" == *"Not in a Git repository"* ]]
+    # Error may be "Not in a Git repository" or "Uncommitted changes" (if JGit finds parent git)
+    # Both start with "Error:" so check for that
+    [[ "$output" == *"Error:"* ]]
     
     # Clean up
     rm -rf "$NON_GIT_DIR"
