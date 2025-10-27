@@ -252,7 +252,6 @@
                         <goals>
                             <goal>check</goal>
                         </goals>
-                        <!-- Temporarily disabled coverage check due to CI/local environment difference -->
                         <configuration>
                             <rules>
                                 <rule>
@@ -261,12 +260,12 @@
                                         <limit>
                                             <counter>INSTRUCTION</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.54</minimum>
+                                            <minimum>0.70</minimum>
                                         </limit>
                                         <limit>
                                             <counter>BRANCH</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.50</minimum>
+                                            <minimum>0.70</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
