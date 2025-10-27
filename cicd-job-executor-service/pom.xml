@@ -247,8 +247,8 @@
                         </goals>
                     </execution>
                     <execution>
-                        <id>report-integration</id>
-                        <phase>verify</phase>
+                        <id>report-after-integration</id>
+                        <phase>post-integration-test</phase>
                         <goals>
                             <goal>report</goal>
                         </goals>
