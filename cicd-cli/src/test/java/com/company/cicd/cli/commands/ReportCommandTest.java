@@ -1,7 +1,6 @@
 package com.company.cicd.cli.commands;
 
 import com.company.cicd.cli.service.ReportService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.fusesource.jansi.Ansi;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -269,7 +268,7 @@ class ReportCommandTest {
     @Test
     void testIsTestEnvironment() {
         // Act
-        boolean result = reportCommand.isTestEnvironment();
+        boolean result = ReportCommand.isTestEnvironment();
 
         // Assert - should return true in test environment
         assertTrue(result);
@@ -380,6 +379,168 @@ class ReportCommandTest {
         // Arrange
         reportCommand.noColor = false;
         String line = "no-colon-here";
+        Ansi.Color keyColor = Ansi.Color.YELLOW;
+        Ansi.Color valueColor = Ansi.Color.WHITE;
+
+        // Act
+        String result = reportCommand.colorizeKeyValue(line, keyColor, valueColor);
+
+        // Assert
+        assertEquals(line, result);
+    }
+
+    @Test
+    void testRun_Success() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = null;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+
+        String expectedReport = "pipeline:\n  name: test-pipeline\n  runs: []";
+        when(mockReportService.getPipelineReport("test-pipeline")).thenReturn(expectedReport);
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getPipelineReport("test-pipeline");
+    }
+
+    @Test
+    void testRun_WithException() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = null;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+
+        when(mockReportService.getPipelineReport("test-pipeline"))
+                .thenThrow(new IllegalArgumentException("Pipeline not found"));
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getPipelineReport("test-pipeline");
+    }
+
+    @Test
+    void testRun_WithExceptionVerbose() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = null;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+        reportCommand.verbose = true;
+
+        when(mockReportService.getPipelineReport("test-pipeline"))
+                .thenThrow(new IllegalArgumentException("Pipeline not found"));
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getPipelineReport("test-pipeline");
+    }
+
+    @Test
+    void testRun_WithNoColor() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = null;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+        reportCommand.noColor = true;
+
+        String expectedReport = "pipeline:\n  name: test-pipeline\n  runs: []";
+        when(mockReportService.getPipelineReport("test-pipeline")).thenReturn(expectedReport);
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getPipelineReport("test-pipeline");
+    }
+
+    @Test
+    void testRun_WithColors() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = 1;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+        reportCommand.noColor = false;
+
+        String expectedReport = "pipeline:\nname: test-pipeline\nrun-no: 1\nstatus: success\ngit-repo: http://github.com/test/repo\ngit-branch: main\ngit-hash: abc123\nstart: 2024-01-01T00:00:00Z\nend: 2024-01-01T00:05:00Z\nstages:\n  - name: build\n    status: success\njobs:\n  - name: compile\n    status: success";
+        when(mockReportService.getRunReport("test-pipeline", 1)).thenReturn(expectedReport);
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getRunReport("test-pipeline", 1);
+    }
+
+    @Test
+    void testRun_WithEmptyLines() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = null;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+
+        String expectedReport = "pipeline:\n  name: test-pipeline\n\n  runs: []";
+        when(mockReportService.getPipelineReport("test-pipeline")).thenReturn(expectedReport);
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getPipelineReport("test-pipeline");
+    }
+
+    @Test
+    void testRun_WithYamlStructure() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = null;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+
+        String expectedReport = "pipeline:\n  runs:\n  stages:\n  jobs:";
+        when(mockReportService.getPipelineReport("test-pipeline")).thenReturn(expectedReport);
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getPipelineReport("test-pipeline");
+    }
+
+    @Test
+    void testRun_WithIndentation() throws Exception {
+        // Arrange
+        reportCommand.pipelineName = "test-pipeline";
+        reportCommand.runNo = null;
+        reportCommand.stageName = null;
+        reportCommand.jobName = null;
+
+        String expectedReport = "pipeline:\n  name: test-pipeline\n    runs: []";
+        when(mockReportService.getPipelineReport("test-pipeline")).thenReturn(expectedReport);
+
+        // Act
+        reportCommand.run();
+
+        // Assert
+        verify(mockReportService).getPipelineReport("test-pipeline");
+    }
+
+    @Test
+    void testColorizeKeyValue_WithNoColor() {
+        // Arrange
+        reportCommand.noColor = true;
+        String line = "name: test-value";
         Ansi.Color keyColor = Ansi.Color.YELLOW;
         Ansi.Color valueColor = Ansi.Color.WHITE;
 

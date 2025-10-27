@@ -122,7 +122,7 @@ public class RabbitMQJobProcessor {
             // Execute the job using DockerJobExecutor
             JobExecutionResponse response = dockerJobExecutor.executeJobSync(jobRequest);
             
-            if (response != null && response.getStatus() == JobStatus.SUCCESS) {
+            if (response.getStatus() == JobStatus.SUCCESS) {
                 logger.info("Job executed successfully: jobId={}, status={}", 
                            jobRequest.getJobId(), response.getStatus());
                 
@@ -140,13 +140,8 @@ public class RabbitMQJobProcessor {
                 
                 return true;
             } else {
-                String status;
-                if (response != null) {
-                    status = response.getStatus().toString();
-                } else {
-                    status = "null";
-                }
-                logger.warn("Job execution failed or returned unexpected status: jobId={}, status={}", 
+                String status = response.getStatus().toString();
+                logger.warn("Job execution failed or returned unexpected status: jobId={}, status={}",
                            jobRequest.getJobId(), status);
                 
                 // Mark stage and pipeline as failed
@@ -371,47 +366,6 @@ public class RabbitMQJobProcessor {
         publishJobStatus(jobRequest.getJobId(), JobStatus.FAILED, reason);
     }
 
-    /**
-     * Clears remaining messages for a failed stage.
-     * This method handles queue management when a stage fails.
-     *
-     * @param stageName the stage name that failed
-     */
-    private void clearStageMessages(String stageName) {
-        logger.info("Clearing remaining messages for failed stage: {}", stageName);
-        
-        try {
-            // Note: In a real implementation, you would need access to RabbitMQ management API
-            // or use RabbitTemplate to purge messages. For now, we log the action.
-            logger.info("Stage {} failed - remaining messages should be cleared from queue", stageName);
-            
-            // In a production environment, you would:
-            // 1. Cancel consumer for failed stage
-            // 2. Purge remaining messages from the queue
-            // 3. Update database status for all jobs in the stage
-            
-            // For now, we just mark all jobs in the stage as failed
-            markAllJobsInStageAsFailed(stageName);
-            
-        } catch (Exception e) {
-            logger.error("Error clearing messages for stage {}: {}", stageName, e.getMessage(), e);
-        }
-    }
-
-    /**
-     * Marks all jobs in a specific stage as failed.
-     * This is a simplified implementation for queue management.
-     *
-     * @param stageName the stage name
-     */
-    private void markAllJobsInStageAsFailed(String stageName) {
-        logger.info("Marking all jobs in stage {} as failed", stageName);
-        
-        // In a real implementation, you would query the database for all jobs in this stage
-        // and mark them as failed. For now, we just log the action.
-        logger.info("All jobs in stage {} should be marked as FAILED due to stage failure", stageName);
-    }
-    
     /**
      * Trigger immediate pipeline status check.
      * This method can be used to notify the pipeline service to check status immediately.

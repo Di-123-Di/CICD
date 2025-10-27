@@ -53,7 +53,8 @@ public class JobMessageConverter implements MessageConverter {
             String stage = (String) messageMap.get("stage");
             String pipelineName = (String) messageMap.get("pipelineName");
             String image = (String) messageMap.get("image");
-            String workingDirectory = (String) messageMap.get("workingDirectory");
+            // Note: workingDirectory from message is not used as we set it to "/workspace" below
+            // String workingDirectory = (String) messageMap.get("workingDirectory");
             String executionId = (String) messageMap.get("executionId");
             String branch = (String) messageMap.get("branch");
             String commit = (String) messageMap.get("commit");
@@ -116,6 +117,9 @@ public class JobMessageConverter implements MessageConverter {
 
             return jobRequest;
 
+        } catch (RuntimeException e) {
+            // Re-throw runtime exceptions as they indicate programming errors
+            throw e;
         } catch (Exception e) {
             logger.error("Failed to convert message to JobExecutionRequest: {}", e.getMessage(), e);
             throw new MessageConversionException("Failed to convert message to JobExecutionRequest", e);

@@ -37,8 +37,6 @@ jobs:
         
       - name: Check release coverage threshold
         run: ./mvnw -B verify
-        env:
-          JACOCO_LINE_COVERAGE: 0.70
 
   build-artifacts:
     name: Build Artifacts

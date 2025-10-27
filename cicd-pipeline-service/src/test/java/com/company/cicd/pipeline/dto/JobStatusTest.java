@@ -168,6 +168,7 @@ class JobStatusTest {
     }
 
     @Test
+    @SuppressWarnings("unlikely-arg-type")
     void equals_WithDifferentClass_ShouldReturnFalse() {
         // Given
         JobStatus jobStatus = new JobStatus("job-1", "Test Job", JobStatus.Status.SUCCESS, "Success");

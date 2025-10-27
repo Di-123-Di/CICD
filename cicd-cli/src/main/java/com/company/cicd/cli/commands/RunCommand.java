@@ -61,8 +61,6 @@ public class RunCommand implements Runnable {
 
     private final YamlParser yamlParser;
     private final PipelineValidator validator;
-    private final ExecutionPlanGenerator planGenerator; // retained for backwards compatibility; not used after service
-                                                        // integration
     private final PipelineServiceClient serviceClient;
 
     /**
@@ -71,7 +69,6 @@ public class RunCommand implements Runnable {
     public RunCommand() {
         this.yamlParser = new YamlParser();
         this.validator = null; // Will be initialized with filename in execute()
-        this.planGenerator = new ExecutionPlanGenerator();
         this.serviceClient = null; // Will be initialized with localhost URL in execute()
     }
 
@@ -80,15 +77,15 @@ public class RunCommand implements Runnable {
      *
      * @param yamlParser    the YAML parser to use
      * @param validator     the pipeline validator to use
-     * @param planGenerator the execution plan generator to use
+     * @param planGenerator the execution plan generator to use (deprecated, not used)
      * @param serviceClient the pipeline service client to use
      */
     public RunCommand(YamlParser yamlParser, PipelineValidator validator, ExecutionPlanGenerator planGenerator,
             PipelineServiceClient serviceClient) {
         this.yamlParser = yamlParser;
         this.validator = validator;
-        this.planGenerator = planGenerator;
         this.serviceClient = serviceClient;
+        // planGenerator parameter is ignored for backwards compatibility
     }
 
     @Override
@@ -152,16 +149,21 @@ public class RunCommand implements Runnable {
         }
 
         try {
+            // Resolve the pipeline file path first
+            Path resolvedPath = resolvePipelinePath();
+            String filename = resolvedPath.toString();
+            
+            // Use the pipeline file's directory as the working directory for Git operations
+            Path workingDirectory = resolvedPath.getParent();
+            if (workingDirectory == null) {
+                workingDirectory = Paths.get(System.getProperty("user.dir"));
+            }
+            
             // Validate Git state first - always check for uncommitted changes
-            // Check the current directory where the CLI is executed from
-            Path workingDirectory = Paths.get(System.getProperty("user.dir"));
+            // Check the directory where the pipeline file is located
             if (!validateGitState(workingDirectory)) {
                 return 1;
             }
-
-            // Resolve the pipeline file path
-            Path resolvedPath = resolvePipelinePath();
-            String filename = resolvedPath.toString();
 
             if (verbose) {
                 printVerboseInfo("Running pipeline: " + resolvedPath);
@@ -309,13 +311,19 @@ public class RunCommand implements Runnable {
             }
 
             // Capture Git metadata
+            // Use project root directory for Git operations, not pipeline file directory
+            Path projectRoot = workingDirectory.getParent();
+            if (projectRoot == null) {
+                projectRoot = workingDirectory;
+            }
+            
             String gitHash = null;
             String gitBranch = null;
             String gitRepo = null;
             try {
-                gitHash = GitUtil.getCurrentCommit(workingDirectory);
-                gitBranch = GitUtil.getCurrentBranch(workingDirectory);
-                gitRepo = GitUtil.getRepositoryUrl(workingDirectory);
+                gitHash = GitUtil.getCurrentCommit(projectRoot);
+                gitBranch = GitUtil.getCurrentBranch(projectRoot);
+                gitRepo = GitUtil.getRepositoryUrl(projectRoot);
                 
                 if (verbose) {
                     printVerboseInfo("Captured Git metadata:");
@@ -350,7 +358,8 @@ public class RunCommand implements Runnable {
                 }
             }
 
-            // Send pipeline execution request to service with working directory and Git metadata
+            // Send pipeline execution request to service with Git metadata
+            // Use pipeline file's directory as the base working directory, but let jobs override with their own
             PipelineExecutionRequest request = new PipelineExecutionRequest(
                     pipelineConfig.getName(),
                     pipelineConfig.getDescription(),

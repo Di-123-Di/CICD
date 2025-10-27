@@ -42,6 +42,9 @@ public class JobExecutionRequest {
     @JsonProperty("environment")
     private Map<String, String> environment;
 
+    @JsonProperty("volumeMounts")
+    private Map<String, String> volumeMounts;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -241,6 +244,32 @@ public class JobExecutionRequest {
         }
     }
 
+    /**
+     * Gets the volume mounts.
+     *
+     * @return the volume mounts
+     */
+    public Map<String, String> getVolumeMounts() {
+        if (volumeMounts != null) {
+            return new HashMap<>(volumeMounts);
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * Sets the volume mounts.
+     *
+     * @param volumeMounts the volume mounts
+     */
+    public void setVolumeMounts(Map<String, String> volumeMounts) {
+        if (volumeMounts != null) {
+            this.volumeMounts = new HashMap<>(volumeMounts);
+        } else {
+            this.volumeMounts = null;
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -257,12 +286,13 @@ public class JobExecutionRequest {
                Objects.equals(script, that.script) &&
                Objects.equals(needs, that.needs) &&
                Objects.equals(workingDirectory, that.workingDirectory) &&
-               Objects.equals(environment, that.environment);
+               Objects.equals(environment, that.environment) &&
+               Objects.equals(volumeMounts, that.volumeMounts);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(jobId, jobName, stage, image, script, needs, workingDirectory, environment);
+        return Objects.hash(jobId, jobName, stage, image, script, needs, workingDirectory, environment, volumeMounts);
     }
 
     @Override
@@ -276,6 +306,7 @@ public class JobExecutionRequest {
                 ", needs=" + needs +
                 ", workingDirectory='" + workingDirectory + '\'' +
                 ", environment=" + environment +
+                ", volumeMounts=" + volumeMounts +
                 '}';
     }
 }

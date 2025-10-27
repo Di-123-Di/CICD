@@ -181,4 +181,62 @@ public class StageExecutionTest {
         stageExecution.removeJobExecution(job);
         assertThat(job.getStageExecution()).isNull();
     }
+
+    @Test
+    void testGetJobExecutions_ReturnsDefensiveCopy() {
+        // Given
+        JobExecution job1 = new JobExecution("job-1", "compile", "build", "test-pipeline", testTime,
+                ExecutionStatus.PENDING, stageExecution);
+        JobExecution job2 = new JobExecution("job-2", "test", "build", "test-pipeline", testTime,
+                ExecutionStatus.PENDING, stageExecution);
+        
+        stageExecution.addJobExecution(job1);
+        stageExecution.addJobExecution(job2);
+
+        // When
+        List<JobExecution> retrieved = stageExecution.getJobExecutions();
+        
+        // Then
+        assertThat(retrieved).hasSize(2);
+        assertThat(retrieved).isNotSameAs(stageExecution.getJobExecutions());
+        
+        // Modify the returned list
+        retrieved.add(new JobExecution("job-3", "deploy", "build", "test-pipeline", testTime,
+                ExecutionStatus.PENDING, stageExecution));
+        
+        // Original list should not be affected
+        assertThat(stageExecution.getJobExecutions()).hasSize(2);
+    }
+
+    @Test
+    void testSetJobExecutions_WithNull_CreatesEmptyList() {
+        // When
+        stageExecution.setJobExecutions(null);
+        
+        // Then
+        assertThat(stageExecution.getJobExecutions()).isNotNull();
+        assertThat(stageExecution.getJobExecutions()).isEmpty();
+    }
+
+    @Test
+    void testSetJobExecutions_CreatesDefensiveCopy() {
+        // Given
+        List<JobExecution> jobs = new ArrayList<>();
+        JobExecution job1 = new JobExecution("job-1", "compile", "build", "test-pipeline", testTime,
+                ExecutionStatus.PENDING, stageExecution);
+        jobs.add(job1);
+        
+        // When
+        stageExecution.setJobExecutions(jobs);
+        
+        // Then
+        assertThat(stageExecution.getJobExecutions()).hasSize(1);
+        
+        // Modify the original list
+        jobs.add(new JobExecution("job-2", "test", "build", "test-pipeline", testTime,
+                ExecutionStatus.PENDING, stageExecution));
+        
+        // Internal list should not be affected
+        assertThat(stageExecution.getJobExecutions()).hasSize(1);
+    }
 }

@@ -261,6 +261,7 @@ class PipelineExecutionResponseTest {
     }
 
     @Test
+    @SuppressWarnings("unlikely-arg-type")
     void equals_WithDifferentClass_ShouldReturnFalse() {
         // Given
         PipelineExecutionResponse response = new PipelineExecutionResponse("exec-1", "SUCCESS", "Completed");

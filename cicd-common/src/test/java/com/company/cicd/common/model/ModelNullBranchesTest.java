@@ -98,7 +98,7 @@ public class ModelNullBranchesTest {
         assertThat(st1.equals(null)).isFalse();
 
         // Test equals with different class
-        assertThat(st1.equals("not a stage")).isFalse();
+        assertThat(st1.equals(new Object())).isFalse();
 
         // Test equals with different stage
         Stage st2 = new Stage("different", Arrays.asList(new Job()));

@@ -1,7 +1,6 @@
 package com.company.cicd.jobexecutor.service;
 
 import com.company.cicd.jobexecutor.model.JobExecutionRequest;
-import com.company.cicd.jobexecutor.model.JobStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -20,7 +20,6 @@ import org.springframework.test.context.TestPropertySource;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -38,7 +37,7 @@ import static org.mockito.Mockito.*;
     "spring.rabbitmq.host=localhost",
     "spring.rabbitmq.port=5672"
 })
-class EndToEndIntegrationTest {
+class EndToEndTest {
 
     @MockBean
     private RabbitMQJobPublisher rabbitMQJobPublisher;

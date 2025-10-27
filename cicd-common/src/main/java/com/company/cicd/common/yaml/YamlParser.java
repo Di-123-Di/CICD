@@ -113,7 +113,6 @@ public class YamlParser {
                            config.setStages(stages);
                        } else if (config.getStagesRaw() instanceof List) {
                            // Check if stages is a list of Stage objects
-                           @SuppressWarnings("unchecked")
                            List<?> stagesList = (List<?>) config.getStagesRaw();
                            if (!stagesList.isEmpty() && stagesList.get(0) instanceof Stage) {
                                // This is the nested format: stages with embedded jobs
@@ -210,9 +209,12 @@ public class YamlParser {
                 String image = (String) jobMap.get("image");
                 Object scriptObj = jobMap.get("script");
                 Object needsObj = jobMap.get("needs");
+                String workingDirectory = (String) jobMap.get("workingDirectory");
+                Object volumeMountsObj = jobMap.get("volumeMounts");
                 
                 List<String> script = null;
                 List<String> needs = null;
+                Map<String, String> volumeMounts = null;
                 
                 if (scriptObj instanceof String) {
                     // Single script command
@@ -229,6 +231,12 @@ public class YamlParser {
                     needs = needsList;
                 }
                 
+                if (volumeMountsObj instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, String> volumeMountsMap = (Map<String, String>) volumeMountsObj;
+                    volumeMounts = volumeMountsMap;
+                }
+                
                 if (stageName != null) {
                     // Create Job object
                     Job job = new Job(jobName, stageName, script);
@@ -237,6 +245,12 @@ public class YamlParser {
                     }
                     if (needs != null) {
                         job.setNeeds(needs);
+                    }
+                    if (workingDirectory != null) {
+                        job.setWorkingDirectory(workingDirectory);
+                    }
+                    if (volumeMounts != null) {
+                        job.setVolumeMounts(volumeMounts);
                     }
 
                     // Add to stage

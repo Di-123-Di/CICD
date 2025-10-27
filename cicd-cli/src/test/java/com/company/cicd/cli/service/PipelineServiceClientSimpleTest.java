@@ -1,7 +1,6 @@
 package com.company.cicd.cli.service;
 
 import com.company.cicd.cli.dto.JobExecutionRequest;
-import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -78,5 +77,49 @@ class PipelineServiceClientSimpleTest {
         PipelineServiceClient unreachableClient = new PipelineServiceClient("http://localhost:9999");
         boolean isHealthy = unreachableClient.isHealthy();
         assertFalse(isHealthy);
+    }
+
+    @Test
+    void testExecutePipelineOverload_ThrowsException_WhenServiceUnreachable() {
+        // Test the overloaded executePipeline method
+        List<JobExecutionRequest> jobs = Arrays.asList();
+        assertThrows(Exception.class, () -> {
+            client.executePipeline("test-pipeline", "Test description", jobs, "/tmp");
+        });
+    }
+
+    @Test
+    void testExecutePipelineOverload_WithNullPipelineName_ThrowsException() {
+        // Test with null pipeline name
+        List<JobExecutionRequest> jobs = Arrays.asList();
+        assertThrows(Exception.class, () -> {
+            client.executePipeline(null, "Test description", jobs, "/tmp");
+        });
+    }
+
+    @Test
+    void testExecutePipelineOverload_WithEmptyPipelineName_ThrowsException() {
+        // Test with empty pipeline name
+        List<JobExecutionRequest> jobs = Arrays.asList();
+        assertThrows(Exception.class, () -> {
+            client.executePipeline("", "Test description", jobs, "/tmp");
+        });
+    }
+
+    @Test
+    void testExecutePipelineOverload_WithNullJobs_ThrowsException() {
+        // Test with null jobs
+        assertThrows(Exception.class, () -> {
+            client.executePipeline("test-pipeline", "Test description", null, "/tmp");
+        });
+    }
+
+    @Test
+    void testExecutePipelineOverload_WithNullWorkingDirectory_ThrowsException() {
+        // Test with null working directory
+        List<JobExecutionRequest> jobs = Arrays.asList();
+        assertThrows(Exception.class, () -> {
+            client.executePipeline("test-pipeline", "Test description", jobs, null);
+        });
     }
 }

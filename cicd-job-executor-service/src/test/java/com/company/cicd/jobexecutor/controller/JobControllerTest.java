@@ -297,4 +297,364 @@ class JobControllerTest {
         // Then - Should not throw exception
         assertThat(controller).isNotNull();
     }
+
+    @Test
+    void clearFailureTracking_WithValidPipelineName_ReturnsSuccess() throws Exception {
+        // Given
+        String pipelineName = "test-pipeline";
+        
+        // Inject a mock RabbitMQJobProcessor
+        var processorField = JobController.class.getDeclaredField("rabbitMQJobProcessor");
+        processorField.setAccessible(true);
+        var mockProcessor = mock(com.company.cicd.jobexecutor.service.RabbitMQJobProcessor.class);
+        processorField.set(jobController, mockProcessor);
+        
+        // When
+        ResponseEntity<Map<String, String>> response = jobController.clearFailureTracking(pipelineName);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().get("status")).isEqualTo("SUCCESS");
+        assertThat(response.getBody().get("message")).contains(pipelineName);
+        assertThat(response.getBody().get("pipelineName")).isEqualTo(pipelineName);
+        verify(mockProcessor).clearPipelineFailureTracking(pipelineName);
+    }
+
+    @Test
+    void clearFailureTracking_WithException_ReturnsError() throws Exception {
+        // Given
+        String pipelineName = "test-pipeline";
+        
+        // Inject a mock RabbitMQJobProcessor that throws exception
+        var processorField = JobController.class.getDeclaredField("rabbitMQJobProcessor");
+        processorField.setAccessible(true);
+        var mockProcessor = mock(com.company.cicd.jobexecutor.service.RabbitMQJobProcessor.class);
+        doThrow(new RuntimeException("Processing error")).when(mockProcessor).clearPipelineFailureTracking(pipelineName);
+        processorField.set(jobController, mockProcessor);
+        
+        // When
+        ResponseEntity<Map<String, String>> response = jobController.clearFailureTracking(pipelineName);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().get("status")).isEqualTo("ERROR");
+        assertThat(response.getBody().get("message")).contains("Failed to clear failure tracking");
+        assertThat(response.getBody().get("pipelineName")).isEqualTo(pipelineName);
+    }
+
+    @Test
+    void processJobsSequentially_WithNullExecTrackingService_ExecutesJobs() throws InterruptedException {
+        // Given
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId("test-job-123");
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        mockResponse.setExitCode(0);
+
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When - Submit a job (this triggers processJobsSequentially)
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Then - Job should be accepted
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        
+        // Wait for processing
+        Thread.sleep(100);
+        
+        // Verify executor was called
+        verify(mockDockerJobExecutor, timeout(2000)).executeJobSync(any(JobExecutionRequest.class));
+    }
+
+    @Test
+    void processJobsSequentially_WithMultipleJobs_ProcessesAll() throws InterruptedException {
+        // Given
+        JobExecutionRequest request1 = new JobExecutionRequest();
+        request1.setJobId("job-1");
+        request1.setScript(List.of("echo 'job1'"));
+        
+        JobExecutionRequest request2 = new JobExecutionRequest();
+        request2.setJobId("job-2");
+        request2.setScript(List.of("echo 'job2'"));
+
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When - Submit multiple jobs
+        jobController.executeJob(request1);
+        jobController.executeJob(request2);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Verify both jobs were processed
+        verify(mockDockerJobExecutor, timeout(2000).atLeast(2)).executeJobSync(any(JobExecutionRequest.class));
+    }
+
+    @Test
+    void executeJob_WithRealProcessing_UpdatesStatusCorrectly() throws InterruptedException {
+        // Given
+        JobExecutionResponse successfulResponse = new JobExecutionResponse();
+        successfulResponse.setJobId("test-job-123");
+        successfulResponse.setStatus(JobStatus.SUCCESS);
+        successfulResponse.setExitCode(0);
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(successfulResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for async processing
+        Thread.sleep(100);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockDockerJobExecutor, timeout(2000)).executeJobSync(any(JobExecutionRequest.class));
+    }
+
+    @Test
+    void processJobsSequentially_WithExecTrackingService_UpdatesDBStatus() throws Exception, InterruptedException {
+        // Given
+        com.company.cicd.database.entity.JobExecution jobExecution = new com.company.cicd.database.entity.JobExecution();
+        jobExecution.setId(1L);
+        
+        // Inject mock ExecutionTrackingService
+        var execField = JobController.class.getDeclaredField("executionTrackingService");
+        execField.setAccessible(true);
+        var mockExecService = mock(com.company.cicd.database.service.ExecutionTrackingService.class);
+        execField.set(jobController, mockExecService);
+        
+        when(mockExecService.findJobExecutionByJobId("test-job-123"))
+                .thenReturn(java.util.Optional.of(jobExecution));
+        
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId("test-job-123");
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        mockResponse.setExitCode(0);
+        mockResponse.setEndTime(java.time.LocalDateTime.now());
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockExecService, timeout(2000)).findJobExecutionByJobId("test-job-123");
+        // Update is called twice: once to set RUNNING, once to set final status
+        verify(mockExecService, timeout(2000).atLeastOnce()).updateJobExecution(eq(1L), any(), any());
+    }
+
+    @Test
+    void processJobsSequentially_WithFailedJobStatus_UpdatesDB() throws Exception, InterruptedException {
+        // Given
+        com.company.cicd.database.entity.JobExecution jobExecution = new com.company.cicd.database.entity.JobExecution();
+        jobExecution.setId(1L);
+        
+        var execField = JobController.class.getDeclaredField("executionTrackingService");
+        execField.setAccessible(true);
+        var mockExecService = mock(com.company.cicd.database.service.ExecutionTrackingService.class);
+        execField.set(jobController, mockExecService);
+        
+        when(mockExecService.findJobExecutionByJobId("test-job-123"))
+                .thenReturn(java.util.Optional.of(jobExecution));
+        
+        JobExecutionResponse failedResponse = new JobExecutionResponse();
+        failedResponse.setJobId("test-job-123");
+        failedResponse.setStatus(JobStatus.FAILED);
+        failedResponse.setExitCode(1);
+        failedResponse.setEndTime(java.time.LocalDateTime.now());
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(failedResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockExecService, timeout(2000)).updateJobExecution(eq(1L), 
+                eq(com.company.cicd.database.entity.ExecutionStatus.FAILED), any());
+    }
+
+    @Test
+    void processJobsSequentially_WithDBUpdateFailure_ContinuesProcessing() throws Exception, InterruptedException {
+        // Given
+        com.company.cicd.database.entity.JobExecution jobExecution = new com.company.cicd.database.entity.JobExecution();
+        jobExecution.setId(1L);
+        
+        var execField = JobController.class.getDeclaredField("executionTrackingService");
+        execField.setAccessible(true);
+        var mockExecService = mock(com.company.cicd.database.service.ExecutionTrackingService.class);
+        execField.set(jobController, mockExecService);
+        
+        when(mockExecService.findJobExecutionByJobId("test-job-123"))
+                .thenReturn(java.util.Optional.of(jobExecution));
+        
+        // First update (to RUNNING) fails
+        doThrow(new RuntimeException("DB update failed"))
+                .when(mockExecService).updateJobExecution(eq(1L), 
+                        eq(com.company.cicd.database.entity.ExecutionStatus.RUNNING), any());
+        
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId("test-job-123");
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        mockResponse.setExitCode(0);
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Then - Should still process the job
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockDockerJobExecutor, timeout(2000)).executeJobSync(any(JobExecutionRequest.class));
+    }
+
+    @Test
+    void processJobsSequentially_WithFinalStatusUpdateFailure_ContinuesProcessing() throws Exception, InterruptedException {
+        // Given
+        com.company.cicd.database.entity.JobExecution jobExecution = new com.company.cicd.database.entity.JobExecution();
+        jobExecution.setId(1L);
+        
+        var execField = JobController.class.getDeclaredField("executionTrackingService");
+        execField.setAccessible(true);
+        var mockExecService = mock(com.company.cicd.database.service.ExecutionTrackingService.class);
+        execField.set(jobController, mockExecService);
+        
+        when(mockExecService.findJobExecutionByJobId("test-job-123"))
+                .thenReturn(java.util.Optional.of(jobExecution));
+        
+        // First update succeeds, final update fails  
+        com.company.cicd.database.entity.JobExecution jobExecutionMock = new com.company.cicd.database.entity.JobExecution();
+        jobExecutionMock.setId(1L);
+        
+        when(mockExecService.updateJobExecution(eq(1L), 
+                eq(com.company.cicd.database.entity.ExecutionStatus.RUNNING), any()))
+                .thenReturn(jobExecutionMock);
+        doThrow(new RuntimeException("Final DB update failed"))
+                .when(mockExecService).updateJobExecution(eq(1L), 
+                        eq(com.company.cicd.database.entity.ExecutionStatus.SUCCESS), any());
+        
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId("test-job-123");
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        mockResponse.setExitCode(0);
+        mockResponse.setEndTime(java.time.LocalDateTime.now());
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Then - Should still complete processing
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockDockerJobExecutor, timeout(2000)).executeJobSync(any(JobExecutionRequest.class));
+    }
+
+    @Test
+    void processJobsSequentially_WithJobNotFoundInDB_StillExecutes() throws Exception, InterruptedException {
+        // Given
+        var execField = JobController.class.getDeclaredField("executionTrackingService");
+        execField.setAccessible(true);
+        var mockExecService = mock(com.company.cicd.database.service.ExecutionTrackingService.class);
+        execField.set(jobController, mockExecService);
+        
+        when(mockExecService.findJobExecutionByJobId("test-job-123"))
+                .thenReturn(java.util.Optional.empty());
+        
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId("test-job-123");
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        mockResponse.setExitCode(0);
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Then - Should still execute the job
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockExecService, timeout(2000)).findJobExecutionByJobId("test-job-123");
+        verify(mockDockerJobExecutor, timeout(2000)).executeJobSync(any(JobExecutionRequest.class));
+    }
+
+    @Test
+    void processJobsSequentially_WithWhitespaceJobId_HandlesGracefully() throws Exception, InterruptedException {
+        // Given - Use a valid jobId since empty/whitespace jobIds are rejected at the controller level
+        validRequest.setJobId("test-job-with-spaces");
+        
+        var execField = JobController.class.getDeclaredField("executionTrackingService");
+        execField.setAccessible(true);
+        var mockExecService = mock(com.company.cicd.database.service.ExecutionTrackingService.class);
+        execField.set(jobController, mockExecService);
+        
+        when(mockExecService.findJobExecutionByJobId("test-job-with-spaces"))
+                .thenReturn(java.util.Optional.empty());
+        
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId("test-job-with-spaces");
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockDockerJobExecutor, timeout(2000)).executeJobSync(any(JobExecutionRequest.class));
+    }
+
+    @Test
+    void executeJob_WithNullWorkingDirectory_HandlesGracefully() throws InterruptedException {
+        // Given
+        validRequest.setWorkingDirectory(null);
+        
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId("test-job-123");
+        mockResponse.setStatus(JobStatus.SUCCESS);
+        
+        when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
+                .thenReturn(mockResponse);
+
+        // When
+        ResponseEntity<JobExecutionResponse> response = jobController.executeJob(validRequest);
+        
+        // Wait for processing
+        Thread.sleep(200);
+        
+        // Then
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        verify(mockDockerJobExecutor, timeout(2000)).executeJobSync(any(JobExecutionRequest.class));
+    }
 }

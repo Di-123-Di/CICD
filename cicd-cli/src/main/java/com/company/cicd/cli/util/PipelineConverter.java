@@ -35,6 +35,8 @@ public class PipelineConverter {
                                 job.getImage(),
                                 job.getScript(),
                                 job.getNeeds());
+                        jobRequest.setWorkingDirectory(job.getWorkingDirectory());
+                        jobRequest.setVolumeMounts(job.getVolumeMounts());
                         jobs.add(jobRequest);
                     }
                 }
