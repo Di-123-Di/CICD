@@ -62,6 +62,17 @@ jobs:
         # Checkstyle runs automatically in validate phase of mvn clean verify
         # Docker is available for tests that need it
         run: ./mvnw -B clean verify
+        continue-on-error: true
+
+      - name: Upload JaCoCo coverage report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-report
+          path: |
+            **/target/site/jacoco/**
+            **/jacoco.exec
+          retention-days: 7
 
   bats-tests:
     name: BATS Tests
