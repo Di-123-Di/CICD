@@ -439,6 +439,62 @@ find . -name "*.jar" -type f | grep -E "(cicd-cli|cicd-common|cicd-database|cicd
 ls -la */target/*.jar
 ```
 
+## Docker Compose Configuration
+
+Before starting the CI/CD services, you need to configure Docker Compose for your environment (macOS Docker Desktop, Linux VM, or Windows Docker Desktop).
+
+### 1. Auto-Setup (Recommended)
+
+```bash
+# Run the setup script to auto-detect environment and create docker-compose.yml
+./setup-docker-compose.sh
+
+# The script will:
+# - Detect your operating system (macOS, Linux, or Windows)
+# - Create the appropriate docker-compose.yml configuration
+# - Pull required Docker images (python:3.11, node:18, etc.)
+# - Create a .env file if it doesn't exist
+```
+
+**Expected Output:**
+```
+============================================
+CI/CD Docker Compose Environment Setup
+============================================
+
+✓ Detected: Linux
+Creating docker-compose.yml for linux environment...
+✓ Successfully created docker-compose.yml for linux
+✓ Created .env file
+Pulling required Docker images...
+Setup Complete!
+```
+
+### 2. Manual Configuration
+
+If you need to manually configure for a specific environment:
+
+```bash
+# For Linux VMs (UTM, VirtualBox, VMware, Cloud VMs)
+cp docker-compose.linux.yml docker-compose.yml
+
+# For macOS Docker Desktop
+cp docker-compose.macos.yml docker-compose.yml
+
+# For Windows Docker Desktop
+cp docker-compose.windows.yml docker-compose.yml
+```
+
+### 3. Verify Configuration
+
+```bash
+# Check which configuration is active
+head -5 docker-compose.yml
+
+# Linux VMs should show: network_mode: host
+# macOS/Windows should show: SPRING_RABBITMQ_HOST=host.docker.internal
+```
+
 ## Starting CI/CD Services
 
 Before running integration tests, you need to start the CI/CD services. The integration tests require the Pipeline Service and Job Executor Service to be running.
@@ -479,7 +535,7 @@ Started PipelineServiceApplication in X.XXX seconds (JVM running for X.XXX)
 
 #### Start Job Executor Service
 ```bash
-# Run with Docker Compose (recommended)
+# Start the service
 docker compose up job-executor-service
 ```
 
@@ -504,42 +560,7 @@ psql -U cicd_user -d cicd_db -c "SELECT 'PostgreSQL is running' as status;"
 sudo rabbitmqctl status
 ```
 
-### 3. Service Architecture
-
-```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│ Pipeline Service│    │ Job Executor    │    │ PostgreSQL      │
-│ Port: 8080      │◄──►│ Service         │◄──►│ Port: 5432      │
-│                 │    │ Port: 8082      │    │                 │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
-         │                       │
-         │                       │
-         ▼                       ▼
-┌─────────────────┐    ┌─────────────────┐
-│ RabbitMQ        │    │ Docker          │
-│ Port: 5672      │    │ (for containers)│
-│ Management: 15672│    │                 │
-└─────────────────┘    └─────────────────┘
-```
-
-### 4. Running Services in Background
-
-If you want to run services in the background:
-
-```bash
-# Start Pipeline Service in background
-cd cicd-pipeline-service
-nohup java -jar target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar > pipeline-service.log 2>&1 &
-
-# Start Job Executor Service in background
-cd ../cicd-job-executor-service
-nohup java -jar target/cicd-job-executor-service-1.0.0-SNAPSHOT.jar > job-executor-service.log 2>&1 &
-
-# Check if services are running
-ps aux | grep java
-```
-
-### 5. Stop Services
+### 3. Stop Services
 
 ```bash
 # Stop Pipeline Service
@@ -791,67 +812,6 @@ find . -name "spotbugsXml.xml" -exec grep -l "BugInstance" {} \;
 find . -name "checkstyle.html" -o -name "spotbugs.html"
 ```
 
-## Issue Reporting
-
-### 1. Build Issues
-
-If any build fails, report the following information:
-
-```bash
-# Capture build failure details
-echo "=== Build Failure Report ===" > build-failure-report.txt
-echo "Date: $(date)" >> build-failure-report.txt
-echo "OS: $(lsb_release -a)" >> build-failure-report.txt
-echo "Java Version: $(java -version 2>&1)" >> build-failure-report.txt
-echo "Maven Version: $(mvn -version)" >> build-failure-report.txt
-echo "Docker Version: $(docker --version)" >> build-failure-report.txt
-echo "" >> build-failure-report.txt
-echo "Build Command: ./mvnw clean package" >> build-failure-report.txt
-echo "Error Output:" >> build-failure-report.txt
-./mvnw clean package 2>&1 | tee -a build-failure-report.txt
-```
-
-### 2. Test Failure Issues
-
-If any tests fail, report the following information:
-
-```bash
-# Capture test failure details
-echo "=== Test Failure Report ===" > test-failure-report.txt
-echo "Date: $(date)" >> test-failure-report.txt
-echo "Failed Test Command: ./mvnw test" >> test-failure-report.txt
-echo "Error Output:" >> test-failure-report.txt
-./mvnw test 2>&1 | tee -a test-failure-report.txt
-```
-
-### 3. Coverage Issues
-
-If coverage reports cannot be generated:
-
-```bash
-# Capture coverage failure details
-echo "=== Coverage Failure Report ===" > coverage-failure-report.txt
-echo "Date: $(date)" >> coverage-failure-report.txt
-echo "Coverage Command: ./mvnw clean verify -Pcoverage-report" >> coverage-failure-report.txt
-echo "Error Output:" >> coverage-failure-report.txt
-./mvnw clean verify -Pcoverage-report 2>&1 | tee -a coverage-failure-report.txt
-```
-
-### 4. Static Analysis Issues
-
-If static analysis reports cannot be generated:
-
-```bash
-# Capture static analysis failure details
-echo "=== Static Analysis Failure Report ===" > static-analysis-failure-report.txt
-echo "Date: $(date)" >> static-analysis-failure-report.txt
-echo "Checkstyle Command: ./mvnw checkstyle:check" >> static-analysis-failure-report.txt
-echo "SpotBugs Command: ./mvnw spotbugs:check" >> static-analysis-failure-report.txt
-echo "Error Output:" >> static-analysis-failure-report.txt
-./mvnw checkstyle:check 2>&1 | tee -a static-analysis-failure-report.txt
-./mvnw spotbugs:check 2>&1 | tee -a static-analysis-failure-report.txt
-```
-
 ## Troubleshooting
 
 ### 1. Common Build Issues
@@ -991,10 +951,8 @@ EOF
 # Run with Linux-compatible configuration
 docker compose up job-executor-service
 
-# Method 2: Override environment variables
-docker compose up job-executor-service -e SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/cicd_db -e SPRING_RABBITMQ_HOST=localhost
 
-# Method 3: Configure PostgreSQL to accept Docker connections
+# Method 2 Configure PostgreSQL to accept Docker connections
 # First, ensure Docker permissions are set up
 sudo usermod -aG docker $USER
 newgrp docker
@@ -1039,9 +997,6 @@ services:
       - SPRING_RABBITMQ_HOST=$DOCKER_GATEWAY
 EOF
 
-# Method 4: Run service directly without Docker
-cd cicd-job-executor-service
-java -jar target/cicd-job-executor-service-1.0.0-SNAPSHOT.jar
 ```
 
 **Verification:**
