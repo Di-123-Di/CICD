@@ -2,6 +2,14 @@
 
 A comprehensive Java-based CI/CD pipeline system with CLI validation, microservice architecture, and Docker-based job execution.
 
+## 📖 Getting Started
+
+**New to this project?** Start here:
+
+- **Installation**: See [INSTALLATION.md](INSTALLATION.md) for step-by-step setup instructions (PostgreSQL, RabbitMQ, Docker)
+- **Quick Start**: See [GETTING_STARTED.md](GETTING_STARTED.md) to run your first pipeline
+- **Troubleshooting**: See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) if you encounter issues
+
 ## 🚀 Quick Start
 
 ### Prerequisites
