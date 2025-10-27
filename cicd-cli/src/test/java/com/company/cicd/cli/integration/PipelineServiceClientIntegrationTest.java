@@ -4,7 +4,6 @@ import com.company.cicd.cli.dto.JobExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import com.company.cicd.cli.service.PipelineServiceClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
