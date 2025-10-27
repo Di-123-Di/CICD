@@ -628,15 +628,18 @@ docker compose down
 ```
 
 ### 3. BATS Integration Tests
-
 ```bash
-# Run BATS tests
+# Run BATS unit tests (no services running)
 ./run-bats-tests.sh
 
-# Run individual BATS test files
+# Run individual BATS unit test files
 bats tests/bats/cli.bats
 bats tests/bats/verify.bats
 bats tests/bats/dryrun.bats
+
+# Run BATS integration tests (requires services running)
+# First start Pipeline Service and Job Executor Service, then:
+bats tests/bats/run.bats
 bats tests/bats/report.bats
 ```
 
@@ -650,7 +653,7 @@ Setting up Bats test environment...
 Environment setup complete
 
 Running BATS unit tests (cli, verify, dryrun)...
-Note: Skipping 'run' command integration tests (require services)
+Note: Skipping 'run' and 'report' integration tests (require services)
 
  ✓ CLI help command works
  ✓ CLI version command works
@@ -661,17 +664,6 @@ Note: Skipping 'run' command integration tests (require services)
 ========================================
 All unit tests passed! ✓
 ========================================
-```
-
-### 4. End-to-End Tests
-
-```bash
-# Run comprehensive E2E tests
-./tests/run-e2e-tests.sh
-
-# Run specific E2E test components
-mvn test -Dtest=EndToEndIntegrationTest -pl cicd-pipeline-service
-mvn test -Dtest=SystemFlowIntegrationTest -pl cicd-job-executor-service
 ```
 
 ## Code Coverage Analysis

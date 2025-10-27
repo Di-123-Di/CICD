@@ -243,3 +243,6 @@ database-config.env
 !env.example
 
 !database-config.env
+# Erlang/RabbitMQ crash dumps
+erl_crash.dump
+*.dump

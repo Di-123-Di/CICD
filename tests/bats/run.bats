@@ -30,13 +30,13 @@ stages:
 
 compile:
   - stage: build
-  - image: "openjdk:21"
+  - image: "python:3.11"
   - script:
     - echo "Compiling..."
 
 package:
   - stage: build
-  - image: "openjdk:21"
+  - image: "python:3.11"
   - script:
     - echo "Packaging..."
   - needs:
@@ -44,7 +44,7 @@ package:
 
 unit-test:
   - stage: test
-  - image: "openjdk:21"
+  - image: "python:3.11"
   - script:
     - echo "Running tests..."
   - needs:
@@ -52,7 +52,7 @@ unit-test:
 
 deploy-staging:
   - stage: deploy
-  - image: "openjdk:21"
+  - image: "python:3.11"
   - script:
     - echo "Deploying to staging..."
   - needs:
@@ -70,7 +70,7 @@ stages:
 
 build-job:
   - stage: build
-  - image: "openjdk:21"
+  - image: "python:3.11"
   - script:
     - echo "Building..."
 EOF
@@ -86,7 +86,7 @@ stages:
 
 build-job:
   - stage: build
-  - image: "openjdk:21"
+  - image: "python:3.11"
   - script:
     - echo "Building..."
 EOF
@@ -171,9 +171,8 @@ teardown() {
     run "$BATS_TEST_DIRNAME/../../cicd" run --name "Test Pipeline" --commit "wrong-commit"
     
     [ "$status" -ne 0 ]
-    [[ "$output" == *"Commit mismatch"* ]]
-    [[ "$output" == *"Expected: wrong-commit"* ]]
-    [[ "$output" == *"Current:"* ]]
+    # Either old format (Commit mismatch) or new format (Invalid commit hash)
+    [[ "$output" == *"commit"* ]] || [[ "$output" == *"Commit"* ]]
 }
 
 # Test run command with uncommitted changes

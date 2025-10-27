@@ -2,7 +2,7 @@
 
 # Script to run Bats unit tests for the TB-CICD project
 # This script runs only the unit tests (CLI, verify, dryrun)
-# For integration tests (run command), use TESTING_GUIDE.md
+# For integration tests (run and report commands require services), use TESTING_GUIDE.md
 
 set -e
 
@@ -45,18 +45,19 @@ fi
 echo -e "${GREEN}Environment setup complete${NC}"
 echo ""
 echo -e "${YELLOW}Running BATS unit tests (cli, verify, dryrun)...${NC}"
-echo -e "${YELLOW}Note: Skipping 'run' command integration tests (require services)${NC}"
+echo -e "${YELLOW}Note: Skipping 'run' and 'report' command tests (require services)${NC}"
 echo ""
 
-# Run only unit test files (exclude run.bats which requires services)
+# Run only unit test files (exclude run.bats and report.bats which require services)
 if bats tests/bats/cli.bats tests/bats/verify.bats tests/bats/dryrun.bats; then
     echo ""
     echo -e "${GREEN}========================================${NC}"
     echo -e "${GREEN}All unit tests passed! ✓${NC}"
     echo -e "${GREEN}========================================${NC}"
     echo ""
-    echo -e "${BLUE}For integration tests with Pipeline Service:${NC}"
-    echo -e "  See: ${YELLOW}TESTING_GUIDE.md${NC}"
+    echo -e "${BLUE}For integration tests (run.bats and report.bats):${NC}"
+    echo -e "  Start services first: Pipeline Service and Job Executor Service${NC}"
+    echo -e "  Then run: ${YELLOW}bats tests/bats/run.bats${NC} or ${YELLOW}bats tests/bats/report.bats${NC}"
     echo ""
     exit 0
 else
