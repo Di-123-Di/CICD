@@ -37,7 +37,7 @@ import static org.mockito.Mockito.*;
     "spring.rabbitmq.host=localhost",
     "spring.rabbitmq.port=5672"
 })
-class EndToEndIntegrationTest {
+class EndToEndTest {
 
     @MockBean
     private RabbitMQJobPublisher rabbitMQJobPublisher;

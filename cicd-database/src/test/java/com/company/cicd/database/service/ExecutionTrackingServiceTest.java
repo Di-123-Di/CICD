@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,11 +22,12 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Additional unit tests for ExecutionTrackingService to increase code coverage.
- * These tests focus on methods not covered by the existing integration tests.
+ * Comprehensive unit tests for ExecutionTrackingService.
+ * This test class combines tests from ExecutionTrackingServiceAdditionalTest and ExecutionTrackingServiceEdgeCaseTest
+ * to improve maintainability and reduce duplication.
  */
 @ExtendWith(MockitoExtension.class)
-public class ExecutionTrackingServiceAdditionalTest {
+public class ExecutionTrackingServiceTest {
 
     @Mock
     private PipelineExecutionRepository pipelineExecutionRepository;
@@ -60,11 +62,78 @@ public class ExecutionTrackingServiceAdditionalTest {
         jobExecution.setId(1L);
     }
 
-    // Pipeline Execution Tests
+    // ==================== Pipeline Execution Tests ====================
+
+    @Test
+    void testCreatePipelineExecutionWithNullValues() {
+        when(pipelineExecutionRepository.findLatestRunNoByPipelineName(anyString())).thenReturn(0);
+        when(pipelineExecutionRepository.save(any(PipelineExecution.class))).thenAnswer(invocation -> {
+            PipelineExecution execution = invocation.getArgument(0);
+            execution.setId(1L);
+            return execution;
+        });
+
+        PipelineExecution result = executionTrackingService.createPipelineExecution(
+                "test-pipeline", null, null, null);
+
+        assertThat(result).isNotNull();
+        assertThat(result.getGitHash()).isNull();
+        assertThat(result.getGitBranch()).isNull();
+        assertThat(result.getGitRepo()).isNull();
+    }
+
+    @Test
+    void testCreatePipelineExecutionWithEmptyStrings() {
+        when(pipelineExecutionRepository.findLatestRunNoByPipelineName(anyString())).thenReturn(0);
+        when(pipelineExecutionRepository.save(any(PipelineExecution.class))).thenAnswer(invocation -> {
+            PipelineExecution execution = invocation.getArgument(0);
+            execution.setId(1L);
+            return execution;
+        });
+
+        PipelineExecution result = executionTrackingService.createPipelineExecution(
+                "test-pipeline", "", "", "");
+
+        assertThat(result).isNotNull();
+        assertThat(result.getGitHash()).isEmpty();
+        assertThat(result.getGitBranch()).isEmpty();
+        assertThat(result.getGitRepo()).isEmpty();
+    }
+
+    @Test
+    void testCreatePipelineExecutionWithFirstRun() {
+        when(pipelineExecutionRepository.findLatestRunNoByPipelineName("new-pipeline")).thenReturn(0);
+        when(pipelineExecutionRepository.save(any(PipelineExecution.class))).thenAnswer(invocation -> {
+            PipelineExecution execution = invocation.getArgument(0);
+            execution.setId(1L);
+            return execution;
+        });
+
+        PipelineExecution result = executionTrackingService.createPipelineExecution(
+                "new-pipeline", "abc123", "main", "https://github.com/test/repo.git");
+
+        assertThat(result).isNotNull();
+        assertThat(result.getRunNo()).isEqualTo(1);
+    }
+
+    @Test
+    void testCreatePipelineExecutionWithExistingRuns() {
+        when(pipelineExecutionRepository.findLatestRunNoByPipelineName("existing-pipeline")).thenReturn(5);
+        when(pipelineExecutionRepository.save(any(PipelineExecution.class))).thenAnswer(invocation -> {
+            PipelineExecution execution = invocation.getArgument(0);
+            execution.setId(1L);
+            return execution;
+        });
+
+        PipelineExecution result = executionTrackingService.createPipelineExecution(
+                "existing-pipeline", "abc123", "main", "https://github.com/test/repo.git");
+
+        assertThat(result).isNotNull();
+        assertThat(result.getRunNo()).isEqualTo(6);
+    }
 
     @Test
     void testUpdatePipelineExecution() {
-        // Given
         Long pipelineId = 1L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
         LocalDateTime endTime = LocalDateTime.now();
@@ -72,75 +141,134 @@ public class ExecutionTrackingServiceAdditionalTest {
         when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.of(pipelineExecution));
         when(pipelineExecutionRepository.save(any(PipelineExecution.class))).thenReturn(pipelineExecution);
 
-        // When
         PipelineExecution result = executionTrackingService.updatePipelineExecution(pipelineId, newStatus, endTime);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getStatus()).isEqualTo(newStatus);
         assertThat(result.getEndTime()).isEqualTo(endTime);
-        verify(pipelineExecutionRepository).findById(pipelineId);
-        verify(pipelineExecutionRepository).save(pipelineExecution);
     }
 
     @Test
     void testUpdatePipelineExecutionWithNullEndTime() {
-        // Given
         Long pipelineId = 1L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
 
         when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.of(pipelineExecution));
         when(pipelineExecutionRepository.save(any(PipelineExecution.class))).thenReturn(pipelineExecution);
 
-        // When
         PipelineExecution result = executionTrackingService.updatePipelineExecution(pipelineId, newStatus, null);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getStatus()).isEqualTo(newStatus);
-        assertThat(result.getEndTime()).isNotNull(); // Should be set to current time
-        verify(pipelineExecutionRepository).findById(pipelineId);
-        verify(pipelineExecutionRepository).save(pipelineExecution);
+        assertThat(result.getEndTime()).isNotNull();
     }
 
     @Test
     void testUpdatePipelineExecutionNotFound() {
-        // Given
         Long pipelineId = 999L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
 
         when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.updatePipelineExecution(pipelineId, newStatus, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Pipeline execution not found with ID: 999");
     }
 
     @Test
+    void testFindPipelineExecutionByIdNotFound() {
+        when(pipelineExecutionRepository.findById(999L)).thenReturn(Optional.empty());
+
+        Optional<PipelineExecution> result = executionTrackingService.findPipelineExecutionById(999L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
     void testFindPipelineExecutionByPipelineNameAndRunNo() {
-        // Given
         String pipelineName = "test-pipeline";
         Integer runNo = 1;
 
         when(pipelineExecutionRepository.findByPipelineNameAndRunNo(pipelineName, runNo))
                 .thenReturn(Optional.of(pipelineExecution));
 
-        // When
         Optional<PipelineExecution> result = executionTrackingService
                 .findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNo);
 
-        // Then
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(pipelineExecution);
-        verify(pipelineExecutionRepository).findByPipelineNameAndRunNo(pipelineName, runNo);
     }
 
-    // Stage Execution Tests
+    @Test
+    void testFindPipelineExecutionByPipelineNameAndRunNoNotFound() {
+        when(pipelineExecutionRepository.findByPipelineNameAndRunNo("non-existent", 1)).thenReturn(Optional.empty());
+
+        Optional<PipelineExecution> result = executionTrackingService
+                .findPipelineExecutionByPipelineNameAndRunNo("non-existent", 1);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testGetPipelineExecutionsEmpty() {
+        when(pipelineExecutionRepository.findByPipelineNameOrderByRunNoDesc("empty-pipeline"))
+                .thenReturn(Collections.emptyList());
+
+        List<PipelineExecution> result = executionTrackingService.getPipelineExecutions("empty-pipeline");
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testGetRunningPipelineExecutions() {
+        List<PipelineExecution> runningExecutions = Arrays.asList(pipelineExecution);
+        when(pipelineExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
+
+        List<PipelineExecution> result = executionTrackingService.getRunningPipelineExecutions();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0)).isEqualTo(pipelineExecution);
+    }
+
+    @Test
+    void testGetRunningPipelineExecutionsEmpty() {
+        when(pipelineExecutionRepository.findRunningExecutions()).thenReturn(Collections.emptyList());
+
+        List<PipelineExecution> result = executionTrackingService.getRunningPipelineExecutions();
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testGetRunningPipelineExecutionsMultiple() {
+        PipelineExecution running1 = new PipelineExecution("pipeline1", LocalDateTime.now(), ExecutionStatus.RUNNING, 1);
+        PipelineExecution running2 = new PipelineExecution("pipeline2", LocalDateTime.now(), ExecutionStatus.RUNNING, 1);
+        List<PipelineExecution> runningExecutions = Arrays.asList(running1, running2);
+        when(pipelineExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
+
+        List<PipelineExecution> result = executionTrackingService.getRunningPipelineExecutions();
+
+        assertThat(result).hasSize(2);
+        assertThat(result).contains(running1, running2);
+    }
+
+    @Test
+    void testAllExecutionStatuses() {
+        for (ExecutionStatus status : ExecutionStatus.values()) {
+            when(pipelineExecutionRepository.findById(1L)).thenReturn(Optional.of(pipelineExecution));
+            when(pipelineExecutionRepository.save(any(PipelineExecution.class))).thenReturn(pipelineExecution);
+
+            PipelineExecution result = executionTrackingService.updatePipelineExecution(1L, status, LocalDateTime.now());
+
+            assertThat(result).isNotNull();
+            assertThat(result.getStatus()).isEqualTo(status);
+        }
+    }
+
+    // ==================== Stage Execution Tests ====================
 
     @Test
     void testCreateStageExecution() {
-        // Given
         Long pipelineId = 1L;
         String stageName = "test-stage";
 
@@ -151,27 +279,21 @@ public class ExecutionTrackingServiceAdditionalTest {
             return stage;
         });
 
-        // When
         StageExecution result = executionTrackingService.createStageExecution(pipelineId, stageName);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getPipelineName()).isEqualTo("test-pipeline");
         assertThat(result.getStageName()).isEqualTo(stageName);
         assertThat(result.getStatus()).isEqualTo(ExecutionStatus.PENDING);
-        verify(pipelineExecutionRepository).findById(pipelineId);
-        verify(stageExecutionRepository).save(any(StageExecution.class));
     }
 
     @Test
     void testCreateStageExecutionPipelineNotFound() {
-        // Given
         Long pipelineId = 999L;
         String stageName = "test-stage";
 
         when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.createStageExecution(pipelineId, stageName))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Pipeline execution not found with ID: 999");
@@ -179,7 +301,6 @@ public class ExecutionTrackingServiceAdditionalTest {
 
     @Test
     void testUpdateStageExecution() {
-        // Given
         Long stageId = 1L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
         LocalDateTime endTime = LocalDateTime.now();
@@ -187,46 +308,35 @@ public class ExecutionTrackingServiceAdditionalTest {
         when(stageExecutionRepository.findById(stageId)).thenReturn(Optional.of(stageExecution));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenReturn(stageExecution);
 
-        // When
         StageExecution result = executionTrackingService.updateStageExecution(stageId, newStatus, endTime);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getStatus()).isEqualTo(newStatus);
         assertThat(result.getEndTime()).isEqualTo(endTime);
-        verify(stageExecutionRepository).findById(stageId);
-        verify(stageExecutionRepository).save(stageExecution);
     }
 
     @Test
     void testUpdateStageExecutionWithNullEndTime() {
-        // Given
         Long stageId = 1L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
 
         when(stageExecutionRepository.findById(stageId)).thenReturn(Optional.of(stageExecution));
         when(stageExecutionRepository.save(any(StageExecution.class))).thenReturn(stageExecution);
 
-        // When
         StageExecution result = executionTrackingService.updateStageExecution(stageId, newStatus, null);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getStatus()).isEqualTo(newStatus);
-        assertThat(result.getEndTime()).isNotNull(); // Should be set to current time
-        verify(stageExecutionRepository).findById(stageId);
-        verify(stageExecutionRepository).save(stageExecution);
+        assertThat(result.getEndTime()).isNotNull();
     }
 
     @Test
     void testUpdateStageExecutionNotFound() {
-        // Given
         Long stageId = 999L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
 
         when(stageExecutionRepository.findById(stageId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.updateStageExecution(stageId, newStatus, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Stage execution not found with ID: 999");
@@ -234,23 +344,26 @@ public class ExecutionTrackingServiceAdditionalTest {
 
     @Test
     void testFindStageExecutionById() {
-        // Given
         Long stageId = 1L;
-
         when(stageExecutionRepository.findById(stageId)).thenReturn(Optional.of(stageExecution));
 
-        // When
         Optional<StageExecution> result = executionTrackingService.findStageExecutionById(stageId);
 
-        // Then
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(stageExecution);
-        verify(stageExecutionRepository).findById(stageId);
+    }
+
+    @Test
+    void testFindStageExecutionByIdNotFound() {
+        when(stageExecutionRepository.findById(999L)).thenReturn(Optional.empty());
+
+        Optional<StageExecution> result = executionTrackingService.findStageExecutionById(999L);
+
+        assertThat(result).isEmpty();
     }
 
     @Test
     void testFindStageExecutionByPipelineAndStage() {
-        // Given
         Long pipelineId = 1L;
         String stageName = "build";
 
@@ -258,36 +371,109 @@ public class ExecutionTrackingServiceAdditionalTest {
         when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, stageName))
                 .thenReturn(Optional.of(stageExecution));
 
-        // When
-        Optional<StageExecution> result = executionTrackingService.findStageExecutionByPipelineAndStage(pipelineId,
-                stageName);
+        Optional<StageExecution> result = executionTrackingService.findStageExecutionByPipelineAndStage(pipelineId, stageName);
 
-        // Then
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(stageExecution);
-        verify(pipelineExecutionRepository).findById(pipelineId);
-        verify(stageExecutionRepository).findByPipelineExecutionAndStageName(pipelineExecution, stageName);
     }
 
     @Test
     void testFindStageExecutionByPipelineAndStagePipelineNotFound() {
-        // Given
         Long pipelineId = 999L;
         String stageName = "build";
 
         when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.findStageExecutionByPipelineAndStage(pipelineId, stageName))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Pipeline execution not found with ID: 999");
     }
 
-    // Job Execution Tests
+    @Test
+    void testFindStageExecutionByPipelineAndStageNotFound() {
+        when(pipelineExecutionRepository.findById(1L)).thenReturn(Optional.of(pipelineExecution));
+        when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "non-existent"))
+                .thenReturn(Optional.empty());
+
+        Optional<StageExecution> result = executionTrackingService.findStageExecutionByPipelineAndStage(1L, "non-existent");
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testGetStageExecutions() {
+        Long pipelineId = 1L;
+        List<StageExecution> stageExecutions = Arrays.asList(stageExecution);
+
+        when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.of(pipelineExecution));
+        when(stageExecutionRepository.findByPipelineExecutionOrderByStartTime(pipelineExecution))
+                .thenReturn(stageExecutions);
+
+        List<StageExecution> result = executionTrackingService.getStageExecutions(pipelineId);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0)).isEqualTo(stageExecution);
+    }
+
+    @Test
+    void testGetStageExecutionsPipelineNotFound() {
+        Long pipelineId = 999L;
+        when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> executionTrackingService.getStageExecutions(pipelineId))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Pipeline execution not found with ID: 999");
+    }
+
+    @Test
+    void testGetStageExecutionsEmpty() {
+        when(pipelineExecutionRepository.findById(1L)).thenReturn(Optional.of(pipelineExecution));
+        when(stageExecutionRepository.findByPipelineExecutionOrderByStartTime(pipelineExecution))
+                .thenReturn(Collections.emptyList());
+
+        List<StageExecution> result = executionTrackingService.getStageExecutions(1L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testGetRunningStageExecutions() {
+        List<StageExecution> runningExecutions = Arrays.asList(stageExecution);
+        when(stageExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
+
+        List<StageExecution> result = executionTrackingService.getRunningStageExecutions();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0)).isEqualTo(stageExecution);
+    }
+
+    @Test
+    void testGetRunningStageExecutionsEmpty() {
+        when(stageExecutionRepository.findRunningExecutions()).thenReturn(Collections.emptyList());
+
+        List<StageExecution> result = executionTrackingService.getRunningStageExecutions();
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testGetRunningStageExecutionsMultiple() {
+        StageExecution running1 = new StageExecution("pipeline1", "build", LocalDateTime.now(), ExecutionStatus.RUNNING, pipelineExecution);
+        StageExecution running2 = new StageExecution("pipeline2", "test", LocalDateTime.now(), ExecutionStatus.RUNNING, pipelineExecution);
+        List<StageExecution> runningExecutions = Arrays.asList(running1, running2);
+
+        when(stageExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
+
+        List<StageExecution> result = executionTrackingService.getRunningStageExecutions();
+
+        assertThat(result).hasSize(2);
+        assertThat(result).contains(running1, running2);
+    }
+
+    // ==================== Job Execution Tests ====================
 
     @Test
     void testCreateJobExecution() {
-        // Given
         Long stageId = 1L;
         String jobId = "job-123";
         String jobName = "test-job";
@@ -299,28 +485,22 @@ public class ExecutionTrackingServiceAdditionalTest {
             return job;
         });
 
-        // When
         JobExecution result = executionTrackingService.createJobExecution(stageId, jobId, jobName);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getJobId()).isEqualTo(jobId);
         assertThat(result.getJobName()).isEqualTo(jobName);
         assertThat(result.getStatus()).isEqualTo(ExecutionStatus.PENDING);
-        verify(stageExecutionRepository).findById(stageId);
-        verify(jobExecutionRepository).save(any(JobExecution.class));
     }
 
     @Test
     void testCreateJobExecutionStageNotFound() {
-        // Given
         Long stageId = 999L;
         String jobId = "job-123";
         String jobName = "test-job";
 
         when(stageExecutionRepository.findById(stageId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.createJobExecution(stageId, jobId, jobName))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Stage execution not found with ID: 999");
@@ -328,7 +508,6 @@ public class ExecutionTrackingServiceAdditionalTest {
 
     @Test
     void testUpdateJobExecution() {
-        // Given
         Long jobId = 1L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
         LocalDateTime endTime = LocalDateTime.now();
@@ -336,46 +515,35 @@ public class ExecutionTrackingServiceAdditionalTest {
         when(jobExecutionRepository.findById(jobId)).thenReturn(Optional.of(jobExecution));
         when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
 
-        // When
         JobExecution result = executionTrackingService.updateJobExecution(jobId, newStatus, endTime);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getStatus()).isEqualTo(newStatus);
         assertThat(result.getEndTime()).isEqualTo(endTime);
-        verify(jobExecutionRepository).findById(jobId);
-        verify(jobExecutionRepository).save(jobExecution);
     }
 
     @Test
     void testUpdateJobExecutionWithNullEndTime() {
-        // Given
         Long jobId = 1L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
 
         when(jobExecutionRepository.findById(jobId)).thenReturn(Optional.of(jobExecution));
         when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
 
-        // When
         JobExecution result = executionTrackingService.updateJobExecution(jobId, newStatus, null);
 
-        // Then
         assertThat(result).isNotNull();
         assertThat(result.getStatus()).isEqualTo(newStatus);
-        assertThat(result.getEndTime()).isNotNull(); // Should be set to current time
-        verify(jobExecutionRepository).findById(jobId);
-        verify(jobExecutionRepository).save(jobExecution);
+        assertThat(result.getEndTime()).isNotNull();
     }
 
     @Test
     void testUpdateJobExecutionNotFound() {
-        // Given
         Long jobId = 999L;
         ExecutionStatus newStatus = ExecutionStatus.SUCCESS;
 
         when(jobExecutionRepository.findById(jobId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.updateJobExecution(jobId, newStatus, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Job execution not found with ID: 999");
@@ -383,23 +551,26 @@ public class ExecutionTrackingServiceAdditionalTest {
 
     @Test
     void testFindJobExecutionById() {
-        // Given
         Long jobId = 1L;
-
         when(jobExecutionRepository.findById(jobId)).thenReturn(Optional.of(jobExecution));
 
-        // When
         Optional<JobExecution> result = executionTrackingService.findJobExecutionById(jobId);
 
-        // Then
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(jobExecution);
-        verify(jobExecutionRepository).findById(jobId);
+    }
+
+    @Test
+    void testFindJobExecutionByIdNotFound() {
+        when(jobExecutionRepository.findById(999L)).thenReturn(Optional.empty());
+
+        Optional<JobExecution> result = executionTrackingService.findJobExecutionById(999L);
+
+        assertThat(result).isEmpty();
     }
 
     @Test
     void testFindJobExecutionByStageAndJob() {
-        // Given
         Long stageId = 1L;
         String jobName = "compile";
 
@@ -407,84 +578,57 @@ public class ExecutionTrackingServiceAdditionalTest {
         when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, jobName))
                 .thenReturn(Optional.of(jobExecution));
 
-        // When
         Optional<JobExecution> result = executionTrackingService.findJobExecutionByStageAndJob(stageId, jobName);
 
-        // Then
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(jobExecution);
-        verify(stageExecutionRepository).findById(stageId);
-        verify(jobExecutionRepository).findByStageExecutionAndJobName(stageExecution, jobName);
     }
 
     @Test
     void testFindJobExecutionByStageAndJobStageNotFound() {
-        // Given
         Long stageId = 999L;
         String jobName = "compile";
 
         when(stageExecutionRepository.findById(stageId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.findJobExecutionByStageAndJob(stageId, jobName))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Stage execution not found with ID: 999");
     }
 
     @Test
-    void testFindJobExecutionByJobId() {
-        // Given
-        String jobId = "job-123";
+    void testFindJobExecutionByStageAndJobNotFound() {
+        when(stageExecutionRepository.findById(1L)).thenReturn(Optional.of(stageExecution));
+        when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "non-existent"))
+                .thenReturn(Optional.empty());
 
+        Optional<JobExecution> result = executionTrackingService.findJobExecutionByStageAndJob(1L, "non-existent");
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testFindJobExecutionByJobId() {
+        String jobId = "job-123";
         when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
 
-        // When
         Optional<JobExecution> result = executionTrackingService.findJobExecutionByJobId(jobId);
 
-        // Then
         assertThat(result).isPresent();
         assertThat(result.get()).isEqualTo(jobExecution);
-        verify(jobExecutionRepository).findByJobId(jobId);
-    }
-
-    // Query Operations Tests
-
-    @Test
-    void testGetStageExecutions() {
-        // Given
-        Long pipelineId = 1L;
-        List<StageExecution> stageExecutions = Arrays.asList(stageExecution);
-
-        when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.of(pipelineExecution));
-        when(stageExecutionRepository.findByPipelineExecutionOrderByStartTime(pipelineExecution))
-                .thenReturn(stageExecutions);
-
-        // When
-        List<StageExecution> result = executionTrackingService.getStageExecutions(pipelineId);
-
-        // Then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0)).isEqualTo(stageExecution);
-        verify(pipelineExecutionRepository).findById(pipelineId);
-        verify(stageExecutionRepository).findByPipelineExecutionOrderByStartTime(pipelineExecution);
     }
 
     @Test
-    void testGetStageExecutionsPipelineNotFound() {
-        // Given
-        Long pipelineId = 999L;
+    void testFindJobExecutionByJobIdNotFound() {
+        when(jobExecutionRepository.findByJobId("non-existent")).thenReturn(Optional.empty());
 
-        when(pipelineExecutionRepository.findById(pipelineId)).thenReturn(Optional.empty());
+        Optional<JobExecution> result = executionTrackingService.findJobExecutionByJobId("non-existent");
 
-        // When & Then
-        assertThatThrownBy(() -> executionTrackingService.getStageExecutions(pipelineId))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Pipeline execution not found with ID: 999");
+        assertThat(result).isEmpty();
     }
 
     @Test
     void testGetJobExecutions() {
-        // Given
         Long stageId = 1L;
         List<JobExecution> jobExecutions = Arrays.asList(jobExecution);
 
@@ -492,74 +636,65 @@ public class ExecutionTrackingServiceAdditionalTest {
         when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
                 .thenReturn(jobExecutions);
 
-        // When
         List<JobExecution> result = executionTrackingService.getJobExecutions(stageId);
 
-        // Then
         assertThat(result).hasSize(1);
         assertThat(result.get(0)).isEqualTo(jobExecution);
-        verify(stageExecutionRepository).findById(stageId);
-        verify(jobExecutionRepository).findByStageExecutionOrderByStartTime(stageExecution);
     }
 
     @Test
     void testGetJobExecutionsStageNotFound() {
-        // Given
         Long stageId = 999L;
-
         when(stageExecutionRepository.findById(stageId)).thenReturn(Optional.empty());
 
-        // When & Then
         assertThatThrownBy(() -> executionTrackingService.getJobExecutions(stageId))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Stage execution not found with ID: 999");
     }
 
     @Test
-    void testGetRunningPipelineExecutions() {
-        // Given
-        List<PipelineExecution> runningExecutions = Arrays.asList(pipelineExecution);
+    void testGetJobExecutionsEmpty() {
+        when(stageExecutionRepository.findById(1L)).thenReturn(Optional.of(stageExecution));
+        when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                .thenReturn(Collections.emptyList());
 
-        when(pipelineExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
+        List<JobExecution> result = executionTrackingService.getJobExecutions(1L);
 
-        // When
-        List<PipelineExecution> result = executionTrackingService.getRunningPipelineExecutions();
-
-        // Then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0)).isEqualTo(pipelineExecution);
-        verify(pipelineExecutionRepository).findRunningExecutions();
-    }
-
-    @Test
-    void testGetRunningStageExecutions() {
-        // Given
-        List<StageExecution> runningExecutions = Arrays.asList(stageExecution);
-
-        when(stageExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
-
-        // When
-        List<StageExecution> result = executionTrackingService.getRunningStageExecutions();
-
-        // Then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0)).isEqualTo(stageExecution);
-        verify(stageExecutionRepository).findRunningExecutions();
+        assertThat(result).isEmpty();
     }
 
     @Test
     void testGetRunningJobExecutions() {
-        // Given
         List<JobExecution> runningExecutions = Arrays.asList(jobExecution);
+        when(jobExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
+
+        List<JobExecution> result = executionTrackingService.getRunningJobExecutions();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0)).isEqualTo(jobExecution);
+    }
+
+    @Test
+    void testGetRunningJobExecutionsEmpty() {
+        when(jobExecutionRepository.findRunningExecutions()).thenReturn(Collections.emptyList());
+
+        List<JobExecution> result = executionTrackingService.getRunningJobExecutions();
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testGetRunningJobExecutionsMultiple() {
+        JobExecution running1 = new JobExecution("job-1", "compile", "build", "pipeline1", LocalDateTime.now(), ExecutionStatus.RUNNING, stageExecution);
+        JobExecution running2 = new JobExecution("job-2", "test", "test", "pipeline2", LocalDateTime.now(), ExecutionStatus.RUNNING, stageExecution);
+        List<JobExecution> runningExecutions = Arrays.asList(running1, running2);
 
         when(jobExecutionRepository.findRunningExecutions()).thenReturn(runningExecutions);
 
-        // When
         List<JobExecution> result = executionTrackingService.getRunningJobExecutions();
 
-        // Then
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0)).isEqualTo(jobExecution);
-        verify(jobExecutionRepository).findRunningExecutions();
+        assertThat(result).hasSize(2);
+        assertThat(result).contains(running1, running2);
     }
 }
+

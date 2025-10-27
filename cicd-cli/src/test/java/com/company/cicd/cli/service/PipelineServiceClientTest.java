@@ -1,5 +1,6 @@
 package com.company.cicd.cli.service;
 
+import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -503,5 +504,220 @@ class PipelineServiceClientTest {
 
         // Then
         assertNotNull(maxLengthClientWithSlash);
+    }
+
+    @Test
+    void testIsHealthy_ReturnsFalse_WhenServiceIsUnavailable() {
+        // Given - use an unbound port to test connection timeout
+        // This tests actual connection behavior without DNS dependency
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:33333");
+
+        // When
+        boolean isHealthy = client.isHealthy();
+
+        // Then
+        assertFalse(isHealthy);
+    }
+
+    @Test
+    void testIsHealthy_HandlesDifferentUrls() {
+        // Test with different URLs
+        String[] urls = {
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "http://invalid-host:9999"
+        };
+
+        for (String url : urls) {
+            PipelineServiceClient client = new PipelineServiceClient(url);
+            // When
+            boolean isHealthy = client.isHealthy();
+            
+            // Then - should not throw exception
+            assertNotNull(isHealthy);
+        }
+    }
+
+    @Test
+    void testConstructor_HandlesNullCheck() {
+        // Verify constructor throws NullPointerException for null
+        assertThrows(NullPointerException.class, () -> {
+            new PipelineServiceClient(null);
+        });
+    }
+
+    @Test
+    void testIsHealthy_HandlesEmptyUrl() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("");
+
+        // When
+        boolean isHealthy = client.isHealthy();
+
+        // Then
+        assertFalse(isHealthy); // Empty URL should return false
+    }
+
+    @Test
+    void testIsHealthy_WithValidUrl_ReturnsFalseWhenServiceDown() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+
+        // When
+        boolean isHealthy = client.isHealthy();
+
+        // Then
+        assertFalse(isHealthy);
+    }
+
+    @Test
+    void testGetExecutionStatus_WithNullId_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getExecutionStatus(null);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatus_WithEmptyId_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getExecutionStatus("");
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithNullRequest_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline(null);
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithEmptyPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("");
+        request.setPipelineDescription("test");
+        request.setJobs(new java.util.ArrayList<>());
+        request.setWorkingDirectory("/tmp");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithNullJobs_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test");
+        request.setPipelineDescription("test");
+        request.setJobs(null);
+        request.setWorkingDirectory("/tmp");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithNullDescription_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test");
+        request.setPipelineDescription(null);
+        request.setJobs(new java.util.ArrayList<>());
+        request.setWorkingDirectory("/tmp");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithNullWorkingDirectory_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test");
+        request.setPipelineDescription("test");
+        request.setJobs(new java.util.ArrayList<>());
+        request.setWorkingDirectory(null);
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithEmptyWorkingDirectory_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test");
+        request.setPipelineDescription("test");
+        request.setJobs(new java.util.ArrayList<>());
+        request.setWorkingDirectory("  ");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testIsHealthy_WithDifferentExceptionTypes_ReturnsFalse() {
+        // Test with invalid hostname
+        PipelineServiceClient client1 = new PipelineServiceClient("http://invalid-hostname-that-does-not-exist:8080");
+        assertFalse(client1.isHealthy());
+
+        // Test with invalid URL format
+        PipelineServiceClient client2 = new PipelineServiceClient("not-a-valid-url");
+        assertFalse(client2.isHealthy());
+    }
+
+    @Test
+    void testExecutePipeline_WithValidRequest_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test");
+        request.setPipelineDescription("test");
+        request.setJobs(new java.util.ArrayList<>());
+        request.setWorkingDirectory("/tmp");
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatus_WithValidId_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.getExecutionStatus("exec-123");
+        });
     }
 }

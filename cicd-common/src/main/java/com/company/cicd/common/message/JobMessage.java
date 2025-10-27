@@ -159,13 +159,23 @@ public class JobMessage {
         this.stage = stage;
         this.runNumber = runNumber;
         this.workingDirectory = workingDirectory;
-        this.volumeMounts = volumeMounts;
+        // Create defensive copy to prevent external modification
+        if (volumeMounts != null) {
+            this.volumeMounts = new HashMap<>(volumeMounts);
+        } else {
+            this.volumeMounts = new HashMap<>();
+        }
         this.branch = branch;
         this.commit = commit;
         
         // Create ExecutionJob from parameters
         this.job = new ExecutionJob(jobName, image, script, needs);
-        this.dependencies = needs;
+        // Create defensive copy to prevent external modification
+        if (needs != null) {
+            this.dependencies = new ArrayList<>(needs);
+        } else {
+            this.dependencies = null;
+        }
     }
 
     /**

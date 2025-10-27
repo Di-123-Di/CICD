@@ -213,13 +213,19 @@
                             </goals>
                             <configuration>
                                 <rules>
+                                    <!-- Default: All packages require 70% coverage (Instructions and Branches) -->
                                     <rule>
-                                        <element>BUNDLE</element>
+                                        <element>PACKAGE</element>
                                         <limits>
                                             <limit>
-                                                <counter>LINE</counter>
+                                                <counter>INSTRUCTION</counter>
                                                 <value>COVEREDRATIO</value>
-                                                <minimum>0.35</minimum>
+                                                <minimum>0.70</minimum>
+                                            </limit>
+                                            <limit>
+                                                <counter>BRANCH</counter>
+                                                <value>COVEREDRATIO</value>
+                                                <minimum>0.70</minimum>
                                             </limit>
                                         </limits>
                                     </rule>

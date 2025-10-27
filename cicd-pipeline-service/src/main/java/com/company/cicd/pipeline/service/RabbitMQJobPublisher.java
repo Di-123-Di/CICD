@@ -475,6 +475,7 @@ public class RabbitMQJobPublisher {
             
             // Make HTTP POST request to Job Executor Service
             RestTemplate restTemplate = new RestTemplate();
+            @SuppressWarnings("unchecked")
             ResponseEntity<Map<String, Object>> response = restTemplate.postForEntity(jobExecutorUrl, null, (Class<Map<String, Object>>) (Class<?>) Map.class);
             
             if (response.getStatusCode().is2xxSuccessful()) {

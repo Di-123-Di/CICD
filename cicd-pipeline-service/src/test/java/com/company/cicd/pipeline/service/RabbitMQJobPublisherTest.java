@@ -3,6 +3,7 @@ package com.company.cicd.pipeline.service;
 import com.company.cicd.pipeline.config.PipelineRabbitMQConfig;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.JobStatus;
+import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -732,5 +733,90 @@ class RabbitMQJobPublisherTest {
         jobRequest.setScript(List.of("echo 'Test script'"));
         jobRequest.setNeeds(new ArrayList<>());
         return jobRequest;
+    }
+
+    // Tests for RabbitMQJobPublisher inner classes (from RabbitMQJobPublisherInnerClassesTest)
+    
+    @Test
+    void testJobMessage_Constructor() {
+        String jobId = "job-123";
+        String jobName = "test-job";
+        String stage = "build";
+        String pipelineName = "test-pipeline";
+        String image = "openjdk:21";
+        List<String> script = List.of("echo 'Hello'");
+        List<String> needs = List.of("compile");
+        String workingDirectory = "/workspace";
+        Map<String, String> volumeMounts = new HashMap<>();
+        volumeMounts.put("/host", "/container");
+        String executionId = "exec-123";
+        Integer runNumber = 1;
+        String branch = "main";
+        String commit = "abc123";
+
+        RabbitMQJobPublisher.JobMessage jobMessage = new RabbitMQJobPublisher.JobMessage(
+            jobId, jobName, stage, pipelineName, image, script, needs,
+            workingDirectory, volumeMounts, executionId, runNumber, branch, commit
+        );
+
+        assertEquals(jobId, jobMessage.getJobId());
+        assertEquals(jobName, jobMessage.getJobName());
+        assertEquals(stage, jobMessage.getStage());
+        assertEquals(pipelineName, jobMessage.getPipelineName());
+        assertEquals(image, jobMessage.getImage());
+        assertEquals(script, jobMessage.getScript());
+        assertEquals(needs, jobMessage.getNeeds());
+        assertEquals(workingDirectory, jobMessage.getWorkingDirectory());
+        assertEquals(volumeMounts, jobMessage.getVolumeMounts());
+        assertEquals(executionId, jobMessage.getExecutionId());
+        assertEquals(runNumber, jobMessage.getRunNumber());
+        assertEquals(branch, jobMessage.getBranch());
+        assertEquals(commit, jobMessage.getCommit());
+    }
+
+    @Test
+    void testJobMessage_WithNullValues() {
+        String jobId = "job-123";
+        String image = "openjdk:21";
+        List<String> script = List.of("echo 'Hello'");
+
+        RabbitMQJobPublisher.JobMessage jobMessage = new RabbitMQJobPublisher.JobMessage(
+            jobId, "test-job", "build", "test-pipeline", image, script, null,
+            null, null, "exec-123", 1, null, null
+        );
+
+        assertEquals(jobId, jobMessage.getJobId());
+        assertNull(jobMessage.getNeeds());
+        assertNull(jobMessage.getWorkingDirectory());
+        assertNull(jobMessage.getVolumeMounts());
+        assertNull(jobMessage.getBranch());
+        assertNull(jobMessage.getCommit());
+    }
+
+    @Test
+    void testGitMetadata_Constructor() {
+        String branch = "main";
+        String commit = "abc123";
+        PipelineExecutionRequest.RepositoryType repositoryType = PipelineExecutionRequest.RepositoryType.GITHUB;
+        String gitHubUrl = "https://github.com/user/repo";
+
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata(
+            branch, commit, repositoryType, gitHubUrl);
+
+        assertEquals(branch, gitMetadata.getBranch());
+        assertEquals(commit, gitMetadata.getCommit());
+        assertEquals(repositoryType, gitMetadata.getRepositoryType());
+        assertEquals(gitHubUrl, gitMetadata.getGitHubUrl());
+    }
+
+    @Test
+    void testGitMetadata_WithNullValues() {
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata(
+            null, null, null, null);
+
+        assertNull(gitMetadata.getBranch());
+        assertNull(gitMetadata.getCommit());
+        assertNull(gitMetadata.getRepositoryType());
+        assertNull(gitMetadata.getGitHubUrl());
     }
 }

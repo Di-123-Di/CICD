@@ -637,4 +637,65 @@ class PipelineExecutionServiceTest {
                 assertNotNull(response);
                 assertEquals("RUNNING", response.getStatus());
         }
+
+        // Tests for cascading updates (from DatabaseStatusUpdateTest)
+        @Test
+        void testCascadingUpdates_WithSuccessStatus() {
+                // Given
+                PipelineExecution testPipeline = new PipelineExecution("test-pipeline", LocalDateTime.now(), ExecutionStatus.PENDING, 1);
+                testPipeline.setId(1L);
+                StageExecution testStage = new StageExecution("test-pipeline", "build", LocalDateTime.now(), ExecutionStatus.PENDING, testPipeline);
+                testStage.setId(1L);
+                JobExecution testJob = new JobExecution("job-123", "test-job", "build", "test-pipeline", 
+                                LocalDateTime.now(), ExecutionStatus.PENDING, testStage);
+                testJob.setId(1L);
+
+                when(mockExecutionTrackingService.findJobExecutionByJobId("job-123")).thenReturn(Optional.of(testJob));
+                when(mockExecutionTrackingService.findJobExecutionById(1L)).thenReturn(Optional.of(testJob));
+                when(mockExecutionTrackingService.getStageExecutions(1L)).thenReturn(Arrays.asList(testStage));
+                
+                when(mockExecutionTrackingService.updateJobExecution(anyLong(), any(ExecutionStatus.class), any(LocalDateTime.class)))
+                                .thenAnswer(invocation -> {
+                                        ExecutionStatus status = invocation.getArgument(1);
+                                        testJob.setStatus(status);
+                                        return testJob;
+                                });
+                when(mockExecutionTrackingService.getJobExecutions(1L)).thenReturn(Arrays.asList(testJob));
+                when(mockExecutionTrackingService.updateStageExecution(anyLong(), any(ExecutionStatus.class), any(LocalDateTime.class)))
+                                .thenAnswer(invocation -> {
+                                        ExecutionStatus status = invocation.getArgument(1);
+                                        testStage.setStatus(status);
+                                        return testStage;
+                                });
+
+                // When
+                pipelineExecutionService.updateJobStatus("job-123", ExecutionStatus.SUCCESS, LocalDateTime.now());
+
+                // Then - verify cascading updates
+                verify(mockExecutionTrackingService, times(1)).updateJobExecution(eq(1L), eq(ExecutionStatus.SUCCESS), any(LocalDateTime.class));
+                verify(mockExecutionTrackingService, times(1)).updateStageExecution(eq(1L), eq(ExecutionStatus.SUCCESS), any(LocalDateTime.class));
+                verify(mockExecutionTrackingService, times(1)).updatePipelineExecution(eq(1L), eq(ExecutionStatus.SUCCESS), any(LocalDateTime.class));
+        }
+
+        @Test
+        void testCascadingUpdates_WithRunningStatus_ShouldNotTrigger() {
+                // Given
+                PipelineExecution testPipeline = new PipelineExecution("test-pipeline", LocalDateTime.now(), ExecutionStatus.PENDING, 1);
+                testPipeline.setId(1L);
+                StageExecution testStage = new StageExecution("test-pipeline", "build", LocalDateTime.now(), ExecutionStatus.PENDING, testPipeline);
+                testStage.setId(1L);
+                JobExecution testJob = new JobExecution("job-123", "test-job", "build", "test-pipeline", 
+                                LocalDateTime.now(), ExecutionStatus.PENDING, testStage);
+                testJob.setId(1L);
+
+                when(mockExecutionTrackingService.findJobExecutionByJobId("job-123")).thenReturn(Optional.of(testJob));
+
+                // When
+                pipelineExecutionService.updateJobStatus("job-123", ExecutionStatus.RUNNING, LocalDateTime.now());
+
+                // Then - verify only job update, no cascading
+                verify(mockExecutionTrackingService, times(1)).updateJobExecution(eq(1L), eq(ExecutionStatus.RUNNING), any(LocalDateTime.class));
+                verify(mockExecutionTrackingService, never()).updateStageExecution(anyLong(), any(ExecutionStatus.class), any(LocalDateTime.class));
+                verify(mockExecutionTrackingService, never()).updatePipelineExecution(anyLong(), any(ExecutionStatus.class), any(LocalDateTime.class));
+        }
 }

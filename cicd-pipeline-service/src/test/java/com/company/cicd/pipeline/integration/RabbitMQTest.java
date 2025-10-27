@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
  * These tests mock external dependencies to focus on business logic.
  */
 @ExtendWith(MockitoExtension.class)
-class RabbitMQIntegrationTest {
+class RabbitMQTest {
 
     @Mock
     private RabbitMQJobPublisher rabbitMQJobPublisher;

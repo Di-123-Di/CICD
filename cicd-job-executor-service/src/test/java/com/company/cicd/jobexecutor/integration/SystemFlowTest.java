@@ -24,7 +24,7 @@ import static org.mockito.Mockito.*;
  * Tests the complete flow: RabbitMQ → Job Executor → PostgreSQL
  */
 @ExtendWith(MockitoExtension.class)
-class SystemFlowIntegrationTest {
+class SystemFlowTest {
 
     @Mock
     private DockerJobExecutor dockerJobExecutor;

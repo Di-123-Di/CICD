@@ -257,7 +257,7 @@ public class JobController {
                     "status", "ERROR",
                     "message", "Failed to clear failure tracking: " + e.getMessage(),
                     "pipelineName", pipelineName);
-            return ResponseEntity.status(500).body(errorResponse);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
         }
     }
 }
