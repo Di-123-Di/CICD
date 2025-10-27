@@ -2,7 +2,10 @@
 
 # Script to run Bats unit tests for the TB-CICD project
 # This script runs only the unit tests (CLI, verify, dryrun)
-# For integration tests (run and report commands require services), use TESTING_GUIDE.md
+# For integration tests (run and report commands require services):
+# 1. Start services (see GETTING_STARTED.md)
+# 2. Run: bats tests/bats/run.bats
+# 3. Run: bats tests/bats/report.bats
 
 set -e
 
