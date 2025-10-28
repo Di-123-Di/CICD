@@ -72,6 +72,7 @@ echo "Pulling required Docker images..."
 docker pull python:3.11 || echo "⚠ Could not pull python:3.11"
 docker pull node:18 || echo "⚠ Could not pull node:18"
 docker pull openjdk:21-jdk || echo "⚠ Could not pull openjdk:21-jdk"
+docker pull openjdk:21-jdk-slim || echo "⚠ Could not pull openjdk:21-jdk-slim"
 docker pull golang:1.21 || echo "⚠ Could not pull golang:1.21"
 
 echo ""
