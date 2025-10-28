@@ -169,8 +169,6 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO cicd_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cicd_user;
 EOF
 
-# Test database connection
-psql -U cicd_user -d cicd_db -c "SELECT 'Database connection successful' as status;"
 ```
 
 #### 6. Install RabbitMQ
