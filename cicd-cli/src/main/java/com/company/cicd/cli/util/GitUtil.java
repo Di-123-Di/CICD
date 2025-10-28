@@ -35,7 +35,16 @@ public class GitUtil {
             return null;
         }
         try {
-            return repository.getBranch();
+            String branch = repository.getBranch();
+            if (branch == null) {
+                return null;
+            }
+            // Extract just the branch name (e.g., "main" from "refs/heads/main")
+            // Handles both formats: "main" or "refs/heads/main"
+            if (branch.startsWith("refs/heads/")) {
+                return branch.substring(11); // Remove "refs/heads/" prefix
+            }
+            return branch;
         } finally {
             repository.close();
         }
@@ -87,8 +96,8 @@ public class GitUtil {
         try {
             // Check branch if specified
             if (expectedBranch != null) {
-                String currentBranch = repository.getBranch();
-                if (!expectedBranch.equals(currentBranch)) {
+                String currentBranch = getCurrentBranch(workingDirectory);
+                if (currentBranch == null || !expectedBranch.equals(currentBranch)) {
                     return false;
                 }
             }
@@ -130,16 +139,41 @@ public class GitUtil {
      */
     private static Repository getRepository(Path workingDirectory) throws IOException {
         try {
+            // First try to find .git starting from workingDirectory and searching up
+            Path gitDir = findGitDirectory(workingDirectory);
+            if (gitDir == null) {
+                return null;
+            }
+
+            // Build repository from the found .git directory
             FileRepositoryBuilder builder = new FileRepositoryBuilder();
             Repository repository = builder
-                    .setGitDir(workingDirectory.resolve(".git").toFile())
-                    .readEnvironment()
+                    .setGitDir(gitDir.toFile())
                     .build();
+
             return repository;
         } catch (Exception e) {
             // Return null if repository cannot be opened
             return null;
         }
+    }
+
+    /**
+     * Finds the .git directory by searching upward from the given path.
+     *
+     * @param workingDirectory the directory to start searching from
+     * @return the path to the .git directory, or null if not found
+     */
+    private static Path findGitDirectory(Path workingDirectory) {
+        Path current = workingDirectory.toAbsolutePath();
+        while (current != null && current.getParent() != null) {
+            Path gitDir = current.resolve(".git");
+            if (java.nio.file.Files.exists(gitDir)) {
+                return gitDir;
+            }
+            current = current.getParent();
+        }
+        return null;
     }
 
     /**
@@ -159,7 +193,8 @@ public class GitUtil {
 
     /**
      * Expands a short commit hash to its full hash.
-     * This method resolves short commit hashes (like "ae089e3") to their full SHA-1 hash.
+     * This method resolves short commit hashes (like "ae089e3") to their full SHA-1
+     * hash.
      * If the provided hash is already a full hash, it returns it unchanged.
      *
      * @param workingDirectory the working directory containing the Git repository
@@ -203,14 +238,15 @@ public class GitUtil {
         try {
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
-                
-                // Only check tracked files that have changes, ignore untracked files
+
+                // Check for all types of uncommitted changes including untracked files
                 boolean hasChanges = !status.getModified().isEmpty() ||
-                                   !status.getAdded().isEmpty() ||
-                                   !status.getRemoved().isEmpty() ||
-                                   !status.getChanged().isEmpty() ||
-                                   !status.getConflicting().isEmpty();
-                
+                        !status.getAdded().isEmpty() ||
+                        !status.getRemoved().isEmpty() ||
+                        !status.getChanged().isEmpty() ||
+                        !status.getConflicting().isEmpty() ||
+                        !status.getUntracked().isEmpty();
+
                 return hasChanges;
             } catch (GitAPIException e) {
                 throw new IOException("Failed to check Git status: " + e.getMessage(), e);
@@ -237,12 +273,13 @@ public class GitUtil {
             try (Git git = new Git(repository)) {
                 Status status = git.status().call();
 
-                // Only check tracked files that have changes, ignore untracked files
+                // Check for all types of uncommitted changes including untracked files
                 boolean hasChanges = !status.getModified().isEmpty() ||
-                                   !status.getAdded().isEmpty() ||
-                                   !status.getRemoved().isEmpty() ||
-                                   !status.getChanged().isEmpty() ||
-                                   !status.getConflicting().isEmpty();
+                        !status.getAdded().isEmpty() ||
+                        !status.getRemoved().isEmpty() ||
+                        !status.getChanged().isEmpty() ||
+                        !status.getConflicting().isEmpty() ||
+                        !status.getUntracked().isEmpty();
 
                 if (!hasChanges) {
                     return null;
@@ -279,6 +316,13 @@ public class GitUtil {
                     }
                 }
 
+                if (!status.getUntracked().isEmpty()) {
+                    sb.append("  Untracked files:\n");
+                    for (String file : status.getUntracked()) {
+                        sb.append("    ").append(file).append("\n");
+                    }
+                }
+
                 if (!status.getConflicting().isEmpty()) {
                     sb.append("  Conflicting files:\n");
                     for (String file : status.getConflicting()) {
@@ -299,7 +343,8 @@ public class GitUtil {
      * Gets the repository URL from the Git remote origin.
      *
      * @param workingDirectory the working directory containing the Git repository
-     * @return the repository URL, or null if not in a Git repository or no remote configured
+     * @return the repository URL, or null if not in a Git repository or no remote
+     *         configured
      * @throws IOException if there's an error accessing the Git repository
      */
     public static String getRepositoryUrl(Path workingDirectory) throws IOException {
@@ -311,9 +356,8 @@ public class GitUtil {
             org.eclipse.jgit.transport.RemoteConfig remoteConfig;
             try {
                 remoteConfig = new org.eclipse.jgit.transport.RemoteConfig(
-                    repository.getConfig(), 
-                    "origin"
-                );
+                        repository.getConfig(),
+                        "origin");
             } catch (Exception e) {
                 return null;
             }
