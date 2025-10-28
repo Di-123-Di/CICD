@@ -93,13 +93,21 @@ Generate coverage reports:
 ./mvnw clean verify -Pcoverage-report
 
 # View reports
+# macOS:
 open */target/site/jacoco/index.html
 
-# Check coverage thresholds
-./mvnw jacoco:check
+# Linux/Ubuntu:
+xdg-open cicd-cli/target/site/jacoco/index.html
+# Or find and open the reports:
+find . -name "index.html" -path "*/jacoco/*"
+
+# Check coverage thresholds (runs tests and verifies coverage meets minimums)
+./mvnw verify
 ```
 
 **Expected Coverage**: 70% line coverage minimum
+
+**Note**: Use `./mvnw verify` to run tests and check coverage. The `jacoco:check` goal is bound to the verify phase and doesn't work standalone.
 
 ### Coverage Reports
 
@@ -122,7 +130,14 @@ find . -name "jacoco" -type d
 find . -name "index.html" -path "*/jacoco/*"
 
 # Open reports (if GUI available)
-open */target/site/jacoco/index.html
+# macOS:
+open cicd-cli/target/site/jacoco/index.html
+open cicd-common/target/site/jacoco/index.html
+
+# Linux/Ubuntu:
+xdg-open cicd-cli/target/site/jacoco/index.html
+# Or use find to open them:
+find . -name "index.html" -path "*/jacoco/*" -exec xdg-open {} \;
 
 # Generate aggregated coverage report
 ./mvnw jacoco:report-aggregate
@@ -141,7 +156,11 @@ target/site/jacoco-aggregate/index.html
 
 ```bash
 # Check if coverage meets minimum thresholds
-./mvnw jacoco:check
+./mvnw verify
+
+# Check specific module coverage
+./mvnw verify -pl cicd-cli
+./mvnw verify -pl cicd-common
 
 # View coverage summary
 for module in cicd-common cicd-cli cicd-pipeline-service cicd-job-executor-service; do
@@ -247,10 +266,6 @@ tests/
 # Or manually
 psql -U cicd_user -d cicd_db -c "TRUNCATE pipeline_executions, stage_executions, job_executions CASCADE;"
 ```
-
-### Coverage Below 70% Threshold
-
-**Solution**: Add more tests for uncovered code paths
 
 ## Continuous Integration
 

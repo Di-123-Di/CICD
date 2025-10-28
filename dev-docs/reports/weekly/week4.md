@@ -4,14 +4,14 @@
 
 | Task | Weight | Assigned |
 |------|--------|----------|
-| [[Storage] Design and implement execution history data model](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[Storage] Implement local storage for pipeline/stage/job execution records](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[CLI] Implement report command structure and argument parsing](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[CLI] Implement report views: pipeline and run reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[CLI] Implement report views: stage and job reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
-| [[Integration] Wire CLI report command with storage backend](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Testing] Add end-to-end tests for full pipeline execution flow](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[Documentation] Update README and create Week 4 weekly report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
+| [[Storage] Design data model for pipeline execution history](https://github.com/CS7580-SEA-2025/tb-cicd/issues/41) | M | @linmengl28 |
+| [[Storage] Implement PostgreSQL-based storage for execution records](https://github.com/CS7580-SEA-2025/tb-cicd/issues/42) | M | @linmengl28 |
+| [[Infra] Connect RabbitMQ with Pipeline Service and Job Executor](https://github.com/CS7580-SEA-2025/tb-cicd/issues/44) | M | @Di-123-Di |
+| [[Infra] Create RabbitMQ Infrastructure for Job Execution ](https://github.com/CS7580-SEA-2025/tb-cicd/issues/43) | M | @Di-123-Di |
+| [[Integration] Connect PostgreSQL Database with Services](https://github.com/CS7580-SEA-2025/tb-cicd/issues/45) | M | @linmengl28 |
+| [[Integration] Integrate Complete Workflow with RabbitMQ and Database ](https://github.com/CS7580-SEA-2025/tb-cicd/issues/46) | S | @Di-123-Di |
+| [[Testing] Add end-to-end tests for full pipeline execution flow](https://github.com/CS7580-SEA-2025/tb-cicd/issues/47) | M | @Di-123-Di |
+| [[Documentation] Update README and create Week 4 weekly report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/48) | S | @linmengl28 |
 
 ## Carry over tasks
 
