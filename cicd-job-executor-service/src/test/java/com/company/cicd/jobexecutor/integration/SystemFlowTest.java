@@ -15,9 +15,7 @@ import com.rabbitmq.client.Channel;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -26,7 +24,7 @@ import static org.mockito.Mockito.*;
  * Tests the complete flow: RabbitMQ → Job Executor → PostgreSQL
  */
 @ExtendWith(MockitoExtension.class)
-class SystemFlowIntegrationTest {
+class SystemFlowTest {
 
     @Mock
     private DockerJobExecutor dockerJobExecutor;

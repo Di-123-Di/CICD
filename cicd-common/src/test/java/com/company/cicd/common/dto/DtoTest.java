@@ -1175,4 +1175,231 @@ public class DtoTest {
         assertNull(failure2.getOutput());
     }
 
+    @Test
+    public void testJobResultGetSummary() {
+        // Test success case
+        JobResult success = JobResult.success("compile", "Build successful", 2000);
+        String summary = success.getSummary();
+        assertNotNull(summary);
+        assertTrue(summary.contains("compile"));
+        assertTrue(summary.contains("succeeded"));
+        assertTrue(summary.contains("0"));
+        assertTrue(summary.contains("2000"));
+
+        // Test failure case
+        JobResult failure = JobResult.failure("test", 1, "Tests failed", 1500);
+        summary = failure.getSummary();
+        assertNotNull(summary);
+        assertTrue(summary.contains("test"));
+        assertTrue(summary.contains("failed"));
+        assertTrue(summary.contains("1"));
+        assertTrue(summary.contains("1500"));
+    }
+
+    @Test
+    public void testJobResultToString() {
+        JobResult result = JobResult.success("test", "output", 1000);
+        result.setStartedAt(LocalDateTime.now());
+        result.setCompletedAt(LocalDateTime.now());
+        
+        String str = result.toString();
+        assertNotNull(str);
+        assertTrue(str.contains("JobResult"));
+        assertTrue(str.contains("test"));
+        assertTrue(str.contains("output"));
+    }
+
+    @Test
+    public void testJobExecutionRequestToString() {
+        ExecutionJob job = new ExecutionJob("test", "openjdk:21", Arrays.asList("mvn test"), Arrays.asList());
+        JobExecutionRequest request = new JobExecutionRequest();
+        request.setJob(job);
+        request.setWorkingDirectory("/test");
+        request.setExecutionId("exec-1");
+        request.setJobId("job-1");
+        request.setBranch("main");
+        request.setCommit("abc123");
+        request.setRepositoryType(PipelineExecutionRequest.RepositoryType.LOCAL);
+        request.setTimeout(300);
+        request.setRequestedAt(LocalDateTime.now());
+        
+        String str = request.toString();
+        assertNotNull(str);
+        assertTrue(str.contains("JobExecutionRequest"));
+        assertTrue(str.contains("exec-1"));
+        assertTrue(str.contains("job-1"));
+    }
+
+    @Test
+    public void testPipelineExecutionRequestToString() {
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineFilePath("test.yaml");
+        request.setWorkingDirectory("/test");
+        request.setBranch("main");
+        request.setCommit("abc123");
+        request.setRepositoryType(PipelineExecutionRequest.RepositoryType.GITHUB);
+        request.setGitHubUrl("https://github.com/user/repo");
+        request.setExecutionId("exec-1");
+        request.setRequestedAt(LocalDateTime.now());
+        
+        String str = request.toString();
+        assertNotNull(str);
+        assertTrue(str.contains("PipelineExecutionRequest"));
+        assertTrue(str.contains("exec-1"));
+        assertTrue(str.contains("test.yaml"));
+    }
+
+    // ========== Additional Tests to Reach 70% Branch Coverage ==========
+
+    @Test
+    public void testJobExecutionRequestParameterizedConstructor() {
+        // Test the parameterized constructor
+        ExecutionJob job = new ExecutionJob("test", "openjdk:21", Arrays.asList("mvn test"), Arrays.asList());
+        JobExecutionRequest request = new JobExecutionRequest(job, "/workspace", "exec-1", 
+            PipelineExecutionRequest.RepositoryType.LOCAL);
+        
+        assertEquals(job, request.getJob());
+        assertEquals("/workspace", request.getWorkingDirectory());
+        assertEquals("exec-1", request.getExecutionId());
+        assertEquals(PipelineExecutionRequest.RepositoryType.LOCAL, request.getRepositoryType());
+        assertNotNull(request.getRequestedAt());
+        assertEquals(300, request.getTimeout()); // default timeout
+    }
+
+    @Test
+    public void testJobExecutionRequestEnvironmentWithNull() {
+        JobExecutionRequest request = new JobExecutionRequest();
+        
+        // Test getEnvironment with null
+        assertNull(request.getEnvironment());
+        
+        // Test setEnvironment with null
+        request.setEnvironment(null);
+        assertNull(request.getEnvironment());
+        
+        // Test setEnvironment with valid map
+        Map<String, String> env = new HashMap<>();
+        env.put("KEY1", "value1");
+        env.put("KEY2", "value2");
+        request.setEnvironment(env);
+        
+        Map<String, String> returnedEnv = request.getEnvironment();
+        assertNotNull(returnedEnv);
+        assertEquals(2, returnedEnv.size());
+        // Verify it's a defensive copy
+        assertNotSame(env, returnedEnv);
+        
+        // Modify original, verify copy is not affected
+        env.put("KEY3", "value3");
+        assertEquals(2, returnedEnv.size()); // still 2, not 3
+    }
+
+    @Test
+    public void testJobExecutionRequestEqualsWithAllFields() {
+        ExecutionJob job1 = new ExecutionJob("test1", "openjdk:21", Arrays.asList("mvn test"), Arrays.asList());
+        ExecutionJob job2 = new ExecutionJob("test2", "openjdk:21", Arrays.asList("mvn test"), Arrays.asList());
+        
+        JobExecutionRequest req1 = new JobExecutionRequest();
+        req1.setJob(job1);
+        req1.setWorkingDirectory("/test");
+        req1.setExecutionId("exec-1");
+        req1.setJobId("job-1");
+        req1.setBranch("main");
+        req1.setCommit("abc123");
+        req1.setRepositoryType(PipelineExecutionRequest.RepositoryType.LOCAL);
+        req1.setGitHubUrl("url1");
+        Map<String, String> env1 = new HashMap<>();
+        env1.put("KEY", "VALUE");
+        req1.setEnvironment(env1);
+        req1.setTimeout(300);
+        req1.setRequestedAt(LocalDateTime.of(2023, 1, 1, 0, 0));
+        
+        JobExecutionRequest req2 = new JobExecutionRequest();
+        req2.setJob(job1);
+        req2.setWorkingDirectory("/test");
+        req2.setExecutionId("exec-1");
+        req2.setJobId("job-1");
+        req2.setBranch("main");
+        req2.setCommit("abc123");
+        req2.setRepositoryType(PipelineExecutionRequest.RepositoryType.LOCAL);
+        req2.setGitHubUrl("url1");
+        Map<String, String> env2 = new HashMap<>();
+        env2.put("KEY", "VALUE");
+        req2.setEnvironment(env2);
+        req2.setTimeout(300);
+        req2.setRequestedAt(LocalDateTime.of(2023, 1, 1, 0, 0));
+        
+        // Test equality
+        assertEquals(req1, req2);
+        assertEquals(req1.hashCode(), req2.hashCode());
+        
+        // Test inequality with different job
+        req2.setJob(job2);
+        assertNotEquals(req1, req2);
+        
+        // Test inequality with different environment
+        Map<String, String> env3 = new HashMap<>();
+        env3.put("KEY", "VALUE2");
+        req2.setEnvironment(env3);
+        req2.setJob(job1);
+        assertNotEquals(req1, req2);
+    }
+
+    @Test
+    public void testPipelineExecutionRequestParameterizedConstructor() {
+        // Test the parameterized constructor
+        PipelineExecutionRequest request = new PipelineExecutionRequest("test.yaml", "/workspace", 
+            PipelineExecutionRequest.RepositoryType.GITHUB);
+        
+        assertEquals("test.yaml", request.getPipelineFilePath());
+        assertEquals("/workspace", request.getWorkingDirectory());
+        assertEquals(PipelineExecutionRequest.RepositoryType.GITHUB, request.getRepositoryType());
+        assertNotNull(request.getRequestedAt());
+    }
+
+    @Test
+    public void testPipelineExecutionRequestEqualsWithAllFields() {
+        PipelineExecutionRequest req1 = new PipelineExecutionRequest();
+        req1.setPipelineFilePath("test.yaml");
+        req1.setWorkingDirectory("/test");
+        req1.setBranch("main");
+        req1.setCommit("abc123");
+        req1.setRepositoryType(PipelineExecutionRequest.RepositoryType.LOCAL);
+        req1.setGitHubUrl("url1");
+        req1.setExecutionId("exec-1");
+        req1.setRequestedAt(LocalDateTime.of(2023, 1, 1, 0, 0));
+        
+        PipelineExecutionRequest req2 = new PipelineExecutionRequest();
+        req2.setPipelineFilePath("test.yaml");
+        req2.setWorkingDirectory("/test");
+        req2.setBranch("main");
+        req2.setCommit("abc123");
+        req2.setRepositoryType(PipelineExecutionRequest.RepositoryType.LOCAL);
+        req2.setGitHubUrl("url1");
+        req2.setExecutionId("exec-1");
+        req2.setRequestedAt(LocalDateTime.of(2023, 1, 1, 0, 0));
+        
+        // Test equality
+        assertEquals(req1, req2);
+        assertEquals(req1.hashCode(), req2.hashCode());
+        
+        // Test inequality with different field
+        req2.setPipelineFilePath("other.yaml");
+        assertNotEquals(req1, req2);
+        
+        // Test with null values
+        req2.setPipelineFilePath("test.yaml");
+        req2.setBranch(null);
+        assertNotEquals(req1, req2);
+        
+        // Test with same instance
+        assertEquals(req1, req1);
+        
+        // Test with null requestedAt
+        req1.setRequestedAt(null);
+        req2.setRequestedAt(null);
+        req2.setBranch("main");
+        assertEquals(req1, req2);
+    }
+
 }

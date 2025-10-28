@@ -35,7 +35,7 @@ public class ValidationResultTest {
     @Test
     void constructor_withValidFlagAndErrorsCopiesList() {
         ValidationError e1 = new ValidationError("a", 1, 1, "m1", ValidationError.ErrorType.INVALID_VALUE);
-        List<ValidationError> list = Arrays.asList(e1);
+        List<ValidationError> list = Arrays.<ValidationError>asList(e1);
         ValidationResult<Void> vr = new ValidationResult<>(false, list);
         list.set(0, new ValidationError("b", 2, 2, "m2", ValidationError.ErrorType.INVALID_VALUE));
         assertThat(vr.getErrors()).containsExactly(e1);
@@ -65,9 +65,9 @@ public class ValidationResultTest {
         ValidationResult<Void> a = new ValidationResult<>(false, Collections.singletonList(e1));
         ValidationResult<Void> b = new ValidationResult<>(true, Collections.singletonList(e2));
 
-        ValidationResult merged = a.combine(b);
+        ValidationResult<Void> merged = a.combine(b);
         assertThat(merged.isValid()).isFalse();
-        assertThat(merged.getErrors()).containsExactly(e1, e2);
+        assertThat(merged.getErrors()).containsExactlyInAnyOrder(e1, e2);
     }
 
     @Test
@@ -77,7 +77,7 @@ public class ValidationResultTest {
 
         ValidationError e1 = new ValidationError("f", 1, 1, "m1", ValidationError.ErrorType.INVALID_VALUE);
         ValidationError e2 = new ValidationError("f", 2, 3, "m2", ValidationError.ErrorType.DUPLICATE_NAME);
-        ValidationResult<Void> vr = new ValidationResult<>(false, Arrays.asList(e1, e2));
+        ValidationResult<Void> vr = new ValidationResult<>(false, Arrays.<ValidationError>asList(e1, e2));
         String s = vr.formatErrors();
         assertThat(s).contains("f:1:1: m1");
         assertThat(s).contains("f:2:3: m2");

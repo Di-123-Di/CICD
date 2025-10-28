@@ -133,6 +133,52 @@ public class JobMessage {
     }
 
     /**
+     * Constructor for creating a job message with all parameters.
+     *
+     * @param jobId the unique job identifier
+     * @param jobName the name of the job
+     * @param stage the stage this job belongs to
+     * @param pipelineName the name of the pipeline
+     * @param image the Docker image to use
+     * @param script the script commands to execute
+     * @param needs the list of job dependencies
+     * @param workingDirectory the working directory
+     * @param volumeMounts the volume mounts
+     * @param executionId the pipeline execution identifier
+     * @param runNumber the pipeline run number
+     * @param branch the git branch
+     * @param commit the git commit
+     */
+    public JobMessage(String jobId, String jobName, String stage, String pipelineName, String image,
+                     List<String> script, List<String> needs, String workingDirectory, Map<String, String> volumeMounts,
+                     String executionId, Integer runNumber, String branch, String commit) {
+        this();
+        this.jobId = jobId;
+        this.executionId = executionId;
+        this.pipelineName = pipelineName;
+        this.stage = stage;
+        this.runNumber = runNumber;
+        this.workingDirectory = workingDirectory;
+        // Create defensive copy to prevent external modification
+        if (volumeMounts != null) {
+            this.volumeMounts = new HashMap<>(volumeMounts);
+        } else {
+            this.volumeMounts = new HashMap<>();
+        }
+        this.branch = branch;
+        this.commit = commit;
+        
+        // Create ExecutionJob from parameters
+        this.job = new ExecutionJob(jobName, image, script, needs);
+        // Create defensive copy to prevent external modification
+        if (needs != null) {
+            this.dependencies = new ArrayList<>(needs);
+        } else {
+            this.dependencies = null;
+        }
+    }
+
+    /**
      * Gets the job ID.
      *
      * @return the job ID

@@ -76,8 +76,23 @@ cat > "$CICD_SCRIPT" << EOF
 # Get the directory where this script is located
 SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
 
-# Default JAR file path (relative to script location)
-DEFAULT_JAR="\$SCRIPT_DIR/../cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar"
+# Find the project directory by following the symlink
+if [ -L "\$SCRIPT_DIR" ]; then
+    # If the script is a symlink, follow it
+    PROJECT_DIR="\$(readlink -f "\$SCRIPT_DIR")"
+else
+    # If not a symlink, use the symlink we created during installation
+    PROJECT_LINK="/usr/local/lib/cicd-validator"
+    if [ -L "\$PROJECT_LINK" ]; then
+        PROJECT_DIR="\$(readlink -f "\$PROJECT_LINK")"
+    else
+        echo "Error: Cannot find project directory. Please reinstall with: sudo ./install.sh"
+        exit 1
+    fi
+fi
+
+# Default JAR file path (relative to project directory)
+DEFAULT_JAR="\$PROJECT_DIR/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar"
 
 # Check if JAR file exists
 if [ ! -f "\$DEFAULT_JAR" ]; then

@@ -157,8 +157,8 @@ public class PipelineServiceClient {
      * @throws IOException if there's an error communicating with the service
      */
     public PipelineExecutionResponse getExecutionStatus(String executionId) throws IOException {
-        if (executionId == null) {
-            throw new IllegalArgumentException("Execution ID cannot be null");
+        if (executionId == null || executionId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Execution ID cannot be null or empty");
         }
         
         logger.debug("Getting execution status for: {}", executionId);

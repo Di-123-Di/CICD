@@ -166,4 +166,62 @@ public class PipelineExecutionTest {
         execution.setGitRepo(null);
         assertThat(execution.getGitRepo()).isNull();
     }
+
+    @Test
+    void testGetStageExecutions_ReturnsDefensiveCopy() {
+        // Given
+        StageExecution stage1 = new StageExecution("test-pipeline", "build", testTime, ExecutionStatus.PENDING,
+                pipelineExecution);
+        StageExecution stage2 = new StageExecution("test-pipeline", "test", testTime, ExecutionStatus.PENDING,
+                pipelineExecution);
+        
+        pipelineExecution.addStageExecution(stage1);
+        pipelineExecution.addStageExecution(stage2);
+
+        // When
+        List<StageExecution> retrieved = pipelineExecution.getStageExecutions();
+        
+        // Then
+        assertThat(retrieved).hasSize(2);
+        assertThat(retrieved).isNotSameAs(pipelineExecution.getStageExecutions());
+        
+        // Modify the returned list
+        retrieved.add(new StageExecution("test-pipeline", "deploy", testTime, ExecutionStatus.PENDING,
+                pipelineExecution));
+        
+        // Original list should not be affected
+        assertThat(pipelineExecution.getStageExecutions()).hasSize(2);
+    }
+
+    @Test
+    void testSetStageExecutions_WithNull_CreatesEmptyList() {
+        // When
+        pipelineExecution.setStageExecutions(null);
+        
+        // Then
+        assertThat(pipelineExecution.getStageExecutions()).isNotNull();
+        assertThat(pipelineExecution.getStageExecutions()).isEmpty();
+    }
+
+    @Test
+    void testSetStageExecutions_CreatesDefensiveCopy() {
+        // Given
+        List<StageExecution> stages = new ArrayList<>();
+        StageExecution stage1 = new StageExecution("test-pipeline", "build", testTime, ExecutionStatus.PENDING,
+                pipelineExecution);
+        stages.add(stage1);
+        
+        // When
+        pipelineExecution.setStageExecutions(stages);
+        
+        // Then
+        assertThat(pipelineExecution.getStageExecutions()).hasSize(1);
+        
+        // Modify the original list
+        stages.add(new StageExecution("test-pipeline", "test", testTime, ExecutionStatus.PENDING,
+                pipelineExecution));
+        
+        // Internal list should not be affected
+        assertThat(pipelineExecution.getStageExecutions()).hasSize(1);
+    }
 }

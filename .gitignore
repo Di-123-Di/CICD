@@ -34,6 +34,7 @@ buildNumber.properties
 # Virtual machine crash logs
 hs_err_pid*
 replay_pid*
+erl_crash.dump
 
 # IDE files
 ## IntelliJ IDEA
@@ -243,3 +244,6 @@ database-config.env
 !env.example
 
 !database-config.env
+# Erlang/RabbitMQ crash dumps
+erl_crash.dump
+*.dump

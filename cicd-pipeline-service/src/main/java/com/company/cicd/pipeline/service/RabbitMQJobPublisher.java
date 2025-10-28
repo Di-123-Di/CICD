@@ -1,6 +1,5 @@
 package com.company.cicd.pipeline.service;
 
-import com.company.cicd.common.model.ExecutionJob;
 import com.company.cicd.pipeline.config.PipelineRabbitMQConfig;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.JobStatus;
@@ -10,6 +9,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.ResponseEntity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -173,10 +174,16 @@ public class RabbitMQJobPublisher {
             logger.debug("Using pre-generated jobId: {} for job: {} in stage: {}", 
                         jobId, jobRequest.getJobName(), jobRequest.getStage());
             
-            // Create volume mounts for the job
+            // Use volume mounts from job request if available, otherwise fallback to workingDirectory
             Map<String, String> volumeMounts = new HashMap<>();
-            if (workingDirectory != null && !workingDirectory.isEmpty()) {
+            if (jobRequest.getVolumeMounts() != null && !jobRequest.getVolumeMounts().isEmpty()) {
+                // Use volume mounts from pipeline YAML configuration
+                volumeMounts.putAll(jobRequest.getVolumeMounts());
+                logger.debug("Using volume mounts from job configuration: {}", volumeMounts);
+            } else if (workingDirectory != null && !workingDirectory.isEmpty()) {
+                // Fallback to workingDirectory from CLI
                 volumeMounts.put(workingDirectory, "/workspace");
+                logger.debug("Using fallback volume mount from workingDirectory: {} -> /workspace", workingDirectory);
             }
             
             // Create job message for RabbitMQ
@@ -245,10 +252,16 @@ public class RabbitMQJobPublisher {
             String jobId = UUID.randomUUID().toString();
             logger.debug("Generated jobId: {} for job: {} in stage: {}", jobId, jobRequest.getJobName(), jobRequest.getStage());
             
-            // Create volume mounts for the job
+            // Use volume mounts from job request if available, otherwise fallback to workingDirectory
             Map<String, String> volumeMounts = new HashMap<>();
-            if (workingDirectory != null && !workingDirectory.isEmpty()) {
+            if (jobRequest.getVolumeMounts() != null && !jobRequest.getVolumeMounts().isEmpty()) {
+                // Use volume mounts from pipeline YAML configuration
+                volumeMounts.putAll(jobRequest.getVolumeMounts());
+                logger.debug("Using volume mounts from job configuration: {}", volumeMounts);
+            } else if (workingDirectory != null && !workingDirectory.isEmpty()) {
+                // Fallback to workingDirectory from CLI
                 volumeMounts.put(workingDirectory, "/workspace");
+                logger.debug("Using fallback volume mount from workingDirectory: {} -> /workspace", workingDirectory);
             }
             
             // Create job message for RabbitMQ
@@ -384,21 +397,6 @@ public class RabbitMQJobPublisher {
     }
 
     /**
-     * Converts JobExecutionRequest to ExecutionJob.
-     *
-     * @param jobRequest the job execution request
-     * @return the execution job
-     */
-    private ExecutionJob convertToExecutionJob(JobExecutionRequest jobRequest) {
-        return new ExecutionJob(
-            jobRequest.getJobName(),
-            jobRequest.getImage(),
-            jobRequest.getScript(),
-            getNeedsOrDefault(jobRequest)
-        );
-    }
-
-    /**
      * Checks if a job should be skipped due to early termination logic.
      *
      * @param jobRequest the job execution request
@@ -459,6 +457,36 @@ public class RabbitMQJobPublisher {
             failedStages.entrySet().removeIf(entry -> 
                 entry.getKey().startsWith(pipelineName + "_"));
             logger.info("Cleared failure tracking for pipeline: {}", pipelineName);
+            
+            // Also clear failure tracking in Job Executor Service
+            clearJobExecutorFailureTracking(pipelineName);
+        }
+    }
+    
+    /**
+     * Clears failure tracking in Job Executor Service via HTTP API.
+     *
+     * @param pipelineName the pipeline name
+     */
+    private void clearJobExecutorFailureTracking(String pipelineName) {
+        try {
+            String jobExecutorUrl = "http://localhost:8082/job-executor/api/jobs/clear-failure-tracking/" + pipelineName;
+            logger.info("Clearing failure tracking in Job Executor Service for pipeline: {}", pipelineName);
+            
+            // Make HTTP POST request to Job Executor Service
+            RestTemplate restTemplate = new RestTemplate();
+            @SuppressWarnings("unchecked")
+            ResponseEntity<Map<String, Object>> response = restTemplate.postForEntity(jobExecutorUrl, null, (Class<Map<String, Object>>) (Class<?>) Map.class);
+            
+            if (response.getStatusCode().is2xxSuccessful()) {
+                logger.info("Successfully cleared failure tracking in Job Executor Service for pipeline: {}", pipelineName);
+            } else {
+                logger.warn("Failed to clear failure tracking in Job Executor Service for pipeline: {}, status: {}", 
+                           pipelineName, response.getStatusCode());
+            }
+        } catch (Exception e) {
+            logger.warn("Error clearing failure tracking in Job Executor Service for pipeline: {}, error: {}", 
+                       pipelineName, e.getMessage());
         }
     }
 

@@ -130,6 +130,7 @@ class JobStatusMessageTest {
     }
 
     @Test
+    @SuppressWarnings("unlikely-arg-type")
     void equals_WithDifferentClass_ShouldReturnFalse() {
         // Given
         JobStatusMessage jobStatusMessage = new JobStatusMessage("job-1", "exec-1", "SUCCESS", "Completed");

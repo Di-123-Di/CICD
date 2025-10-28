@@ -2,25 +2,32 @@
 
 A comprehensive Java-based CI/CD pipeline system with CLI validation, microservice architecture, and Docker-based job execution.
 
+## 📖 Getting Started
+
+**New to this project?** Start here:
+
+- **Installation**: See [INSTALLATION.md](INSTALLATION.md) for step-by-step setup instructions (PostgreSQL, RabbitMQ, Docker)
+- **Quick Start**: See [GETTING_STARTED.md](GETTING_STARTED.md) to run your first pipeline
+- **Troubleshooting**: See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) if you encounter issues
+
 ## 🚀 Quick Start
 
 ### Prerequisites
 - Java 21+
 - Maven 3.9+
 - Docker (for job execution)
+- PostgreSQL 15+
+- RabbitMQ 3.12+
 
 ### Installation
 ```bash
-# Clone and install globally (macOS/Linux)
+# Install dependencies and CLI
 git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
-./install-macos.sh  # or sudo ./install.sh on Linux
 
-# For Windows
-git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
-cd tb-cicd
-./mvnw clean package
-# Add cicd.bat to your PATH
+# Install all dependencies (see INSTALLATION.md for details)
+./install-macos.sh  # macOS
+# or follow INSTALLATION.md for your OS
 ```
 
 ### Basic Usage
@@ -66,14 +73,12 @@ cicd report --pipeline "My Pipeline"
 
 ## 🏗️ Architecture
 
-```
-┌─────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│    CLI      │    │ Pipeline Service│    │ Job Executor    │
-│             │◄──►│                 │◄──►│ Service         │
-│ - Validation│    │ - Job Ordering  │    │ - Docker Exec   │
-│ - Git Check │    │ - Status Track  │    │ - Container Mgmt│
-└─────────────┘    └─────────────────┘    └─────────────────┘
-```
+**Components**:
+- **CLI**: Command-line interface for validation, execution, and reporting
+- **Pipeline Service**: Orchestrates job execution and manages workflow state (port 8080)
+- **Job Executor Service**: Executes individual jobs in Docker containers (port 8082)
+- **RabbitMQ**: Message broker for asynchronous communication between services (port 5672)
+- **PostgreSQL**: Database for persisting pipeline executions, job status, and reports (port 5432)
 
 ## 📖 Usage Guide
 
@@ -232,59 +237,41 @@ deploy:
 
 ## 🐳 Running Services
 
-### Local Development Setup
+For detailed service startup instructions, see [GETTING_STARTED.md](GETTING_STARTED.md#quick-start-4-terminals).
 
-**Terminal 1: Pipeline Service**
+Quick Start:
 ```bash
-cd cicd-pipeline-service
-mvn spring-boot:run
-# Runs on http://localhost:8080
-```
+# Terminal 1: Start Pipeline Service
+cd cicd-pipeline-service && java -jar target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar
 
-**Terminal 2: Job Executor Service**
-```bash
-# At project root, start the docker first then run
-docker-compose up job-executor-service
-# Runs on http://localhost:8082
-```
+# Terminal 2: Start Job Executor Service  
+cd .. && docker-compose up job-executor-service
 
-**Terminal 3: Use CLI**
-```bash
-cicd run --name sample-pipeline --branch main
+# Terminal 3: Run your pipeline
+cicd run --name "My Pipeline"
 ```
 
 ### Service Architecture
 
-- **Pipeline Service**: Orchestrates job execution, runs locally for development
-- **Job Executor Service**: Executes jobs in Docker containers
+- **Pipeline Service**: Orchestrates job execution (port 8080)
+- **Job Executor Service**: Executes jobs in Docker containers (port 8082)
 - **CLI**: Validates, triggers pipeline execution, and generates reports
-- **Report Service**: Fetches execution data and generates formatted reports
 
 ## 🧪 Testing
 
-### Unit Tests
+For detailed testing instructions:
+- **Quick Start**: See [GETTING_STARTED.md](GETTING_STARTED.md) for running your first pipeline
+- **Ubuntu/Linux Setup**: See [INSTALLATION.md](INSTALLATION.md#ubuntu-debian-vm-or-native) for detailed installation steps
+- **VM Troubleshooting**: See [ADVANCED.md](ADVANCED.md) for VM-specific issues
+
+Quick Commands:
 ```bash
-# Run all tests
+# Unit tests
 ./mvnw test
 
-# Run with coverage
-./mvnw clean verify
-```
-
-### Integration Tests
-```bash
-# BATS CLI tests
+# Integration tests (requires services running)
 ./run-bats-tests.sh
-
-# Docker integration tests
-cd cicd-job-executor-service
-./run-integration-tests.sh
 ```
-
-### Test Coverage
-- **Target**: 70% line coverage
-- **Tools**: JaCoCo Maven plugin
-- **Reports**: Generated in `target/site/jacoco/`
 
 ## 🛠️ Development
 
@@ -459,6 +446,26 @@ stages:
 - **JUnit 5**: Testing framework
 - **AssertJ**: Fluent assertions
 - **Mockito**: Mocking framework
+
+## 📚 Documentation
+
+**Quick Start**:
+- **[GETTING_STARTED.md](GETTING_STARTED.md)** - Run your first pipeline
+
+**Setup**:
+- **[INSTALLATION.md](INSTALLATION.md)** - Install dependencies (PostgreSQL, RabbitMQ, Docker)
+- **[GETTING_STARTED.md](GETTING_STARTED.md)** - Configure and run your first pipeline
+
+**Development**:
+- **[TESTING.md](TESTING.md)** - Run tests on the system
+- **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** - Solve common issues  
+- **[ADVANCED.md](ADVANCED.md)** - VM-specific troubleshooting and advanced setup
+
+**Note for Ubuntu VMs**: See [INSTALLATION.md](INSTALLATION.md#ubuntu-debian-vm-or-native) for detailed Ubuntu installation steps.
+
+**Reference**:
+- **[DATABASE_QUERIES.md](DATABASE_QUERIES.md)** - SQL queries and database details
+- **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** - Database and RabbitMQ issues
 
 ## 📄 License
 

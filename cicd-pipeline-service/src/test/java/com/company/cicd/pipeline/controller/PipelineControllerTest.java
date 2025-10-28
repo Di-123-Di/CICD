@@ -3,6 +3,7 @@ package com.company.cicd.pipeline.controller;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.pipeline.dto.ReportResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
 import com.company.cicd.pipeline.service.ReportService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -146,5 +147,259 @@ class PipelineControllerTest {
                 mockMvc.perform(get("/pipelines/health"))
                                 .andExpect(status().isOk())
                                 .andExpect(content().string("Pipeline Service is running"));
+        }
+
+        // Additional tests for better coverage
+
+        @Test
+        void testExecutePipeline_IllegalArgumentException() throws Exception {
+                // Arrange
+                List<JobExecutionRequest> jobs = Arrays.asList(
+                                new JobExecutionRequest("build-job", "build", "alpine:latest",
+                                                Arrays.asList("echo 'test'"), null));
+                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+
+                when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                                .thenThrow(new IllegalArgumentException("Invalid pipeline configuration"));
+
+                // Act & Assert
+                mockMvc.perform(post("/pipelines/execute")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.status").value("FAILED"))
+                                .andExpect(jsonPath("$.message").value("Invalid request: Invalid pipeline configuration"));
+        }
+
+        @Test
+        void testExecutePipeline_GeneralException() throws Exception {
+                // Arrange
+                List<JobExecutionRequest> jobs = Arrays.asList(
+                                new JobExecutionRequest("build-job", "build", "alpine:latest",
+                                                Arrays.asList("echo 'test'"), null));
+                PipelineExecutionRequest request = new PipelineExecutionRequest("test-pipeline", "Test pipeline", jobs);
+
+                when(pipelineExecutionService.executePipeline(any(PipelineExecutionRequest.class)))
+                                .thenThrow(new RuntimeException("Database connection failed"));
+
+                // Act & Assert
+                mockMvc.perform(post("/pipelines/execute")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(request)))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.status").value("FAILED"))
+                                .andExpect(jsonPath("$.message").value("Internal server error: Database connection failed"));
+        }
+
+        @Test
+        void testGetExecutionStatus_Exception() throws Exception {
+                // Arrange
+                String executionId = "test-execution-id";
+                when(pipelineExecutionService.getExecutionStatus(executionId))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{executionId}/status", executionId))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.executionId").value(executionId))
+                                .andExpect(jsonPath("$.status").value("ERROR"))
+                                .andExpect(jsonPath("$.message").value("Error retrieving status: Database error"));
+        }
+
+        @Test
+        void testGetPipelineReport_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                ReportResponse response = ReportResponse.success("Pipeline report data");
+
+                when(reportService.getPipelineReport(pipelineName))
+                                .thenReturn(response);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report", pipelineName))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.yaml").value("Pipeline report data"))
+                                .andExpect(jsonPath("$.error").doesNotExist());
+        }
+
+        @Test
+        void testGetPipelineReport_NotFound() throws Exception {
+                // Arrange
+                String pipelineName = "non-existent-pipeline";
+                when(reportService.getPipelineReport(pipelineName))
+                                .thenThrow(new IllegalArgumentException("Pipeline not found"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report", pipelineName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Pipeline not found: non-existent-pipeline"));
+        }
+
+        @Test
+        void testGetPipelineReport_Exception() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                when(reportService.getPipelineReport(pipelineName))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report", pipelineName))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Error retrieving report: Database error"));
+        }
+
+        @Test
+        void testGetRunReport_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                ReportResponse response = ReportResponse.success("Run report data");
+
+                when(reportService.getRunReport(pipelineName, runNo))
+                                .thenReturn(response);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}", pipelineName, runNo))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.yaml").value("Run report data"))
+                                .andExpect(jsonPath("$.error").doesNotExist());
+        }
+
+        @Test
+        void testGetRunReport_NotFound() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 999;
+                when(reportService.getRunReport(pipelineName, runNo))
+                                .thenThrow(new IllegalArgumentException("Run not found"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}", pipelineName, runNo))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Run not found: test-pipeline - 999"));
+        }
+
+        @Test
+        void testGetRunReport_Exception() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                when(reportService.getRunReport(pipelineName, runNo))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}", pipelineName, runNo))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Error retrieving report: Database error"));
+        }
+
+        @Test
+        void testGetStageReport_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                ReportResponse response = ReportResponse.success("Stage report data");
+
+                when(reportService.getStageReport(pipelineName, runNo, stageName))
+                                .thenReturn(response);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo, stageName))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.yaml").value("Stage report data"))
+                                .andExpect(jsonPath("$.error").doesNotExist());
+        }
+
+        @Test
+        void testGetStageReport_NotFound() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "non-existent-stage";
+                when(reportService.getStageReport(pipelineName, runNo, stageName))
+                                .thenThrow(new IllegalArgumentException("Stage not found"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo, stageName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Stage not found: test-pipeline - 1 - non-existent-stage"));
+        }
+
+        @Test
+        void testGetStageReport_Exception() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                when(reportService.getStageReport(pipelineName, runNo, stageName))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo, stageName))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Error retrieving report: Database error"));
+        }
+
+        @Test
+        void testGetJobReport_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "compile";
+                ReportResponse response = ReportResponse.success("Job report data");
+
+                when(reportService.getJobReport(pipelineName, runNo, stageName, jobName))
+                                .thenReturn(response);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}", 
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.yaml").value("Job report data"))
+                                .andExpect(jsonPath("$.error").doesNotExist());
+        }
+
+        @Test
+        void testGetJobReport_NotFound() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "non-existent-job";
+                when(reportService.getJobReport(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new IllegalArgumentException("Job not found"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}", 
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Job not found: test-pipeline - 1 - build - non-existent-job"));
+        }
+
+        @Test
+        void testGetJobReport_Exception() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "compile";
+                when(reportService.getJobReport(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}", 
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.yaml").doesNotExist())
+                                .andExpect(jsonPath("$.error").value("Error retrieving report: Database error"));
         }
 }
