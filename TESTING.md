@@ -93,7 +93,13 @@ Generate coverage reports:
 ./mvnw clean verify -Pcoverage-report
 
 # View reports
+# macOS:
 open */target/site/jacoco/index.html
+
+# Linux/Ubuntu:
+xdg-open cicd-cli/target/site/jacoco/index.html
+# Or find and open the reports:
+find . -name "index.html" -path "*/jacoco/*"
 
 # Check coverage thresholds (runs tests and verifies coverage meets minimums)
 ./mvnw verify
@@ -124,7 +130,14 @@ find . -name "jacoco" -type d
 find . -name "index.html" -path "*/jacoco/*"
 
 # Open reports (if GUI available)
-open */target/site/jacoco/index.html
+# macOS:
+open cicd-cli/target/site/jacoco/index.html
+open cicd-common/target/site/jacoco/index.html
+
+# Linux/Ubuntu:
+xdg-open cicd-cli/target/site/jacoco/index.html
+# Or use find to open them:
+find . -name "index.html" -path "*/jacoco/*" -exec xdg-open {} \;
 
 # Generate aggregated coverage report
 ./mvnw jacoco:report-aggregate
