@@ -8,7 +8,7 @@ This document outlines the technology stack for our custom CI/CD system designed
 
 Our CI/CD system consists of three main components:
 - **CLI**: Command-line interface for local and server-side pipeline execution
-- **Two Services**: Pipeline Service and Job Consumer Service for pipeline orchestration and execution
+- **Two Services**: Pipeline Service and Job Executor Service for pipeline orchestration and execution
 - **DataStore**: PostgreSQL database for execution history and configuration
 
 ---
@@ -38,13 +38,13 @@ Our CI/CD system consists of three main components:
 ### Key Libraries
 - **Picocli 4.7.5**: Modern CLI framework with annotation-based command parsing
 - **Jackson 2.15.2**: JSON/YAML processing and data binding with location-aware parsing
-- **JGit 6.7.0**: Pure Java Git implementation for repository operations
+- **JGit 6.7.0.202309050840-r**: Pure Java Git implementation for repository operations
 - **SLF4J 2.0.7** + **Logback 1.4.11**: Logging framework with structured output
 - **JGraphT 1.5.2**: Graph algorithms for dependency cycle detection
 - **Jansi 2.4.1**: ANSI color support for enhanced terminal output
-- **JUnit 5.10+**: Testing framework with comprehensive test coverage
-- **AssertJ 3.24+**: Fluent assertions for readable test code
-- **Mockito 5.5+**: Mocking framework for unit testing
+- **JUnit 5.10.0**: Testing framework with comprehensive test coverage
+- **AssertJ 3.24.2**: Fluent assertions for readable test code
+- **Mockito 5.18.0**: Mocking framework for unit testing
 
 ### Framework
 - **Picocli Framework**: Annotation-driven CLI with subcommands and parameter validation
@@ -72,11 +72,11 @@ Our system consists of two specialized services, each with specific responsibili
 - **Connections**: PostgreSQL, RabbitMQ
 - **Deployment**: Standalone JAR
 
-#### **Job Consumer Service**
-- **Purpose**: Job consumption and internal execution
+#### **Job Executor Service**
+- **Purpose**: Job execution and Docker container management
 - **Technology**: Spring Boot 3.2.5 with Java 21
-- **Functions**: Job consumption from queue, internal job execution, result collection
-- **Connections**: RabbitMQ, PostgreSQL
+- **Functions**: Job execution from queue, Docker container orchestration, result collection
+- **Connections**: RabbitMQ, PostgreSQL, Docker Engine
 - **Deployment**: Standalone JAR or Docker container for better isolation and portability
 
 ### Programming Language
@@ -94,12 +94,11 @@ Our system consists of two specialized services, each with specific responsibili
     - `maven-javadoc-plugin` (3.5.0): API documentation generation
     - `spotbugs-maven-plugin` (4.7.3.5): Static analysis
     - `maven-checkstyle-plugin` (3.3.0): Code style enforcement
-    - `docker-maven-plugin` (0.40.0): Docker image building
     - `maven-surefire-plugin` (3.1.2): Unit test execution
     - `maven-failsafe-plugin` (3.1.2): Integration test execution
 
 ### Key Libraries
-- **Spring Boot 3.2.5**: Application framework and dependency injection
+- **Spring Boot 3.2.0**: Application framework and dependency injection
 - **Spring Data JPA 3.2+**: Database abstraction layer
 - **Testcontainers 1.19.8**: Integration testing with real databases and Docker containers
 - **Spring AMQP**: RabbitMQ integration for job queues
@@ -129,11 +128,12 @@ Our system consists of two specialized services, each with specific responsibili
 ### Build Tools
 - **Maven**: For database utility scripts and schema management
   - **Plugins:**
-    - `liquibase-maven-plugin` (4.24.0): Database migration management
+    - `flyway-maven-plugin` (9.22.3): Database migration management
     - `maven-sql-plugin` (1.5): SQL script execution
 
 ### Key Libraries
 - **Spring Data JPA 3.2+**: Object-relational mapping
+- **Flyway 9.22.3**: Database migration and version control
 - **PostgreSQL Driver 42.6+**: JDBC driver for PostgreSQL
 
 ---
@@ -218,23 +218,12 @@ tb-cicd/                       # Maven multi-module project
 │   ├── docker-compose.yml     # Local development setup
 │   ├── Dockerfile             # Service container image
 │   └── pom.xml                # Job Executor POM
-├── cicd-job-consumer/         # Job Consumer Service (Spring Boot)
-│   ├── src/main/java/
-│   │   └── com/company/cicd/jobconsumer/
-│   │       ├── queue/         # RabbitMQ job consumption
-│   │       ├── execution/     # Internal job execution
-│   │       ├── database/      # PostgreSQL integration
-│   │       └── config/        # Configuration classes
-│   ├── src/main/resources/
-│   │   ├── application.yml    # Spring Boot configuration
-│   │   └── logback-spring.xml # Logging configuration
-│   ├── src/test/java/         # Unit and integration tests
-│   ├── pom.xml                # Job Consumer POM
-│   └── Dockerfile             # Optional Docker container
-├── docker-compose/           # Local development environment
-│   ├── docker-compose.yml    # Local services (PostgreSQL, RabbitMQ)
-│   ├── docker-compose.dev.yml # Development overrides
-│   └── .env.example          # Environment variables template
+├── docker-compose.yml        # Main Docker Compose configuration
+├── docker-compose.linux.yml  # Linux-specific configuration
+├── docker-compose.macos.yml # macOS-specific configuration
+├── docker-compose.windows.yml # Windows-specific configuration
+├── .env                      # Environment variables (auto-generated)
+└── env.example               # Environment variables template
 ├── scripts/                  # Build and deployment scripts
 │   ├── build.sh              # Build all modules
 │   ├── test.sh               # Run all tests
@@ -283,29 +272,26 @@ tb-cicd/                       # Maven multi-module project
 The CI/CD system uses GitHub Actions for automated testing, building, and deployment. Three main workflows are configured:
 
 #### 1. Pull Request Pipeline (`.github/workflows/pr-validation.yml`)
-- **Triggers**: Pull requests to main/develop branches
+- **Triggers**: Pull requests to any branch
 - **Jobs**:
   - **Code Quality**: Checkstyle, SpotBugs, compilation checks
-  - **Unit Tests**: JUnit tests with 70% coverage requirement
-  - **Integration Tests**: Full test suite with PostgreSQL and Redis services
-  - **Security Scan**: OWASP dependency check and SpotBugs security analysis
+  - **Integration Tests**: Full test suite with PostgreSQL and RabbitMQ services
+  - **BATS Tests**: Shell script testing for CLI functionality
+  - **Security Scan**: SpotBugs static analysis for security vulnerabilities
 
 #### 2. Main Branch Pipeline (`.github/workflows/main-validation.yml`)
 - **Triggers**: Pushes to main branch + manual dispatch
 - **Jobs**:
-  - **Code Quality**: Same as PR pipeline
-  - **Comprehensive Tests**: All tests with 70% coverage requirement
-  - **Build Artifacts**: Production builds and Docker images
-  - **Performance Tests**: Load testing with built artifacts
+  - **Quick Validation**: Fast compilation and unit tests (skips integration tests)
+  - **Build Artifacts**: Production JAR builds
+  - **Artifact Upload**: Uploads build artifacts for distribution
 
 #### 3. Release Pipeline (`.github/workflows/release.yml`)
 - **Triggers**: Version tags (v*) + manual dispatch
 - **Jobs**:
-  - **Release Validation**: 70% coverage requirement
-  - **Multi-Platform Build**: Native images with GraalVM + multi-arch Docker
-  - **Load Tests**: Performance validation
-  - **Maven Central Deploy**: Automated publishing to Maven Central
-  - **Documentation Site**: Javadoc and site generation with GitHub Pages
+  - **Release Validation**: Complete test suite with coverage verification
+  - **Build Artifacts**: Production JAR builds for distribution
+  - **Artifact Upload**: Uploads release artifacts to GitHub Actions
 
 ---
 
