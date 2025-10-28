@@ -127,10 +127,11 @@ public class RunCommand implements Runnable {
         for (StackTraceElement element : stackTrace) {
             String className = element.getClassName();
             // Be specific: only detect actual JUnit test classes, not "test" anywhere
-            if (className.startsWith("com.company.cicd.cli.commands.RunCommandTest") ||
-                    className.startsWith("com.company.cicd.cli.commands.TestableRunCommand") ||
+            // This prevents BATS integration tests from skipping Git validation
+            if (className.equals("com.company.cicd.cli.commands.RunCommandTest") ||
                     className.contains("junit.framework") ||
-                    className.contains("org.junit")) {
+                    className.contains("org.junit.runners") ||
+                    className.contains("org.junit.jupiter")) {
                 return true;
             }
         }
