@@ -21,6 +21,8 @@ import java.nio.file.Path;
 public class GitUtil {
 
     private static final int SHORT_COMMIT_LENGTH = 7;
+    private static final String REFS_HEADS_PREFIX = "refs/heads/";
+    private static final int REFS_HEADS_PREFIX_LENGTH = REFS_HEADS_PREFIX.length();
 
     /**
      * Gets the current branch name of the Git repository.
@@ -41,8 +43,8 @@ public class GitUtil {
             }
             // Extract just the branch name (e.g., "main" from "refs/heads/main")
             // Handles both formats: "main" or "refs/heads/main"
-            if (branch.startsWith("refs/heads/")) {
-                return branch.substring(11); // Remove "refs/heads/" prefix
+            if (branch.startsWith(REFS_HEADS_PREFIX)) {
+                return branch.substring(REFS_HEADS_PREFIX_LENGTH);
             }
             return branch;
         } finally {
