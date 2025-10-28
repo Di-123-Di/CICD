@@ -77,7 +77,8 @@ public class RunCommand implements Runnable {
      *
      * @param yamlParser    the YAML parser to use
      * @param validator     the pipeline validator to use
-     * @param planGenerator the execution plan generator to use (deprecated, not used)
+     * @param planGenerator the execution plan generator to use (deprecated, not
+     *                      used)
      * @param serviceClient the pipeline service client to use
      */
     public RunCommand(YamlParser yamlParser, PipelineValidator validator, ExecutionPlanGenerator planGenerator,
@@ -120,15 +121,16 @@ public class RunCommand implements Runnable {
      */
     private boolean isTestEnvironment() {
         // Check for common test framework indicators
+        // Only skip validation when running in actual JUnit test frameworks
+        // NOT when running from BATS integration tests
         StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
         for (StackTraceElement element : stackTrace) {
             String className = element.getClassName();
-            if (className.contains("junit") ||
-                    className.contains("test") ||
-                    className.contains("surefire") ||
-                    className.contains("maven") ||
-                    className.contains("RunCommandTest") ||
-                    className.contains("TestableRunCommand")) {
+            // Be specific: only detect actual JUnit test classes, not "test" anywhere
+            if (className.startsWith("com.company.cicd.cli.commands.RunCommandTest") ||
+                    className.startsWith("com.company.cicd.cli.commands.TestableRunCommand") ||
+                    className.contains("junit.framework") ||
+                    className.contains("org.junit")) {
                 return true;
             }
         }
@@ -152,13 +154,13 @@ public class RunCommand implements Runnable {
             // Resolve the pipeline file path first
             Path resolvedPath = resolvePipelinePath();
             String filename = resolvedPath.toString();
-            
+
             // Use the pipeline file's directory as the working directory for Git operations
             Path workingDirectory = resolvedPath.getParent();
             if (workingDirectory == null) {
                 workingDirectory = Paths.get(System.getProperty("user.dir"));
             }
-            
+
             // Validate Git state first - always check for uncommitted changes
             // Check the directory where the pipeline file is located
             if (!validateGitState(workingDirectory)) {
@@ -316,7 +318,7 @@ public class RunCommand implements Runnable {
             if (projectRoot == null) {
                 projectRoot = workingDirectory;
             }
-            
+
             String gitHash = null;
             String gitBranch = null;
             String gitRepo = null;
@@ -324,7 +326,7 @@ public class RunCommand implements Runnable {
                 gitHash = GitUtil.getCurrentCommit(projectRoot);
                 gitBranch = GitUtil.getCurrentBranch(projectRoot);
                 gitRepo = GitUtil.getRepositoryUrl(projectRoot);
-                
+
                 if (verbose) {
                     printVerboseInfo("Captured Git metadata:");
                     String branchDisplay;
@@ -334,7 +336,7 @@ public class RunCommand implements Runnable {
                         branchDisplay = "N/A";
                     }
                     printVerboseInfo("  Branch: " + branchDisplay);
-                    
+
                     String commitDisplay;
                     if (gitHash != null) {
                         commitDisplay = gitHash;
@@ -342,7 +344,7 @@ public class RunCommand implements Runnable {
                         commitDisplay = "N/A";
                     }
                     printVerboseInfo("  Commit: " + commitDisplay);
-                    
+
                     String repoDisplay;
                     if (gitRepo != null) {
                         repoDisplay = gitRepo;
@@ -352,14 +354,16 @@ public class RunCommand implements Runnable {
                     printVerboseInfo("  Repository: " + repoDisplay);
                 }
             } catch (IOException e) {
-                System.err.println(colorize("Warning: Failed to capture Git metadata: " + e.getMessage(), Ansi.Color.YELLOW));
+                System.err.println(
+                        colorize("Warning: Failed to capture Git metadata: " + e.getMessage(), Ansi.Color.YELLOW));
                 if (verbose) {
                     e.printStackTrace();
                 }
             }
 
             // Send pipeline execution request to service with Git metadata
-            // Use pipeline file's directory as the base working directory, but let jobs override with their own
+            // Use pipeline file's directory as the base working directory, but let jobs
+            // override with their own
             PipelineExecutionRequest request = new PipelineExecutionRequest(
                     pipelineConfig.getName(),
                     pipelineConfig.getDescription(),

@@ -114,20 +114,31 @@ newgrp docker
 
 ### 7. Build/Compilation Issues
 
-**Maven Clean Permission Errors**:
+**Maven Clean Permission Errors** (Ubuntu VMs):
+
+If you see "Failed to delete" errors like `Failed to delete /home/ubuntu/.../target/maven-archiver/pom.properties`:
+
 ```bash
-# Fix ownership
+# Check current ownership
+ls -la */target/ 2>/dev/null | head -20
+
+# Fix ownership (files may have been created with sudo)
 sudo chown -R $USER:$USER .
 
 # Fix permissions
 chmod -R 755 .
 
-# Remove target directories
+# Remove target directories manually
 rm -rf */target/
 
 # Retry build
 ./mvnw clean install -DskipTests
 ```
+
+**Common Causes:**
+- Files created with `sudo` or different user
+- Incomplete previous builds
+- Permission changes during installation
 
 **Wrong Java Version**:
 ```bash
