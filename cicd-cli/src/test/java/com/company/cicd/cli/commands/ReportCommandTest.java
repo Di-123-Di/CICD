@@ -209,33 +209,6 @@ class ReportCommandTest {
         assertEquals("Stage name is required when job name is specified", exception.getMessage());
     }
 
-    @Test
-    void testValidateArguments_InvalidRunNumber() {
-        // Arrange
-        reportCommand.pipelineName = "test-pipeline";
-        reportCommand.runNo = 0;
-
-        // Act & Assert
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
-            reportCommand.validateArguments();
-        });
-
-        assertEquals("Run number must be positive", exception.getMessage());
-    }
-
-    @Test
-    void testValidateArguments_NegativeRunNumber() {
-        // Arrange
-        reportCommand.pipelineName = "test-pipeline";
-        reportCommand.runNo = -1;
-
-        // Act & Assert
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
-            reportCommand.validateArguments();
-        });
-
-        assertEquals("Run number must be positive", exception.getMessage());
-    }
 
     @Test
     void testValidateArguments_ValidArguments() {

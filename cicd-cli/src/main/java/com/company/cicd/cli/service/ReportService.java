@@ -63,6 +63,13 @@ public class ReportService {
             return jsonNode.get("yaml").asText();
 
         } catch (IOException e) {
+            if (e.getMessage() != null && e.getMessage().contains("Not found (404)")) {
+                // Prefer backend message if present; otherwise use a clear default
+                if (e.getMessage().contains("Pipeline doesn't exist") || e.getMessage().contains("pipeline doesn't exist")) {
+                    throw new IllegalArgumentException("Pipeline doesn't exist: " + pipelineName);
+                }
+                throw new IllegalArgumentException("Pipeline doesn't exist: " + pipelineName);
+            }
             throw new IllegalStateException(
                     "Pipeline service is not available. Please ensure the pipeline service is running on "
                             + pipelineServiceUrl);
@@ -90,6 +97,13 @@ public class ReportService {
             return jsonNode.get("yaml").asText();
 
         } catch (IOException e) {
+            if (e.getMessage() != null && e.getMessage().contains("Not found (404)")) {
+                if (e.getMessage().contains("Run number doesn't exist")) {
+                    throw new IllegalArgumentException("Run number doesn't exist: " + runNo);
+                }
+                // Default to run missing for this endpoint
+                throw new IllegalArgumentException("Run number doesn't exist: " + runNo);
+            }
             throw new IllegalStateException(
                     "Pipeline service is not available. Please ensure the pipeline service is running on "
                             + pipelineServiceUrl);
@@ -118,6 +132,17 @@ public class ReportService {
             return jsonNode.get("yaml").asText();
 
         } catch (IOException e) {
+            if (e.getMessage() != null && e.getMessage().contains("Not found (404)")) {
+                String msg = e.getMessage();
+                if (msg.contains("No stage found") || msg.contains("stage")) {
+                    throw new IllegalArgumentException("No stage found: " + stageName + " in pipeline: " + pipelineName + ", run: " + runNo);
+                }
+                if (msg.contains("Run number doesn't exist")) {
+                    throw new IllegalArgumentException("Run number doesn't exist: " + runNo);
+                }
+                // Fallback if backend body not informative
+                throw new IllegalArgumentException("No stage found: " + stageName + " in pipeline: " + pipelineName + ", run: " + runNo);
+            }
             throw new IllegalStateException(
                     "Pipeline service is not available. Please ensure the pipeline service is running on "
                             + pipelineServiceUrl);
@@ -147,6 +172,20 @@ public class ReportService {
             return jsonNode.get("yaml").asText();
 
         } catch (IOException e) {
+            if (e.getMessage() != null && e.getMessage().contains("Not found (404)")) {
+                String msg = e.getMessage();
+                if (msg.contains("No job found") || msg.contains("job")) {
+                    throw new IllegalArgumentException("No job found: " + jobName + " in stage: " + stageName + " of pipeline: " + pipelineName + ", run: " + runNo);
+                }
+                if (msg.contains("No stage found")) {
+                    throw new IllegalArgumentException("No stage found: " + stageName + " in pipeline: " + pipelineName + ", run: " + runNo);
+                }
+                if (msg.contains("Run number doesn't exist")) {
+                    throw new IllegalArgumentException("Run number doesn't exist: " + runNo);
+                }
+                // Fallback to job not found for this endpoint
+                throw new IllegalArgumentException("No job found: " + jobName + " in stage: " + stageName + " of pipeline: " + pipelineName + ", run: " + runNo);
+            }
             throw new IllegalStateException(
                     "Pipeline service is not available. Please ensure the pipeline service is running on "
                             + pipelineServiceUrl);
@@ -194,7 +233,8 @@ public class ReportService {
             }
 
             if (responseCode == HttpURLConnection.HTTP_NOT_FOUND) {
-                throw new IOException("Not found (404)");
+                // include response body so callers can map specific not-found reasons
+                throw new IOException("Not found (404): " + responseBody);
             } else {
                 throw new IOException("HTTP error " + responseCode + ": " + responseBody);
             }

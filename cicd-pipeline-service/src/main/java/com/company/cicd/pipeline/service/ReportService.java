@@ -47,7 +47,7 @@ public class ReportService {
                 .findByPipelineNameOrderByRunNoDesc(pipelineName);
 
         if (executions.isEmpty()) {
-            throw new IllegalArgumentException("No executions found for pipeline: " + pipelineName);
+            throw new IllegalArgumentException("Pipeline doesn't exist: " + pipelineName);
         }
 
         StringBuilder yaml = new StringBuilder();
@@ -81,7 +81,7 @@ public class ReportService {
                 .findByPipelineNameAndRunNo(pipelineName, runNo);
 
         if (executionOpt.isEmpty()) {
-            throw new IllegalArgumentException("No execution found for pipeline: " + pipelineName + ", run: " + runNo);
+            throw new IllegalArgumentException("Run number doesn't exist: " + runNo);
         }
 
         PipelineExecution execution = executionOpt.get();
@@ -121,7 +121,7 @@ public class ReportService {
                 .findByPipelineNameAndRunNo(pipelineName, runNo);
 
         if (executionOpt.isEmpty()) {
-            throw new IllegalArgumentException("No execution found for pipeline: " + pipelineName + ", run: " + runNo);
+            throw new IllegalArgumentException("Run number doesn't exist: " + runNo);
         }
 
         PipelineExecution execution = executionOpt.get();
@@ -142,8 +142,7 @@ public class ReportService {
         yaml.append("  name: ").append(pipelineName).append("\n");
         yaml.append("  run-no: ").append(runNo).append("\n");
         yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase()).append("\n");
-        yaml.append("  start: ").append(formatDateTime(execution.getStartTime())).append("\n");
-        yaml.append("  end: ").append(formatDateTime(execution.getEndTime())).append("\n");
+        // Remove pipeline start/end times for stage reports
         yaml.append("  stage:\n");
         yaml.append("    - name: ").append(stageName).append("\n");
         yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase()).append("\n");
@@ -177,7 +176,7 @@ public class ReportService {
                 .findByPipelineNameAndRunNo(pipelineName, runNo);
 
         if (executionOpt.isEmpty()) {
-            throw new IllegalArgumentException("No execution found for pipeline: " + pipelineName + ", run: " + runNo);
+            throw new IllegalArgumentException("Run number doesn't exist: " + runNo);
         }
 
         PipelineExecution execution = executionOpt.get();
@@ -205,13 +204,11 @@ public class ReportService {
         yaml.append("  name: ").append(pipelineName).append("\n");
         yaml.append("  run-no: ").append(runNo).append("\n");
         yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase()).append("\n");
-        yaml.append("  start: ").append(formatDateTime(execution.getStartTime())).append("\n");
-        yaml.append("  end: ").append(formatDateTime(execution.getEndTime())).append("\n");
+        // Remove pipeline start/end times for job reports
         yaml.append("  stage:\n");
         yaml.append("    - name: ").append(stageName).append("\n");
         yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase()).append("\n");
-        yaml.append("      start: ").append(formatDateTime(stage.getStartTime())).append("\n");
-        yaml.append("      end: ").append(formatDateTime(stage.getEndTime())).append("\n");
+        // Remove stage start/end times for job reports
         yaml.append("      job:\n");
         yaml.append("        - name: ").append(jobName).append("\n");
         yaml.append("          status: ").append(job.getStatus().toString().toLowerCase()).append("\n");

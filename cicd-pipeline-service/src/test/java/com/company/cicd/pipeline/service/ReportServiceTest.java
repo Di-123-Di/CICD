@@ -103,7 +103,7 @@ class ReportServiceTest {
                 IllegalArgumentException.class,
                 () -> reportService.getPipelineReport("unknown-pipeline")
         );
-        assertTrue(exception.getMessage().contains("No executions found"));
+        assertTrue(exception.getMessage().contains("Pipeline doesn't exist"));
     }
 
     @Test
@@ -163,7 +163,7 @@ class ReportServiceTest {
                 IllegalArgumentException.class,
                 () -> reportService.getRunReport("test-pipeline", 999)
         );
-        assertTrue(exception.getMessage().contains("No execution found"));
+        assertTrue(exception.getMessage().contains("Run number doesn't exist"));
     }
 
     @Test
@@ -222,7 +222,7 @@ class ReportServiceTest {
                 IllegalArgumentException.class,
                 () -> reportService.getStageReport("test-pipeline", 1, "build")
         );
-        assertTrue(exception.getMessage().contains("No execution found"));
+        assertTrue(exception.getMessage().contains("Run number doesn't exist"));
     }
 
     @Test
@@ -299,7 +299,7 @@ class ReportServiceTest {
                 IllegalArgumentException.class,
                 () -> reportService.getJobReport("test-pipeline", 1, "build", "compile")
         );
-        assertTrue(exception.getMessage().contains("No execution found"));
+        assertTrue(exception.getMessage().contains("Run number doesn't exist"));
     }
 
     @Test

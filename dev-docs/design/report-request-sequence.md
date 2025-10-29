@@ -78,12 +78,12 @@ sequenceDiagram
 
 1. **Input**: Report request parameters sent via CLI
 2. **Direct Method Call**: CLI calls application directly via method call
-3. **Processing**: PipelineServicelication processes request within same JVM
-4. **Validation**: PipelineServicelication validates request parameters
+3. **Processing**: Pipeline Service application processes request within same JVM
+4. **Validation**: Pipeline Service application validates request parameters
 5. **Report Retrieval Strategy**:
    - **Pipeline Reports**: Check for stored report in PostgreSQL database first
    - **Stage/Job Reports**: Query execution data and generate report on-demand
-6. **Report Generation**: PipelineServicelication generates report from raw data
+6. **Report Generation**: Pipeline Service application generates report from raw data
 7. **Formatting**: Format report for output using appropriate template
 8. **Response**: Report data returned directly to CLI
 
