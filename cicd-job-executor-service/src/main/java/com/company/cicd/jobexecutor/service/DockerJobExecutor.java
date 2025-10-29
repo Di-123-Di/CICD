@@ -5,6 +5,9 @@ import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
+import com.github.dockerjava.api.command.PullImageCmd;
+import com.github.dockerjava.api.command.PullImageResultCallback;
+import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Bind;
 import com.github.dockerjava.api.model.Volume;
 import com.github.dockerjava.core.DockerClientBuilder;
@@ -60,7 +63,7 @@ public class DockerJobExecutor {
 
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
         response.setStartTime(TimeUtil.now());
-        
+
         try {
             logger.info("Starting sequential job execution for jobId: {}", request.getJobId());
 
@@ -80,10 +83,10 @@ public class DockerJobExecutor {
 
             // Clean up container
             cleanupContainer(containerId);
-            
+
             response.setEndTime(TimeUtil.now());
-            logger.info("Sequential job execution completed for jobId: {}, status: {}", 
-                       request.getJobId(), response.getStatus());
+            logger.info("Sequential job execution completed for jobId: {}, status: {}",
+                    request.getJobId(), response.getStatus());
 
         } catch (Exception e) {
             logger.error("Error executing job {}: {}", request.getJobId(), e.getMessage(), e);
@@ -105,19 +108,24 @@ public class DockerJobExecutor {
             if (script == null || script.isEmpty()) {
                 throw new IllegalArgumentException("Script cannot be null or empty");
             }
-            
+
             // Join script commands with && for bash execution
             String scriptCommand = String.join(" && ", script);
             logger.info("Executing script command: {}", scriptCommand);
-            
+
             // Generate unique container name with timestamp to avoid conflicts
             String containerName = "job-executor-" + request.getJobId() + "-" + System.currentTimeMillis();
-            
+
+            // Pull image if it doesn't exist locally
+            pullImageIfNeeded(request.getImage());
+
+            logger.info("Creating container for job {} with image: {}", request.getJobId(), request.getImage());
+
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
                     .withName(containerName)
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
-                    .withCmd("sh", "-c", scriptCommand)  // Execute script directly using sh for better compatibility
+                    .withCmd("sh", "-c", scriptCommand) // Execute script directly using sh for better compatibility
                     .withTty(false)
                     .withStdinOpen(false);
 
@@ -135,10 +143,13 @@ public class DockerJobExecutor {
                 logger.warn("No volume mounts configured for job {}", request.getJobId());
             }
 
+            logger.info("Executing container creation command for job {}", request.getJobId());
             CreateContainerResponse container = containerCmd.exec();
             String containerId = container.getId();
+            logger.info("Container {} created successfully for job {}", containerId, request.getJobId());
 
             // Start container
+            logger.info("Starting container {} for job {}", containerId, request.getJobId());
             dockerClient.startContainerCmd(containerId).exec();
 
             logger.info("Container {} created and started for job {}", containerId, request.getJobId());
@@ -167,7 +178,7 @@ public class DockerJobExecutor {
             // Collect output using StringBuilder
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();
-            
+
             // Collect logs and wait for container completion using callback
             dockerClient.logContainerCmd(containerId)
                     .withStdOut(true)
@@ -190,7 +201,6 @@ public class DockerJobExecutor {
                         }
                     }).awaitCompletion();
 
-
             // Get container exit code after completion
             Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
             Integer exitCode;
@@ -199,7 +209,7 @@ public class DockerJobExecutor {
             } else {
                 exitCode = null;
             }
-            
+
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {
                 response.setStatus(JobStatus.FAILED);
@@ -233,11 +243,12 @@ public class DockerJobExecutor {
     private void cleanupContainer(String containerId) {
         try {
             // Check if container exists and get its status
-            com.github.dockerjava.api.command.InspectContainerResponse container = dockerClient.inspectContainerCmd(containerId).exec();
+            com.github.dockerjava.api.command.InspectContainerResponse container = dockerClient
+                    .inspectContainerCmd(containerId).exec();
             String containerStatus = container.getState().getStatus();
-            
+
             logger.debug("Container {} status: {}", containerId, containerStatus);
-            
+
             // Only stop if container is running
             if ("running".equals(containerStatus)) {
                 try {
@@ -249,7 +260,7 @@ public class DockerJobExecutor {
             } else {
                 logger.debug("Container {} is not running (status: {}), skipping stop", containerId, containerStatus);
             }
-            
+
             // Remove container (force remove if needed)
             try {
                 dockerClient.removeContainerCmd(containerId).exec();
@@ -264,16 +275,18 @@ public class DockerJobExecutor {
                         dockerClient.removeContainerCmd(containerId).withForce(true).exec();
                         logger.info("Container {} force removed successfully", containerId);
                     } catch (Exception forceException) {
-                        logger.warn("Failed to force remove container {}: {}", containerId, forceException.getMessage());
+                        logger.warn("Failed to force remove container {}: {}", containerId,
+                                forceException.getMessage());
                     }
                 }
             }
-            
+
         } catch (Exception e) {
             // Handle specific Docker API errors
             if (e.getMessage() != null) {
                 if (e.getMessage().contains("304")) {
-                    logger.debug("Container {} cleanup skipped - container not found or already removed (304)", containerId);
+                    logger.debug("Container {} cleanup skipped - container not found or already removed (304)",
+                            containerId);
                 } else if (e.getMessage().contains("404")) {
                     logger.debug("Container {} not found (404) - may have been already cleaned up", containerId);
                 } else {
@@ -330,5 +343,54 @@ public class DockerJobExecutor {
         }
 
         return binds;
+    }
+
+    /**
+     * Pull Docker image if it doesn't exist locally.
+     * 
+     * @param imageName the name of the image to pull
+     * @throws RuntimeException if image pull fails
+     */
+    private void pullImageIfNeeded(String imageName) {
+        try {
+            // Check if image exists locally by trying to inspect it
+            try {
+                dockerClient.inspectImageCmd(imageName).exec();
+                logger.info("Image {} already exists locally, skipping pull", imageName);
+                return;
+            } catch (NotFoundException e) {
+                logger.info("Image {} not found locally, pulling from registry", imageName);
+            }
+
+            // Pull the image
+            logger.info("Pulling Docker image: {}", imageName);
+            PullImageCmd pullImageCmd = dockerClient.pullImageCmd(imageName);
+
+            // Execute pull with callback to track progress
+            pullImageCmd.exec(new PullImageResultCallback() {
+                @Override
+                public void onNext(com.github.dockerjava.api.model.PullResponseItem item) {
+                    if (item.getStatus() != null) {
+                        logger.debug("Pull progress: {}", item.getStatus());
+                    }
+                }
+
+                @Override
+                public void onComplete() {
+                    logger.info("Successfully pulled image: {}", imageName);
+                }
+
+                @Override
+                public void onError(Throwable throwable) {
+                    logger.error("Failed to pull image {}: {}", imageName, throwable.getMessage());
+                }
+            }).awaitCompletion();
+
+            logger.info("Image {} pulled successfully", imageName);
+
+        } catch (Exception e) {
+            logger.error("Failed to pull image {}: {}", imageName, e.getMessage());
+            throw new RuntimeException("Failed to pull Docker image: " + imageName, e);
+        }
     }
 }
