@@ -35,6 +35,7 @@ public class PipelineConverter {
                                 job.getImage(),
                                 job.getScript(),
                                 job.getNeeds());
+                        // Set workingDirectory and volumeMounts from job configuration
                         jobRequest.setWorkingDirectory(job.getWorkingDirectory());
                         jobRequest.setVolumeMounts(job.getVolumeMounts());
                         jobs.add(jobRequest);

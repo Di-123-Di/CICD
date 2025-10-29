@@ -18,7 +18,8 @@ import static org.mockito.Mockito.*;
 import static org.mockito.Mockito.lenient;
 
 /**
- * Simplified unit tests for DockerJobExecutor focusing on basic functionality and code coverage.
+ * Simplified unit tests for DockerJobExecutor focusing on basic functionality
+ * and code coverage.
  */
 @ExtendWith(MockitoExtension.class)
 class DockerJobExecutorSimpleTest {
@@ -108,8 +109,8 @@ class DockerJobExecutorSimpleTest {
     void testExecuteJobSync_WithValidRequestButDockerFailure_ReturnsFailedResponse() {
         // Arrange
         DockerClient mockClient = mock(DockerClient.class);
-        // Don't configure any mocks, so Docker operations will fail
-        when(mockClient.createContainerCmd(anyString())).thenThrow(new RuntimeException("Docker not available"));
+        // Mock image inspection to throw exception (simulating Docker not available)
+        when(mockClient.inspectImageCmd(anyString())).thenThrow(new RuntimeException("Docker not available"));
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -126,15 +127,16 @@ class DockerJobExecutorSimpleTest {
         assertEquals("test-job-789", response.getJobId());
         assertEquals(JobStatus.FAILED, response.getStatus());
         assertNotNull(response.getError());
-        assertTrue(response.getError().contains("Docker") || 
-                   response.getError().contains("Failed to create Docker container"));
+        assertTrue(response.getError().contains("Docker") ||
+                response.getError().contains("Failed to create Docker container"));
     }
 
     @Test
     void testExecuteJobSync_WithEnvironmentVariables_ReturnsResponse() {
         // Arrange
         DockerClient mockClient = mock(DockerClient.class);
-        when(mockClient.createContainerCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
+        // Mock image inspection to throw exception (simulating Docker not available)
+        when(mockClient.inspectImageCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -142,7 +144,7 @@ class DockerJobExecutorSimpleTest {
         request.setJobId("test-job-env");
         request.setImage("alpine:latest");
         request.setScript(Arrays.asList("env"));
-        
+
         Map<String, String> env = new HashMap<>();
         env.put("MY_VAR", "value1");
         env.put("ANOTHER_VAR", "value2");
@@ -160,7 +162,8 @@ class DockerJobExecutorSimpleTest {
     void testExecuteJobSync_WithVolumeMounts_ReturnsResponse() {
         // Arrange
         DockerClient mockClient = mock(DockerClient.class);
-        when(mockClient.createContainerCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
+        // Mock image inspection to throw exception (simulating Docker not available)
+        when(mockClient.inspectImageCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -168,7 +171,7 @@ class DockerJobExecutorSimpleTest {
         request.setJobId("test-job-vol");
         request.setImage("alpine:latest");
         request.setScript(Arrays.asList("ls -la"));
-        
+
         Map<String, String> volumes = new HashMap<>();
         volumes.put("/host/path", "/container/path");
         request.setVolumeMounts(volumes);
@@ -185,7 +188,8 @@ class DockerJobExecutorSimpleTest {
     void testExecuteJobSync_WithCustomWorkingDirectory_ReturnsResponse() {
         // Arrange
         DockerClient mockClient = mock(DockerClient.class);
-        when(mockClient.createContainerCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
+        // Mock image inspection to throw exception (simulating Docker not available)
+        when(mockClient.inspectImageCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -207,7 +211,8 @@ class DockerJobExecutorSimpleTest {
     void testExecuteJobSync_WithNullWorkingDirectory_UsesDefault() {
         // Arrange
         DockerClient mockClient = mock(DockerClient.class);
-        when(mockClient.createContainerCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
+        // Mock image inspection to throw exception (simulating Docker not available)
+        when(mockClient.inspectImageCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -229,7 +234,8 @@ class DockerJobExecutorSimpleTest {
     void testExecuteJobSync_WithNullEnvironment_HandlesGracefully() {
         // Arrange
         DockerClient mockClient = mock(DockerClient.class);
-        when(mockClient.createContainerCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
+        // Mock image inspection to throw exception (simulating Docker not available)
+        when(mockClient.inspectImageCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -251,7 +257,8 @@ class DockerJobExecutorSimpleTest {
     void testExecuteJobSync_WithNullVolumeMounts_HandlesGracefully() {
         // Arrange
         DockerClient mockClient = mock(DockerClient.class);
-        when(mockClient.createContainerCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
+        // Mock image inspection to throw exception (simulating Docker not available)
+        when(mockClient.inspectImageCmd(anyString())).thenThrow(new RuntimeException("Expected for test"));
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -281,6 +288,11 @@ class DockerJobExecutorSimpleTest {
         InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
         RemoveContainerCmd removeContainerCmd = mock(RemoveContainerCmd.class);
         CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+
+        // Mock image inspection to succeed (image exists locally)
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null); // Return null to indicate image exists
 
         when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
         when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
@@ -349,6 +361,11 @@ class DockerJobExecutorSimpleTest {
         InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
         RemoveContainerCmd removeContainerCmd = mock(RemoveContainerCmd.class);
         CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+
+        // Mock image inspection to succeed (image exists locally)
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null); // Return null to indicate image exists
 
         when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
         when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
@@ -412,8 +429,11 @@ class DockerJobExecutorSimpleTest {
         InspectContainerCmd inspectContainerCmd = mock(InspectContainerCmd.class);
         InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
         InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
-        RemoveContainerCmd removeContainerCmd = mock(RemoveContainerCmd.class);
-        CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+
+        // Mock image inspection to succeed (image exists locally)
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null); // Return null to indicate image exists
 
         when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
         when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
@@ -422,8 +442,10 @@ class DockerJobExecutorSimpleTest {
         when(createContainerCmd.withCmd(any(String[].class))).thenReturn(createContainerCmd);
         when(createContainerCmd.withTty(anyBoolean())).thenReturn(createContainerCmd);
         when(createContainerCmd.withStdinOpen(anyBoolean())).thenReturn(createContainerCmd);
-        when(createContainerCmd.exec()).thenReturn(createResponse);
+        when(createContainerCmd.exec()).thenReturn(mock(CreateContainerResponse.class));
+        CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
         when(createResponse.getId()).thenReturn("container-789");
+        when(createContainerCmd.exec()).thenReturn(createResponse);
 
         when(mockClient.startContainerCmd("container-789")).thenReturn(startContainerCmd);
         doNothing().when(startContainerCmd).exec();
@@ -443,9 +465,6 @@ class DockerJobExecutorSimpleTest {
         when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
         when(inspectResponse.getState()).thenReturn(containerState);
         when(containerState.getExitCodeLong()).thenReturn(null);
-
-        lenient().when(mockClient.removeContainerCmd("container-789")).thenReturn(removeContainerCmd);
-        lenient().when(removeContainerCmd.withForce(anyBoolean())).thenReturn(removeContainerCmd);
 
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
@@ -473,8 +492,12 @@ class DockerJobExecutorSimpleTest {
         InspectContainerCmd inspectContainerCmd = mock(InspectContainerCmd.class);
         InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
         InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
-        RemoveContainerCmd removeContainerCmd = mock(RemoveContainerCmd.class);
         CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+
+        // Mock image inspection to succeed (image exists locally)
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null); // Return null to indicate image exists
 
         when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
         when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
@@ -506,16 +529,13 @@ class DockerJobExecutorSimpleTest {
         when(inspectResponse.getState()).thenReturn(containerState);
         when(containerState.getExitCodeLong()).thenReturn(0L);
 
-        lenient().when(mockClient.removeContainerCmd("container-vol")).thenReturn(removeContainerCmd);
-        lenient().when(removeContainerCmd.withForce(anyBoolean())).thenReturn(removeContainerCmd);
-
         DockerJobExecutor executor = new DockerJobExecutor(mockClient);
 
         JobExecutionRequest request = new JobExecutionRequest();
         request.setJobId("test-volumes");
         request.setImage("alpine:latest");
         request.setScript(Arrays.asList("ls /data"));
-        
+
         Map<String, String> volumes = new HashMap<>();
         volumes.put("/host/data", "/data");
         request.setVolumeMounts(volumes);
@@ -541,6 +561,11 @@ class DockerJobExecutorSimpleTest {
         InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
         RemoveContainerCmd removeContainerCmd = mock(RemoveContainerCmd.class);
         CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+
+        // Mock image inspection to succeed (image exists locally)
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null); // Return null to indicate image exists
 
         when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
         when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
@@ -599,6 +624,11 @@ class DockerJobExecutorSimpleTest {
         StartContainerCmd startContainerCmd = mock(StartContainerCmd.class);
         LogContainerCmd logContainerCmd = mock(LogContainerCmd.class);
         CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+
+        // Mock image inspection to succeed (image exists locally)
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null); // Return null to indicate image exists
 
         when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
         when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
@@ -633,8 +663,7 @@ class DockerJobExecutorSimpleTest {
         // Assert
         assertNotNull(response);
         assertEquals(JobStatus.FAILED, response.getStatus());
-        assertTrue(response.getError().contains("Log execution failed") || 
-                   response.getError().contains("failed"));
+        assertTrue(response.getError().contains("Log execution failed") ||
+                response.getError().contains("failed"));
     }
 }
-
