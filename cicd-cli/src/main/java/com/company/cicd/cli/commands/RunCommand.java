@@ -32,7 +32,7 @@ import java.util.List;
 @Command(name = "run", description = "Run a pipeline configuration locally", mixinStandardHelpOptions = true)
 public class RunCommand implements Runnable {
 
-    private static final int POLL_INTERVAL_MS = 500; // Reduced from 2 seconds to 0.5 seconds
+    private static final int POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
     private static final int TIMEOUT_MINUTES = 10;
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int MILLIS_PER_SECOND = 1000;

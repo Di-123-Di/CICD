@@ -164,11 +164,6 @@ public class ReportCommand implements Runnable {
         if (stageName != null && runNo == null) {
             throw new IllegalArgumentException("Run number is required when stage name is specified");
         }
-
-        // If run number is specified, it must be positive
-        if (runNo != null && runNo <= 0) {
-            throw new IllegalArgumentException("Run number must be positive");
-        }
     }
 
     /**

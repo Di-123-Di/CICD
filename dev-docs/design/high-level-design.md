@@ -208,7 +208,7 @@ The system provides a synchronized execution pattern that keeps users informed t
 4. **FAILED**: Job failed with error details
 
 **CLI Status Polling:**
-- **Polling Interval**: CLI polls service every 2-3 seconds for status updates
+- **Polling Interval**: CLI polls service every 2 seconds for status updates
 - **Progress Display**: Real-time status updates shown to user
 - **Timeout Handling**: Configurable timeout for long-running jobs
 - **Error Reporting**: Immediate display of failure reasons and logs
