@@ -10,16 +10,26 @@ import com.github.dockerjava.api.command.PullImageResultCallback;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Bind;
 import com.github.dockerjava.api.model.Volume;
-import com.github.dockerjava.core.DockerClientBuilder;
+import com.github.dockerjava.core.DefaultDockerClientConfig;
+import com.github.dockerjava.core.DockerClientImpl;
+import com.github.dockerjava.transport.DockerHttpClient;
+import com.github.dockerjava.httpclient5.ApacheDockerHttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import java.time.Duration;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import com.company.cicd.common.util.TimeUtil;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Service for executing jobs using Docker containers.
@@ -32,7 +42,16 @@ public class DockerJobExecutor {
     private final DockerClient dockerClient;
 
     public DockerJobExecutor() {
-        this.dockerClient = DockerClientBuilder.getInstance().build();
+        // Use modern HTTP client to avoid Jersey fallback hangs
+        DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
+        DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
+                .dockerHost(config.getDockerHost())
+                .sslConfig(config.getSSLConfig())
+                .maxConnections(100)
+                .connectionTimeout(Duration.ofSeconds(30))
+                .responseTimeout(Duration.ofMinutes(10))
+                .build();
+        this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
     }
 
     // Constructor for testing with dependency injection
@@ -43,7 +62,15 @@ public class DockerJobExecutor {
         if (dockerClient != null) {
             this.dockerClient = dockerClient;
         } else {
-            this.dockerClient = DockerClientBuilder.getInstance().build();
+            DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
+            DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
+                    .dockerHost(config.getDockerHost())
+                    .sslConfig(config.getSSLConfig())
+                    .maxConnections(100)
+                    .connectionTimeout(Duration.ofSeconds(30))
+                    .responseTimeout(Duration.ofMinutes(10))
+                    .build();
+            this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
         }
     }
 
@@ -119,6 +146,20 @@ public class DockerJobExecutor {
             // Pull image if it doesn't exist locally
             pullImageIfNeeded(request.getImage());
 
+            // Image stabilization: verify image present and give daemon a brief moment
+            logger.debug("Post-pull stabilization: inspecting image {}", request.getImage());
+            try {
+                dockerClient.inspectImageCmd(request.getImage()).exec();
+            } catch (Exception e) {
+                logger.warn("Image {} inspection failed after pull: {}", request.getImage(), e.getMessage());
+            }
+            try {
+                logger.debug("Post-pull stabilization: short sleep before create");
+                Thread.sleep(300); // brief backoff to avoid pull→create edge hangs
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            }
+
             logger.info("Creating container for job {} with image: {}", request.getJobId(), request.getImage());
 
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
@@ -144,7 +185,9 @@ public class DockerJobExecutor {
             }
 
             logger.info("Executing container creation command for job {}", request.getJobId());
-            CreateContainerResponse container = containerCmd.exec();
+
+            // Execute create with timeout and limited retries to avoid indefinite hangs
+            CreateContainerResponse container = createWithRetry(containerCmd, 60000, 3);
             String containerId = container.getId();
             logger.info("Container {} created successfully for job {}", containerId, request.getJobId());
 
@@ -302,9 +345,14 @@ public class DockerJobExecutor {
      * Get working directory from request or return default.
      */
     private String getWorkingDirectory(JobExecutionRequest request) {
-        if (request.getWorkingDirectory() != null) {
-            return request.getWorkingDirectory();
+        // Always use the container path as the working directory when binds are
+        // present.
+        // For our jobs, the container workspace is mounted at /workspace.
+        if (request.getVolumeMounts() != null && request.getVolumeMounts().containsValue("/workspace")) {
+            return "/workspace";
         }
+        // Default to /workspace to ensure a valid container path even if no mounts
+        // provided
         return "/workspace";
     }
 
@@ -362,35 +410,117 @@ public class DockerJobExecutor {
                 logger.info("Image {} not found locally, pulling from registry", imageName);
             }
 
-            // Pull the image
+            // Pull the image with timeout guard to avoid indefinite hangs
             logger.info("Pulling Docker image: {}", imageName);
             PullImageCmd pullImageCmd = dockerClient.pullImageCmd(imageName);
 
-            // Execute pull with callback to track progress
-            pullImageCmd.exec(new PullImageResultCallback() {
-                @Override
-                public void onNext(com.github.dockerjava.api.model.PullResponseItem item) {
-                    if (item.getStatus() != null) {
-                        logger.debug("Pull progress: {}", item.getStatus());
+            Callable<Boolean> pullTask = () -> {
+                pullImageCmd.exec(new PullImageResultCallback() {
+                    @Override
+                    public void onNext(com.github.dockerjava.api.model.PullResponseItem item) {
+                        if (item.getStatus() != null) {
+                            logger.debug("Pull progress: {}", item.getStatus());
+                        }
                     }
-                }
 
-                @Override
-                public void onComplete() {
-                    logger.info("Successfully pulled image: {}", imageName);
-                }
+                    @Override
+                    public void onComplete() {
+                        logger.info("Successfully pulled image: {}", imageName);
+                    }
 
-                @Override
-                public void onError(Throwable throwable) {
-                    logger.error("Failed to pull image {}: {}", imageName, throwable.getMessage());
-                }
-            }).awaitCompletion();
+                    @Override
+                    public void onError(Throwable throwable) {
+                        logger.error("Failed to pull image {}: {}", imageName, throwable.getMessage());
+                    }
+                }).awaitCompletion();
+                return true;
+            };
 
-            logger.info("Image {} pulled successfully", imageName);
+            ExecutorService pullExec = Executors.newSingleThreadExecutor();
+            Future<Boolean> pullFuture = pullExec.submit(pullTask);
+            boolean pullDone = false;
+            try {
+                // 120s should cover fresh pulls; adjust if your network is slower
+                pullDone = pullFuture.get(120, TimeUnit.SECONDS);
+            } catch (TimeoutException te) {
+                logger.warn("Pull image timed out after 120s: {}. Will verify via inspect.", imageName);
+                pullFuture.cancel(true);
+            } finally {
+                pullExec.shutdownNow();
+            }
+
+            // Verify image availability after pull or timeout
+            boolean imageAvailable = pullDone;
+            try {
+                dockerClient.inspectImageCmd(imageName).exec();
+                logger.info("Image {} available after pull/verify", imageName);
+                imageAvailable = true; // mark available if inspect succeeded
+            } catch (Exception verifyEx) {
+                imageAvailable = false;
+                logger.warn("Image {} not available after pull timeout, retrying pull briefly...", imageName);
+            }
+
+            if (!imageAvailable) {
+                // One brief retry (30s) to finish remaining layers
+                ExecutorService retryExec = Executors.newSingleThreadExecutor();
+                Future<Boolean> retryFuture = retryExec.submit(pullTask);
+                try {
+                    retryFuture.get(30, TimeUnit.SECONDS);
+                    dockerClient.inspectImageCmd(imageName).exec();
+                    logger.info("Image {} available after brief retry", imageName);
+                } catch (Exception retryEx) {
+                    retryFuture.cancel(true);
+                    retryExec.shutdownNow();
+                    logger.error("Retry pull failed for image {}: {}", imageName, retryEx.getMessage());
+                    throw new RuntimeException("Failed to pull Docker image: " + imageName, retryEx);
+                } finally {
+                    retryExec.shutdownNow();
+                }
+            }
 
         } catch (Exception e) {
             logger.error("Failed to pull image {}: {}", imageName, e.getMessage());
             throw new RuntimeException("Failed to pull Docker image: " + imageName, e);
         }
+    }
+
+    /**
+     * Run container create with a timeout and limited retries with backoff.
+     */
+    private CreateContainerResponse createWithRetry(com.github.dockerjava.api.command.CreateContainerCmd containerCmd,
+            long timeoutMs,
+            int maxRetries) {
+        int attempt = 0;
+        long backoffMs = 500;
+        Exception lastException = null;
+
+        while (attempt <= maxRetries) {
+            attempt++;
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            try {
+                Callable<CreateContainerResponse> task = containerCmd::exec;
+                Future<CreateContainerResponse> future = executor.submit(task);
+                return future.get(timeoutMs, TimeUnit.MILLISECONDS);
+            } catch (TimeoutException te) {
+                lastException = te;
+                logger.warn("Timed out creating container (attempt {}/{}), will retry after {} ms",
+                        attempt, maxRetries + 1, backoffMs);
+            } catch (Exception e) {
+                lastException = e;
+                logger.warn("Create container failed on attempt {}/{}: {}",
+                        attempt, maxRetries + 1, e.getMessage());
+            } finally {
+                executor.shutdownNow();
+            }
+
+            try {
+                Thread.sleep(backoffMs);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            }
+            backoffMs = Math.min(backoffMs * 2, 2000);
+        }
+
+        throw new RuntimeException("Failed to create Docker container within timeout", lastException);
     }
 }
