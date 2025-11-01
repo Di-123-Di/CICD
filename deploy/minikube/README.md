@@ -1,8 +1,10 @@
-# Minikube Deployment (DinD + Job Executor)
+# Minikube Deployment (DinD Sidecar + Job Executor)
 
-This guide deploys the Job Executor into Minikube and points it to:
-- Docker-in-Docker (DinD) inside the cluster (for running job containers)
+This guide deploys the Job Executor into Minikube with:
+- Docker-in-Docker (DinD) as a sidecar container in the same Pod (for running job containers)
 - Local PostgreSQL and local RabbitMQ via `host.minikube.internal`
+
+**Note**: DinD runs as a sidecar alongside job-executor in the same Pod, using `DOCKER_HOST=tcp://localhost:2375` for low-latency communication.
 
 ## Prerequisites
 
@@ -55,16 +57,15 @@ minikube image load cicd-job-executor:local
 
 ```bash
 kubectl apply -f namespace.yaml
-kubectl apply -f dind.yaml
 kubectl apply -f config.yaml
 kubectl apply -f job-executor.yaml
 
-kubectl -n cicd rollout status deploy/docker-dind
 kubectl -n cicd rollout status deploy/job-executor
 ```
 
-- `dind.yaml` deploys a privileged `docker:dind` and exposes it at `dind.cicd.svc.cluster.local:2375`
-- `job-executor.yaml` runs the service and sets `DOCKER_HOST` to the DinD Service
+- `job-executor.yaml` deploys both the job-executor service and DinD as sidecar containers in the same Pod
+  - DinD container runs with `privileged: true` and exposes Docker API on port 2375
+  - Job-executor sets `DOCKER_HOST=tcp://localhost:2375` to communicate with the sidecar DinD
 - `config.yaml` points DB and RabbitMQ to your Mac via `host.minikube.internal`
 
 ## 4) Configure local PostgreSQL (on your Mac)
@@ -188,10 +189,22 @@ kubectl -n cicd rollout restart deploy/job-executor
 
 ## 6) Verify DinD and Job Executor
 
-DinD logs (daemon status only):
+View DinD sidecar logs (in the same Pod as job-executor):
 
 ```bash
-kubectl -n cicd logs deploy/docker-dind --tail=100
+kubectl -n cicd logs deploy/job-executor -c dind --tail=100
+```
+
+View Job Executor logs:
+
+```bash
+kubectl -n cicd logs deploy/job-executor -c job-executor --tail=100
+```
+
+View all container logs together:
+
+```bash
+kubectl -n cicd logs deploy/job-executor --tail=100
 ```
 
 Job Executor health:
@@ -261,8 +274,8 @@ rabbitmqadmin publish routing_key=cicd.job.queue properties='{"content_type":"ap
   "stage":"build-2"
 }'
 
-kubectl -n cicd run dcli --rm -it --image=docker:27-cli --restart=Never \
-  --env DOCKER_HOST=tcp://dind:2375 -- sh -lc '
+# Connect to DinD sidecar to inspect containers
+kubectl -n cicd exec -it deployment/job-executor -c dind -- sh -lc '
     echo "Recent containers:"; docker ps -a --format "{{.ID}}  {{.Image}}  {{.Status}}  {{.Names}}" | head -n 10;
     id=$(docker ps -q --filter status=running | head -n1);
     echo; echo "Running container logs (tail):"; [ -n "$id" ] && docker logs --tail 50 "$id" || echo "no running container"'
@@ -270,8 +283,10 @@ kubectl -n cicd run dcli --rm -it --image=docker:27-cli --restart=Never \
 
 ## 9) Notes & Troubleshooting
 
-- DB/RabbitMQ local: pods access your Mac via `host.minikube.internal`. Ensure services listen on `0.0.0.0` and pg_hba permits Minikube ranges.
-- DinD security: the example exposes TCP 2375 without TLS for local development only. Do not use in production.
-- Volume mounts: Mac paths (e.g., `/Users/...`) cannot be mounted into containers started by DinD. For local tests, avoid mounts or copy data during the job. A PVC-based workspace is a future improvement.
-- Probes: if startup is slow, increase `initialDelaySeconds` in `job-executor.yaml`.
-- Resetting state: purge DLQs and `kubectl rollout restart deploy/job-executor` to clear in‑memory failure flags.
+- **Sidecar Architecture**: DinD runs as a sidecar container in the same Pod as job-executor, sharing the network namespace. This enables `DOCKER_HOST=tcp://localhost:2375` for low-latency communication.
+- **DB/RabbitMQ local**: Pods access your Mac via `host.minikube.internal`. Ensure services listen on `0.0.0.0` and pg_hba permits Minikube ranges.
+- **DinD security**: The example exposes TCP 2375 without TLS for local development only. Do not use in production.
+- **Volume mounts**: Mac paths (e.g., `/Users/...`) cannot be mounted into containers started by DinD. For local tests, avoid mounts or copy data during the job. A PVC-based workspace is a future improvement.
+- **Probes**: If startup is slow, increase `initialDelaySeconds` in `job-executor.yaml`. Note that probes only apply to the job-executor container, not the DinD sidecar.
+- **Resetting state**: Purge DLQs and `kubectl rollout restart deploy/job-executor` to clear in-memory failure flags.
+- **Viewing logs**: Use `-c dind` or `-c job-executor` to view logs from a specific container, or omit `-c` to see all containers in the Pod.

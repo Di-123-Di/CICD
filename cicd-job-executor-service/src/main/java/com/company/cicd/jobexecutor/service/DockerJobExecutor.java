@@ -395,6 +395,8 @@ public class DockerJobExecutor {
 
     /**
      * Pull Docker image if it doesn't exist locally.
+     * Uses async pull + inspect polling for robust behavior (works in Docker
+     * Desktop and K8s DinD).
      * 
      * @param imageName the name of the image to pull
      * @throws RuntimeException if image pull fails
@@ -410,74 +412,88 @@ public class DockerJobExecutor {
                 logger.info("Image {} not found locally, pulling from registry", imageName);
             }
 
-            // Pull the image with timeout guard to avoid indefinite hangs
-            logger.info("Pulling Docker image: {}", imageName);
+            // Start async pull (don't block on awaitCompletion)
+            logger.info("Starting async pull for image: {}", imageName);
             PullImageCmd pullImageCmd = dockerClient.pullImageCmd(imageName);
 
-            Callable<Boolean> pullTask = () -> {
-                pullImageCmd.exec(new PullImageResultCallback() {
-                    @Override
-                    public void onNext(com.github.dockerjava.api.model.PullResponseItem item) {
-                        if (item.getStatus() != null) {
-                            logger.debug("Pull progress: {}", item.getStatus());
+            // Start pull in background (callback only logs progress, doesn't block)
+            PullImageResultCallback callback = new PullImageResultCallback() {
+                @Override
+                public void onNext(com.github.dockerjava.api.model.PullResponseItem item) {
+                    if (item.getStatus() != null) {
+                        String status = item.getStatus();
+                        // Check for "up to date" or "already exists" indicators
+                        if (status.contains("Image is up to date") ||
+                                status.contains("already exists") ||
+                                status.contains("Pulled")) {
+                            logger.debug("Pull progress: {}", status);
                         }
                     }
+                }
 
-                    @Override
-                    public void onComplete() {
-                        logger.info("Successfully pulled image: {}", imageName);
-                    }
+                @Override
+                public void onComplete() {
+                    logger.debug("Pull stream completed for image: {}", imageName);
+                }
 
-                    @Override
-                    public void onError(Throwable throwable) {
-                        logger.error("Failed to pull image {}: {}", imageName, throwable.getMessage());
-                    }
-                }).awaitCompletion();
-                return true;
+                @Override
+                public void onError(Throwable throwable) {
+                    logger.error("Pull stream error for image {}: {}", imageName, throwable.getMessage());
+                }
             };
 
-            ExecutorService pullExec = Executors.newSingleThreadExecutor();
-            Future<Boolean> pullFuture = pullExec.submit(pullTask);
-            boolean pullDone = false;
-            try {
-                // 120s should cover fresh pulls; adjust if your network is slower
-                pullDone = pullFuture.get(120, TimeUnit.SECONDS);
-            } catch (TimeoutException te) {
-                logger.warn("Pull image timed out after 120s: {}. Will verify via inspect.", imageName);
-                pullFuture.cancel(true);
-            } finally {
-                pullExec.shutdownNow();
-            }
+            // Start async pull (don't awaitCompletion - it may hang)
+            pullImageCmd.exec(callback);
 
-            // Verify image availability after pull or timeout
-            boolean imageAvailable = pullDone;
-            try {
-                dockerClient.inspectImageCmd(imageName).exec();
-                logger.info("Image {} available after pull/verify", imageName);
-                imageAvailable = true; // mark available if inspect succeeded
-            } catch (Exception verifyEx) {
-                imageAvailable = false;
-                logger.warn("Image {} not available after pull timeout, retrying pull briefly...", imageName);
-            }
+            // Poll inspectImage until available or timeout
+            // This works in both Docker Desktop and K8s DinD
+            long maxWaitMs = 10 * 60 * 1000; // 10 minutes max
+            long pollIntervalMs = 500; // Start with 500ms
+            long startTime = System.currentTimeMillis();
+            boolean imageReady = false;
 
-            if (!imageAvailable) {
-                // One brief retry (30s) to finish remaining layers
-                ExecutorService retryExec = Executors.newSingleThreadExecutor();
-                Future<Boolean> retryFuture = retryExec.submit(pullTask);
+            logger.info("Polling for image availability: {}", imageName);
+            while (System.currentTimeMillis() - startTime < maxWaitMs) {
                 try {
-                    retryFuture.get(30, TimeUnit.SECONDS);
                     dockerClient.inspectImageCmd(imageName).exec();
-                    logger.info("Image {} available after brief retry", imageName);
-                } catch (Exception retryEx) {
-                    retryFuture.cancel(true);
-                    retryExec.shutdownNow();
-                    logger.error("Retry pull failed for image {}: {}", imageName, retryEx.getMessage());
-                    throw new RuntimeException("Failed to pull Docker image: " + imageName, retryEx);
-                } finally {
-                    retryExec.shutdownNow();
+                    imageReady = true;
+                    logger.info("Image {} available after {}ms", imageName,
+                            System.currentTimeMillis() - startTime);
+                    break;
+                } catch (NotFoundException e) {
+                    // Image not ready yet, continue polling
+                    logger.debug("Image {} not ready yet, polling again in {}ms", imageName, pollIntervalMs);
+                } catch (Exception e) {
+                    logger.debug("Inspect check failed (may be transient): {}", e.getMessage());
+                }
+
+                try {
+                    Thread.sleep(pollIntervalMs);
+                    // Exponential backoff up to 2s
+                    pollIntervalMs = Math.min(pollIntervalMs * 2, 2000);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
                 }
             }
 
+            // Final verification
+            if (!imageReady) {
+                try {
+                    dockerClient.inspectImageCmd(imageName).exec();
+                    imageReady = true;
+                    logger.info("Image {} available on final check", imageName);
+                } catch (Exception finalEx) {
+                    logger.error("Image {} not available after {}ms of polling",
+                            imageName, maxWaitMs);
+                    throw new RuntimeException("Failed to pull Docker image: " + imageName +
+                            " (timeout after " + maxWaitMs + "ms)", finalEx);
+                }
+            }
+
+        } catch (RuntimeException e) {
+            // Re-throw our own exceptions
+            throw e;
         } catch (Exception e) {
             logger.error("Failed to pull image {}: {}", imageName, e.getMessage());
             throw new RuntimeException("Failed to pull Docker image: " + imageName, e);
