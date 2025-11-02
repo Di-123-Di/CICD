@@ -2,11 +2,24 @@
 
 本指南将引导您测试完整的 CI/CD 项目流程，包括 Pipeline Service、Job Executor、RabbitMQ 和 PostgreSQL。
 
+## 快速清理：释放所有端口（从头开始测试）
+
+**⚠️ 注意：此命令会停止所有占用端口的进程，包括 PostgreSQL 和 RabbitMQ。执行后需要重新启动这些服务。**
+
+```bash
+# 释放所有端口（8080, 8082, 5432, 5672, 15672）
+lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 | xargs kill -9 2>/dev/null || echo "没有进程需要释放"
+```
+
+**执行此命令后，需要重新启动服务：**
+1. PostgreSQL
+2. RabbitMQ
+
 ## 从头开始测试：清理和准备
 
-### 检查并释放端口
+### 检查并释放端口（仅释放测试服务端口）
 
-在开始测试前，检查并清理可能占用的端口：
+如果只想释放 Pipeline Service 和 Job Executor 的端口（保留 PostgreSQL 和 RabbitMQ 运行）：
 
 ```bash
 # 检查端口占用情况
@@ -16,12 +29,10 @@ lsof -i :5672 && echo "RabbitMQ (5672) 被占用" || echo "RabbitMQ (5672) 空�
 lsof -i :8080 && echo "Pipeline Service (8080) 被占用" || echo "Pipeline Service (8080) 空闲"
 lsof -i :8082 && echo "Job Executor port-forward (8082) 被占用" || echo "Job Executor port-forward (8082) 空闲"
 
-# 如果需要释放端口，停止相关进程：
-# 1. Pipeline Service: 找到进程并 kill
-ps aux | grep "java.*pipeline-service" | grep -v grep | awk '{print $2}' | xargs kill -9 2>/dev/null || true
-
-# 2. Job Executor port-forward: 找到进程并 kill
-ps aux | grep "kubectl.*port-forward.*8082" | grep -v grep | awk '{print $2}' | xargs kill -9 2>/dev/null || true
+# 仅释放 Pipeline Service 和 Job Executor 端口（保留 PostgreSQL 和 RabbitMQ）
+echo ""
+echo "=== 释放测试服务端口（8080, 8082）==="
+lsof -ti:8080,8082 | xargs kill -9 2>/dev/null || echo "没有进程需要释放"
 ```
 
 **说明：**
@@ -71,7 +82,7 @@ else
 fi
 echo ""
 echo "2. PostgreSQL:"
-if lsof -i :5432 >/dev/null 2>&1; then
+if PGPASSWORD=cicd_password psql -h localhost -U cicd_user -d postgres -c "SELECT 1;" >/dev/null 2>&1; then
   echo "  ✅ PostgreSQL 正在运行"
 else
   echo "  ❌ PostgreSQL 未运行 - 运行: echo 'DImuhappy32!' | sudo -S launchctl bootstrap system /Library/LaunchDaemons/postgresql-17.plist"
