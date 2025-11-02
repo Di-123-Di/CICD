@@ -112,6 +112,52 @@ fi
 
 ---
 
+## 步骤执行说明：哪些步骤需要每次都操作？
+
+### 首次完整设置（需要执行所有步骤）
+
+第一次设置或代码/配置有变化时，需要执行所有步骤。
+
+### 日常测试（代码和配置无变化）
+
+**必须每次执行的步骤：**
+- **步骤 3.1**：设置 Job Executor 的 port-forward（如果还没运行）
+- **步骤 3.2**：启动 Pipeline Service（如果还没运行）
+- **步骤 5**：执行 Pipeline（这是实际的测试）
+
+**不需要每次执行的步骤：**
+- **步骤 1.1**（构建 JAR）：只在 Job Executor 代码改动时需要
+- **步骤 1.2**（构建镜像）：只在 Job Executor 代码改动时需要
+- **步骤 1.3**（部署）：`kubectl apply` 是幂等的，配置没改不需要重复执行
+- **步骤 1.4**（外部服务）：只在 Minikube 重启后需要（IP 可能变化）
+- **步骤 2**（构建 CLI）：只在 CLI 代码改动时需要
+- **步骤 4**（准备 YAML）：只需要一次，除非修改 pipeline 定义
+
+### Minikube 重启后
+
+Minikube 重启后，需要执行：
+- **步骤 1.4**：`cd deploy/minikube && ./setup-external-services.sh`（更新 IP 地址）
+- **步骤 3.1**：重新设置 port-forward（如果之前的进程已结束）
+
+### 快速检查清单
+
+在开始测试前，快速检查：
+
+```bash
+# 1. 检查 Job Executor 是否运行
+kubectl -n cicd get pods | grep job-executor
+
+# 2. 检查 port-forward 是否运行
+lsof -i :8082 | grep LISTEN
+
+# 3. 检查 Pipeline Service 是否运行
+lsof -i :8080 | grep LISTEN
+```
+
+如果以上都正常，只需执行 **步骤 5**（执行 Pipeline）即可。
+
+---
+
 ## 步骤 1：构建和部署 Job Executor
 
 ### 1.1 构建应用 JAR
@@ -140,15 +186,37 @@ kubectl apply -f job-executor.yaml
 ### 1.4 设置外部服务
 
 ```bash
+cd /Users/di/tb-cicd/deploy/minikube
 ./setup-external-services.sh
 ```
+
+**注意：** 必须在 `deploy/minikube/` 目录下执行此脚本。
 
 ### 1.5 验证部署
 
 ```bash
+# 检查 Pod 状态
 kubectl -n cicd get pods
+
+# 如果 Pod 存在，等待部署完成并查看日志
 kubectl -n cicd rollout status deploy/job-executor
 kubectl -n cicd logs deploy/job-executor -c job-executor --tail=50
+```
+
+**如果显示 "No resources found" 或 "deployment not found"：**
+说明 Job Executor 还未部署，需要先执行步骤 1.1-1.3（构建 JAR、构建镜像、部署）。
+
+**检查部署状态：**
+```bash
+# 检查是否有 JAR 文件
+ls -la /Users/di/tb-cicd/cicd-job-executor-service/target/*.jar
+
+# 检查 Docker 镜像是否存在
+eval $(minikube docker-env)
+docker images | grep cicd-job-executor:local
+
+# 检查 Deployment
+kubectl -n cicd get deployment job-executor
 ```
 
 ---
@@ -224,15 +292,29 @@ CLI 会发送请求到 Pipeline Service，Pipeline Service 会：
 
 ## 终端 2：监控日志
 
+### 监控 Job Executor 服务日志
+
 ```bash
 kubectl -n cicd logs deploy/job-executor -c job-executor -f --tail=200
 ```
 
-观察 jobs 的执行过程：
-- Job 从队列被消费
-- 容器创建和执行
-- 脚本执行输出
+**这是 Job Executor 服务容器的日志**，包含：
+- Job 从 RabbitMQ 队列被消费
+- Docker 容器创建和启动
+- Job 脚本执行输出（来自实际执行的容器）
 - 执行完成和状态更新
+
+### 可选：监控 Docker (DinD) 容器日志
+
+如果需要查看 DinD (Docker-in-Docker) 容器的日志：
+
+```bash
+kubectl -n cicd logs deploy/job-executor -c dind -f --tail=200
+```
+
+**说明：**
+- Job Executor 包含两个容器：`job-executor`（主服务）和 `dind`（Docker daemon）
+- 通常只需查看 `job-executor` 容器的日志即可，因为它包含了 job 执行的主要信息
 
 ---
 
