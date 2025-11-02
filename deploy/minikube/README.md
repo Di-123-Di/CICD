@@ -214,29 +214,20 @@ kubectl -n cicd port-forward svc/job-executor 8082:8082 &
 curl -f http://localhost:8082/job-executor/api/jobs/health || true
 ```
 
-## 7) Prepare queues and DLQ
+## 7) Prepare queues
 
 Your executor listens on:
-- `cicd.job.queue` (main)
-- `cicd.job.dlq` (dead-letter)
-- `job.retry.exhausted.dlq` (retry DLQ)
+- `cicd.job.queue` (main queue only)
 
-If you need to (re)declare main queue, include existing args (example TTL + DLX):
+If you need to (re)declare main queue, include TTL argument:
 
 ```bash
 rabbitmqadmin declare queue name=cicd.job.queue durable=true arguments='{
-  "x-message-ttl":300000,
-  "x-dead-letter-exchange":"cicd.job.exchange",
-  "x-dead-letter-routing-key":"cicd.job.dlq"
+  "x-message-ttl":300000
 }'
 ```
 
-Purge DLQs during local testing:
-
-```bash
-rabbitmqadmin purge queue name=cicd.job.dlq
-rabbitmqadmin purge queue name=job.retry.exhausted.dlq
-```
+Note: Dead letter queues have been removed. When a pipeline fails, all remaining jobs from that pipeline are automatically removed from the queue.
 
 ## 8) Send a test job
 
@@ -288,5 +279,5 @@ kubectl -n cicd exec -it deployment/job-executor -c dind -- sh -lc '
 - **DinD security**: The example exposes TCP 2375 without TLS for local development only. Do not use in production.
 - **Volume mounts**: Mac paths (e.g., `/Users/...`) cannot be mounted into containers started by DinD. For local tests, avoid mounts or copy data during the job. A PVC-based workspace is a future improvement.
 - **Probes**: If startup is slow, increase `initialDelaySeconds` in `job-executor.yaml`. Note that probes only apply to the job-executor container, not the DinD sidecar.
-- **Resetting state**: Purge DLQs and `kubectl rollout restart deploy/job-executor` to clear in-memory failure flags.
+- **Resetting state**: Use `kubectl rollout restart deploy/job-executor` to clear in-memory failure flags. Failed pipeline jobs are automatically removed from the queue.
 - **Viewing logs**: Use `-c dind` or `-c job-executor` to view logs from a specific container, or omit `-c` to see all containers in the Pod.

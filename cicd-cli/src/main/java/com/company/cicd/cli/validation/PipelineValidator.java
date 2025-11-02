@@ -304,6 +304,7 @@ public class PipelineValidator {
 
     /**
      * Validates job references in 'needs' field.
+     * A job name in a needs list must be a job name that is also part of the same stage.
      */
     private List<ValidationError> validateJobReferences(PipelineConfiguration config) {
         List<ValidationError> errors = new ArrayList<>();
@@ -319,15 +320,33 @@ public class PipelineValidator {
         for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
             Stage stage = stages.get(stageIndex);
             if (stage != null && stage.getJobs() != null) {
+                // Get all job names in the current stage
+                Set<String> stageJobNames = new HashSet<>();
+                for (Job stageJob : stage.getJobs()) {
+                    if (stageJob != null && stageJob.getName() != null) {
+                        stageJobNames.add(stageJob.getName());
+                    }
+                }
+                
                 for (int jobIndex = 0; jobIndex < stage.getJobs().size(); jobIndex++) {
                     Job job = stage.getJobs().get(jobIndex);
                     if (job != null && job.getNeeds() != null) {
                         for (String neededJob : job.getNeeds()) {
+                            // First check if the job exists at all
                             if (!allJobNames.contains(neededJob)) {
                                 int needsLine = getJobFieldLine(job.getName(), "needs");
                                 ValidationError error = new ValidationError(
                                         filename, needsLine, 1,
                                         "job `" + job.getName() + "` references non-existent job `" + neededJob + "`",
+                                        ValidationError.ErrorType.MISSING_REFERENCE);
+                                errors.add(error);
+                            } else if (!stageJobNames.contains(neededJob)) {
+                                // Check if the needed job is in the same stage
+                                int needsLine = getJobFieldLine(job.getName(), "needs");
+                                ValidationError error = new ValidationError(
+                                        filename, needsLine, 1,
+                                        "job `" + job.getName() + "` in stage `" + stage.getName() 
+                                        + "` references job `" + neededJob + "` which is not in the same stage",
                                         ValidationError.ErrorType.MISSING_REFERENCE);
                                 errors.add(error);
                             }

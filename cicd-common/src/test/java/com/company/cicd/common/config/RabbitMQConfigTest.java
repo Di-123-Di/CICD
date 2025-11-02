@@ -65,7 +65,7 @@ class RabbitMQConfigTest {
     }
 
     @Test
-    void jobQueue_ShouldCreateDurableQueueWithDeadLetterConfiguration() {
+    void jobQueue_ShouldCreateDurableQueue() {
         // When
         Queue queue = rabbitMQConfig.jobQueue();
 
@@ -73,20 +73,10 @@ class RabbitMQConfigTest {
         assertThat(queue).isNotNull();
         assertThat(queue.getName()).isEqualTo(RabbitMQConfig.JOB_QUEUE_NAME);
         assertThat(queue.isDurable()).isTrue();
-        assertThat(queue.getArguments()).containsEntry("x-dead-letter-exchange", RabbitMQConfig.JOB_EXCHANGE_NAME);
-        assertThat(queue.getArguments()).containsEntry("x-dead-letter-routing-key", RabbitMQConfig.JOB_ROUTING_KEY + ".dlq");
         assertThat(queue.getArguments()).containsEntry("x-message-ttl", 300000);
-    }
-
-    @Test
-    void jobDeadLetterQueue_ShouldCreateDurableQueue() {
-        // When
-        Queue queue = rabbitMQConfig.jobDeadLetterQueue();
-
-        // Then
-        assertThat(queue).isNotNull();
-        assertThat(queue.getName()).isEqualTo(RabbitMQConfig.JOB_DLQ_NAME);
-        assertThat(queue.isDurable()).isTrue();
+        // Dead letter queue configuration removed - queue should not have DLQ arguments
+        assertThat(queue.getArguments()).doesNotContainKey("x-dead-letter-exchange");
+        assertThat(queue.getArguments()).doesNotContainKey("x-dead-letter-routing-key");
     }
 
     @Test
@@ -106,69 +96,10 @@ class RabbitMQConfigTest {
     }
 
     @Test
-    void jobDeadLetterBinding_ShouldBindDeadLetterQueueToJobExchange() {
-        // Given
-        Queue jobDeadLetterQueue = rabbitMQConfig.jobDeadLetterQueue();
-        DirectExchange jobExchange = rabbitMQConfig.jobExchange();
-
-        // When
-        Binding binding = rabbitMQConfig.jobDeadLetterBinding(jobDeadLetterQueue, jobExchange);
-
-        // Then
-        assertThat(binding).isNotNull();
-        assertThat(binding.getDestination()).isEqualTo(jobDeadLetterQueue.getName());
-        assertThat(binding.getExchange()).isEqualTo(jobExchange.getName());
-        assertThat(binding.getRoutingKey()).isEqualTo(RabbitMQConfig.JOB_ROUTING_KEY + ".dlq");
-    }
-
-    @Test
-    void jobStatusExchange_ShouldCreateDirectExchange() {
-        // When
-        DirectExchange exchange = rabbitMQConfig.jobStatusExchange();
-
-        // Then
-        assertThat(exchange).isNotNull();
-        assertThat(exchange.getName()).isEqualTo(RabbitMQConfig.JOB_STATUS_EXCHANGE_NAME);
-        assertThat(exchange.isDurable()).isTrue();
-        assertThat(exchange.isAutoDelete()).isFalse();
-    }
-
-    @Test
-    void jobStatusQueue_ShouldCreateDurableQueue() {
-        // When
-        Queue queue = rabbitMQConfig.jobStatusQueue();
-
-        // Then
-        assertThat(queue).isNotNull();
-        assertThat(queue.getName()).isEqualTo(RabbitMQConfig.JOB_STATUS_QUEUE_NAME);
-        assertThat(queue.isDurable()).isTrue();
-    }
-
-    @Test
-    void jobStatusBinding_ShouldBindJobStatusQueueToJobStatusExchange() {
-        // Given
-        Queue jobStatusQueue = rabbitMQConfig.jobStatusQueue();
-        DirectExchange jobStatusExchange = rabbitMQConfig.jobStatusExchange();
-
-        // When
-        Binding binding = rabbitMQConfig.jobStatusBinding(jobStatusQueue, jobStatusExchange);
-
-        // Then
-        assertThat(binding).isNotNull();
-        assertThat(binding.getDestination()).isEqualTo(jobStatusQueue.getName());
-        assertThat(binding.getExchange()).isEqualTo(jobStatusExchange.getName());
-        assertThat(binding.getRoutingKey()).isEqualTo(RabbitMQConfig.JOB_STATUS_ROUTING_KEY);
-    }
-
-    @Test
     void constants_ShouldHaveCorrectValues() {
         // Then
         assertThat(RabbitMQConfig.JOB_QUEUE_NAME).isEqualTo("cicd.job.queue");
-        assertThat(RabbitMQConfig.JOB_DLQ_NAME).isEqualTo("cicd.job.dlq");
-        assertThat(RabbitMQConfig.JOB_STATUS_QUEUE_NAME).isEqualTo("cicd.job.status.queue");
         assertThat(RabbitMQConfig.JOB_EXCHANGE_NAME).isEqualTo("cicd.job.exchange");
-        assertThat(RabbitMQConfig.JOB_STATUS_EXCHANGE_NAME).isEqualTo("cicd.job.status.exchange");
         assertThat(RabbitMQConfig.JOB_ROUTING_KEY).isEqualTo("job.execute");
-        assertThat(RabbitMQConfig.JOB_STATUS_ROUTING_KEY).isEqualTo("job.status");
     }
 }

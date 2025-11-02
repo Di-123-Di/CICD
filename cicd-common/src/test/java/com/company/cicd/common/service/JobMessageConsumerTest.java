@@ -20,7 +20,7 @@ class JobMessageConsumerTest {
 
     @BeforeEach
     void setUp() {
-        jobMessageConsumer = new JobMessageConsumer(mock(org.springframework.amqp.rabbit.core.RabbitTemplate.class), jobMessageProcessor);
+        jobMessageConsumer = new JobMessageConsumer(jobMessageProcessor);
     }
 
     @Test
@@ -78,7 +78,7 @@ class JobMessageConsumerTest {
     @Test
     void consumeJobMessage_WithNullProcessor_ShouldNotThrow() {
         // Given
-        JobMessageConsumer consumer = new JobMessageConsumer(mock(org.springframework.amqp.rabbit.core.RabbitTemplate.class), null);
+        JobMessageConsumer consumer = new JobMessageConsumer(null);
         JobMessage message = new JobMessage("job-1", "exec-1", "Test Pipeline", "build", null);
 
         // When & Then

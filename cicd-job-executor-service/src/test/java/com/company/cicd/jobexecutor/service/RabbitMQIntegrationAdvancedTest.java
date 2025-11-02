@@ -7,7 +7,6 @@ import com.company.cicd.common.service.JobStatusUpdateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import com.rabbitmq.client.Channel;
@@ -19,7 +18,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 /**
- * Advanced integration tests for RabbitMQ message acknowledgment and dead letter handling.
+ * Advanced integration tests for RabbitMQ message acknowledgment and queue handling.
  */
 @ExtendWith(MockitoExtension.class)
 class RabbitMQIntegrationAdvancedTest {
@@ -33,13 +32,13 @@ class RabbitMQIntegrationAdvancedTest {
     @Mock
     private Channel channel;
 
-    @InjectMocks
     private RabbitMQJobProcessor rabbitMQJobProcessor;
 
     private JobExecutionRequest testJobRequest;
 
     @BeforeEach
     void setUp() {
+        rabbitMQJobProcessor = new RabbitMQJobProcessor(dockerJobExecutor, jobStatusUpdateService);
         testJobRequest = new JobExecutionRequest();
         testJobRequest.setJobId("test-job-123");
         testJobRequest.setJobName("Test Job");

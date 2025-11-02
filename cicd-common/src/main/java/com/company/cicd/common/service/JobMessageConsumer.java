@@ -5,7 +5,6 @@ import com.company.cicd.common.config.RabbitMQConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -17,18 +16,12 @@ import org.springframework.stereotype.Service;
 public class JobMessageConsumer {
 
     private static final Logger logger = LoggerFactory.getLogger(JobMessageConsumer.class);
-    
-    // Constants for magic numbers
-    private static final long BASE_DELAY_MS = 1000L;
-    private static final long MAX_DELAY_MS = 30000L;
 
-    private final RabbitTemplate rabbitTemplate;
     private final JobMessageProcessor jobMessageProcessor;
 
     @Autowired
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
-    public JobMessageConsumer(RabbitTemplate rabbitTemplate, JobMessageProcessor jobMessageProcessor) {
-        this.rabbitTemplate = rabbitTemplate;
+    public JobMessageConsumer(JobMessageProcessor jobMessageProcessor) {
         this.jobMessageProcessor = jobMessageProcessor;
     }
 
@@ -68,65 +61,18 @@ public class JobMessageConsumer {
     }
 
     /**
-     * Handles job processing failure with retry logic.
+     * Handles job processing failure.
+     * On failure, the message is acknowledged and not requeued,
+     * effectively removing it from the queue.
      *
      * @param jobMessage the failed job message
      */
     private void handleJobProcessingFailure(JobMessage jobMessage) {
-        if (jobMessage.canRetry()) {
-            // Increment retry count and republish
-            jobMessage.incrementRetryCount();
-            
-            logger.info("Republishing job message for retry: jobId={}, retryCount={}/{}",
-                    jobMessage.getJobId(), jobMessage.getRetryCount(), jobMessage.getMaxRetries());
-
-            try {
-                // Add delay before retry (exponential backoff)
-                long delayMs = BASE_DELAY_MS * (long) Math.pow(2, jobMessage.getRetryCount() - 1);
-                Thread.sleep(Math.min(delayMs, MAX_DELAY_MS)); // Max 30 seconds delay
-
-                rabbitTemplate.convertAndSend(
-                        RabbitMQConfig.JOB_EXCHANGE_NAME,
-                        RabbitMQConfig.JOB_ROUTING_KEY,
-                        jobMessage
-                );
-
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                logger.error("Interrupted while waiting for retry", e);
-                sendToDeadLetterQueue(jobMessage);
-            } catch (Exception e) {
-                logger.error("Failed to republish job message for retry: jobId={}, error={}",
-                        jobMessage.getJobId(), e.getMessage(), e);
-                sendToDeadLetterQueue(jobMessage);
-            }
-        } else {
-            // Max retries exceeded, send to dead letter queue
-            logger.error("Max retries exceeded for job message, sending to DLQ: jobId={}, retryCount={}",
-                    jobMessage.getJobId(), jobMessage.getRetryCount());
-            sendToDeadLetterQueue(jobMessage);
-        }
-    }
-
-    /**
-     * Sends a job message to the dead letter queue.
-     *
-     * @param jobMessage the job message to send to DLQ
-     */
-    private void sendToDeadLetterQueue(JobMessage jobMessage) {
-        try {
-            rabbitTemplate.convertAndSend(
-                    RabbitMQConfig.JOB_EXCHANGE_NAME,
-                    RabbitMQConfig.JOB_ROUTING_KEY + ".dlq",
-                    jobMessage
-            );
-
-            logger.info("Sent job message to dead letter queue: jobId={}", jobMessage.getJobId());
-
-        } catch (Exception e) {
-            logger.error("Failed to send job message to dead letter queue: jobId={}, error={}",
-                    jobMessage.getJobId(), e.getMessage(), e);
-        }
+        logger.error("Job processing failed, message will be removed from queue: jobId={}, pipelineName={}",
+                jobMessage.getJobId(), jobMessage.getPipelineName());
+        
+        // Message will be acknowledged and not requeued
+        // This effectively removes it from the queue
     }
 
     /**

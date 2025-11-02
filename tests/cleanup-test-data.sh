@@ -80,8 +80,6 @@ print_status "Cleaning up RabbitMQ test queues..."
 # Check if RabbitMQ is running
 if docker ps | grep -q cicd-rabbitmq; then
     docker exec cicd-rabbitmq rabbitmqctl delete_queue test.job.queue 2>/dev/null || true
-    docker exec cicd-rabbitmq rabbitmqctl delete_queue test.job.dlq 2>/dev/null || true
-    docker exec cicd-rabbitmq rabbitmqctl delete_queue test.job.status.queue 2>/dev/null || true
     
     print_success "RabbitMQ test queues cleaned"
 else

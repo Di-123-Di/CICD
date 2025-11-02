@@ -416,34 +416,34 @@ public class DockerJobExecutor {
             logger.info("Starting async pull for image: {}", imageName);
             PullImageCmd pullImageCmd = dockerClient.pullImageCmd(imageName);
 
+            // Track pull failure state
+            final boolean[] pullFailed = {false};
+            final Throwable[] pullError = {null};
+
             // Start pull in background (callback only logs progress, doesn't block)
             PullImageResultCallback callback = new PullImageResultCallback() {
                 @Override
                 public void onNext(com.github.dockerjava.api.model.PullResponseItem item) {
-                    if (item.getStatus() != null) {
-                        String status = item.getStatus();
-                        // Check for "up to date" or "already exists" indicators
-                        if (status.contains("Image is up to date") ||
-                                status.contains("already exists") ||
-                                status.contains("Pulled")) {
-                            logger.debug("Pull progress: {}", status);
-                        }
-                    }
+                    // Pull progress logging removed
                 }
 
                 @Override
                 public void onComplete() {
-                    logger.debug("Pull stream completed for image: {}", imageName);
+                    logger.info("Pull stream completed for image: {}", imageName);
                 }
 
                 @Override
                 public void onError(Throwable throwable) {
                     logger.error("Pull stream error for image {}: {}", imageName, throwable.getMessage());
+                    pullFailed[0] = true;
+                    pullError[0] = throwable;
                 }
             };
 
             // Start async pull (don't awaitCompletion - it may hang)
+            logger.info("Executing async pull command for image: {}", imageName);
             pullImageCmd.exec(callback);
+            logger.info("Async pull command executed, starting polling for image availability");
 
             // Poll inspectImage until available or timeout
             // This works in both Docker Desktop and K8s DinD
@@ -453,18 +453,42 @@ public class DockerJobExecutor {
             boolean imageReady = false;
 
             logger.info("Polling for image availability: {}", imageName);
+            int pollAttempts = 0;
             while (System.currentTimeMillis() - startTime < maxWaitMs) {
+                // Check if pull failed - if so, stop polling immediately
+                if (pullFailed[0]) {
+                    logger.error("Image pull failed for {}, stopping polling", imageName);
+                    throw new RuntimeException("Failed to pull Docker image: " + imageName,
+                            pullError[0] != null ? pullError[0] : new RuntimeException("Pull failed"));
+                }
+
+                pollAttempts++;
                 try {
+                    if (pollAttempts == 1 || pollAttempts % 10 == 0) {
+                        // Log first attempt and every 10th attempt to avoid spam
+                        logger.info("Poll attempt {}: inspecting image {}", pollAttempts, imageName);
+                    } else {
+                        logger.debug("Poll attempt {}: inspecting image {}", pollAttempts, imageName);
+                    }
                     dockerClient.inspectImageCmd(imageName).exec();
                     imageReady = true;
-                    logger.info("Image {} available after {}ms", imageName,
-                            System.currentTimeMillis() - startTime);
+                    long elapsedMs = System.currentTimeMillis() - startTime;
+                    logger.info("Successfully pulled image: {}", imageName);
+                    logger.info("Image {} available after {}ms ({} attempts)", imageName,
+                            elapsedMs, pollAttempts);
                     break;
                 } catch (NotFoundException e) {
                     // Image not ready yet, continue polling
-                    logger.debug("Image {} not ready yet, polling again in {}ms", imageName, pollIntervalMs);
+                    if (pollAttempts % 10 == 0) {
+                        logger.info("Poll attempt {}: Image {} not ready yet, continuing...", 
+                                pollAttempts, imageName);
+                    } else {
+                        logger.debug("Poll attempt {}: Image {} not ready yet, polling again in {}ms", 
+                                pollAttempts, imageName, pollIntervalMs);
+                    }
                 } catch (Exception e) {
-                    logger.debug("Inspect check failed (may be transient): {}", e.getMessage());
+                    logger.warn("Poll attempt {}: Inspect check failed (may be transient): {}", 
+                            pollAttempts, e.getMessage(), e);
                 }
 
                 try {
@@ -473,12 +497,13 @@ public class DockerJobExecutor {
                     pollIntervalMs = Math.min(pollIntervalMs * 2, 2000);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
+                    logger.warn("Polling interrupted for image: {}", imageName);
                     break;
                 }
             }
 
-            // Final verification
-            if (!imageReady) {
+            // Final verification - only if pull didn't fail
+            if (!imageReady && !pullFailed[0]) {
                 try {
                     dockerClient.inspectImageCmd(imageName).exec();
                     imageReady = true;
@@ -489,6 +514,11 @@ public class DockerJobExecutor {
                     throw new RuntimeException("Failed to pull Docker image: " + imageName +
                             " (timeout after " + maxWaitMs + "ms)", finalEx);
                 }
+            } else if (!imageReady && pullFailed[0]) {
+                // Pull failed during polling, exception should have been thrown
+                // but handle edge case where we exited the loop without checking
+                throw new RuntimeException("Failed to pull Docker image: " + imageName,
+                        pullError[0] != null ? pullError[0] : new RuntimeException("Pull failed"));
             }
 
         } catch (RuntimeException e) {
