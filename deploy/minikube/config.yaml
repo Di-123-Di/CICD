@@ -5,8 +5,10 @@ metadata:
   namespace: cicd
 data:
   SPRING_PROFILES_ACTIVE: "docker"
-  SPRING_DATASOURCE_URL: "jdbc:postgresql://host.minikube.internal:5432/cicd_db?options=-c%20timezone%3DUTC"
-  RABBITMQ_HOST: "host.minikube.internal"
+  # Use Kubernetes service name for PostgreSQL (resolved via Service/Endpoints)
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgresql-external:5432/cicd_db?options=-c%20timezone%3DUTC"
+  # Use Kubernetes service name for RabbitMQ (resolved via Service/Endpoints)
+  RABBITMQ_HOST: "rabbitmq-external"
   RABBITMQ_PORT: "5672"
 ---
 apiVersion: v1

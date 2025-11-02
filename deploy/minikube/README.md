@@ -66,104 +66,111 @@ kubectl -n cicd rollout status deploy/job-executor
 - `job-executor.yaml` deploys both the job-executor service and DinD as sidecar containers in the same Pod
   - DinD container runs with `privileged: true` and exposes Docker API on port 2375
   - Job-executor sets `DOCKER_HOST=tcp://localhost:2375` to communicate with the sidecar DinD
-- `config.yaml` points DB and RabbitMQ to your Mac via `host.minikube.internal`
+- `config.yaml` points DB and RabbitMQ to Kubernetes Services (`postgresql-external` and `rabbitmq-external`)
+  - These services expose your local PostgreSQL and RabbitMQ instances to Kubernetes pods
+  - The setup script automatically resolves the host IP and configures the endpoints
 
-## 4) Configure local PostgreSQL (on your Mac)
+## 4) Configure PostgreSQL and RabbitMQ for Kubernetes Access
 
-Ensure PostgreSQL listens on all interfaces and allows Minikube networks.
+This setup uses Kubernetes Services to expose your local PostgreSQL and RabbitMQ instances to pods running in Minikube. This approach handles dynamic Minikube IP changes automatically.
 
-Edit `postgresql.conf` (path varies, examples):
-- `/opt/homebrew/var/postgres/postgresql.conf` or `/opt/homebrew/var/postgresql@16/postgresql.conf`
+### Step 4.1: Ensure PostgreSQL and RabbitMQ are running locally
 
-Set:
+**PostgreSQL:**
+- Ensure PostgreSQL is running on your Mac
+- Configure it to listen on all interfaces:
+  - Edit `postgresql.conf` (path varies, e.g., `/opt/homebrew/var/postgresql@16/postgresql.conf`):
+    ```
+    listen_addresses = '*'
+    ```
+  - Edit `pg_hba.conf` (same directory) to allow connections. Add a permissive rule for testing:
+    ```
+    host all all 0.0.0.0/0 md5
+    ```
+    **Note**: For production, restrict to specific IP ranges. For local development with Minikube, this works but is less secure.
+  - Restart PostgreSQL:
+    ```bash
+    brew services restart postgresql@16   # or your installed version
+    ```
 
-```
-listen_addresses = '*'
-```
+**RabbitMQ:**
+- Ensure RabbitMQ is running on your Mac
+- Configure it to listen on all interfaces:
+  - Edit `/opt/homebrew/etc/rabbitmq/rabbitmq.conf`:
+    ```
+    listeners.tcp.default = 0.0.0.0:5672
+    loopback_users.guest = false
+    # optional UI
+    management.tcp.port = 15672
+    ```
+  - Restart RabbitMQ:
+    ```bash
+    brew services restart rabbitmq
+    ```
+  - Ensure user/permissions (example user: `admin`/`admin`, vhost `/`):
+    ```bash
+    rabbitmqctl add_user admin admin || true
+    rabbitmqctl set_user_tags admin administrator
+    rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
+    ```
 
-Edit `pg_hba.conf` (same directory) and allow Minikube ranges.
+### Step 4.2: Set up Kubernetes Services for external endpoints
 
-**Note**: These are Minikube cluster network ranges (not your personal IP):
-- `10.244.0.0/16` - Kubernetes Pod CIDR (default, where pods get IPs)
-- `192.168.105.0/24` - Minikube node network (may vary by driver/setup)
-
-To check your actual Minikube network ranges:
-
-```bash
-# Check Pod CIDR
-kubectl cluster-info dump | grep -i cidr
-
-# Check node IP range
-minikube ip
-# Example output: 192.168.105.2 -> use 192.168.105.0/24
-```
-
-Add these lines to `pg_hba.conf`:
-
-```
-host all all 10.244.0.0/16 md5
-host all all 192.168.105.0/24 md5
-```
-
-If your Minikube uses different ranges, adjust accordingly.
-
-Restart Postgres:
-
-```bash
-brew services restart postgresql@16   # or your installed version
-```
-
-Connectivity test from Minikube:
-
-```bash
-kubectl -n cicd run psql-check --rm -it --image=postgres:16 --restart=Never --env PGPASSWORD=cicd_password -- \
-  psql -h host.minikube.internal -U cicd_user -d cicd_db -c 'select 1'
-```
-
-`config.yaml` sets (adjust if needed):
-- `SPRING_DATASOURCE_URL=jdbc:postgresql://host.minikube.internal:5432/cicd_db?options=-c%20timezone%3DUTC`
-- `SPRING_DATASOURCE_USERNAME=cicd_user`
-- `SPRING_DATASOURCE_PASSWORD=cicd_password`
-
-## 5) Configure local RabbitMQ (on your Mac)
-
-RabbitMQ must listen on `0.0.0.0:5672` and allow your user.
-
-Edit `/opt/homebrew/etc/rabbitmq/rabbitmq.conf`:
-
-```
-listeners.tcp.default = 0.0.0.0:5672
-loopback_users.guest = false
-# optional UI
-management.tcp.port = 15672
-```
-
-Restart:
+Run the setup script to create Kubernetes Services and Endpoints that point to your local PostgreSQL and RabbitMQ:
 
 ```bash
-brew services restart rabbitmq
+cd deploy/minikube
+./setup-external-services.sh
 ```
 
-Ensure user/permissions (example user: `admin`/`admin`, vhost `/`):
+This script:
+- Automatically detects the host IP that Minikube can reach
+- Creates Kubernetes Services (`postgresql-external` and `rabbitmq-external`)
+- Creates Endpoints that point to your Mac's PostgreSQL and RabbitMQ
+- Handles dynamic Minikube IP changes (run again if Minikube IP changes)
+
+**If Minikube IP changes** (e.g., after `minikube stop` and `minikube start`), simply run the setup script again:
 
 ```bash
-rabbitmqctl add_user admin admin || true
-rabbitmqctl set_user_tags admin administrator
-rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
+./setup-external-services.sh
 ```
 
-Connectivity test from Minikube:
+### Step 4.3: Verify connections
 
+Manually verify the setup:
+
+**Check services and endpoints:**
 ```bash
-kubectl -n cicd run netcheck --rm -it --image=nicolaka/netshoot --restart=Never -- \
-  bash -lc "nc -vz host.minikube.internal 5672 || true"
+kubectl -n cicd get svc postgresql-external rabbitmq-external
+kubectl -n cicd get endpoints postgresql-external rabbitmq-external
 ```
 
-`config.yaml` sets:
-- `RABBITMQ_HOST=host.minikube.internal`
+**Test PostgreSQL connection:**
+```bash
+kubectl -n cicd run psql-test --rm -it --image=postgres:16 --restart=Never \
+  --env="PGPASSWORD=cicd_password" -- \
+  psql -h postgresql-external -U cicd_user -d cicd_db -c 'SELECT 1'
+```
+
+**Test RabbitMQ connection:**
+```bash
+kubectl -n cicd run rabbitmq-test --rm -it --image=nicolaka/netshoot --restart=Never -- \
+  nc -zv rabbitmq-external 5672
+```
+
+### Configuration Details
+
+The `config.yaml` uses Kubernetes service names (resolved via DNS within the cluster):
+- `SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql-external:5432/cicd_db?options=-c%20timezone%3DUTC`
+- `RABBITMQ_HOST=rabbitmq-external`
 - `RABBITMQ_PORT=5672`
-- `RABBITMQ_USERNAME=admin`
-- `RABBITMQ_PASSWORD=admin`
+- Credentials are stored in Secrets (see `config.yaml` for `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, etc.)
+
+**Benefits of this approach:**
+- No manual IP range configuration in `pg_hba.conf` needed
+- Automatically handles Minikube IP changes (just re-run setup script)
+- Uses stable Kubernetes service names instead of changing host IPs
+- Works consistently across different Minikube drivers
 
 ### Optional: Git access token
 
@@ -187,7 +194,48 @@ kubectl -n cicd rollout restart deploy/job-executor
 ]
 ```
 
-## 6) Verify DinD and Job Executor
+## 5) Verify Connections and Test Database Operations
+
+### 5.1: Verify Services and Endpoints
+
+Check that Kubernetes services and endpoints are properly configured:
+
+```bash
+kubectl -n cicd get svc postgresql-external rabbitmq-external
+kubectl -n cicd get endpoints postgresql-external rabbitmq-external
+```
+
+Verify endpoints point to your Mac's IP address.
+
+### 5.2: Test PostgreSQL Connection
+
+Test basic connectivity:
+
+```bash
+kubectl -n cicd run psql-test --rm -it --image=postgres:16 --restart=Never \
+  --env="PGPASSWORD=cicd_password" -- \
+  psql -h postgresql-external -U cicd_user -d cicd_db -c 'SELECT 1'
+```
+
+Test database write/read operations:
+
+```bash
+kubectl -n cicd run psql-write-test --rm -it --image=postgres:16 --restart=Never \
+  --env="PGPASSWORD=cicd_password" -- \
+  psql -h postgresql-external -U cicd_user -d cicd_db -c \
+  "CREATE TABLE IF NOT EXISTS test_table (id SERIAL PRIMARY KEY, data TEXT); \
+   INSERT INTO test_table (data) VALUES ('test'); \
+   SELECT * FROM test_table;"
+```
+
+### 5.3: Test RabbitMQ Connection
+
+```bash
+kubectl -n cicd run rabbitmq-test --rm -it --image=nicolaka/netshoot --restart=Never -- \
+  nc -zv rabbitmq-external 5672
+```
+
+### 5.4: Verify Job Executor Deployment
 
 View DinD sidecar logs (in the same Pod as job-executor):
 
@@ -207,14 +255,28 @@ View all container logs together:
 kubectl -n cicd logs deploy/job-executor --tail=100
 ```
 
-Job Executor health:
+Check Job Executor health endpoint:
 
 ```bash
 kubectl -n cicd port-forward svc/job-executor 8082:8082 &
 curl -f http://localhost:8082/job-executor/api/jobs/health || true
+kill %1  # Stop port-forward
 ```
 
-## 7) Prepare queues
+### 5.4: Verify RabbitMQ Consumer Connection
+
+Check if the job-executor successfully connects to RabbitMQ by examining logs:
+
+```bash
+kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i rabbitmq
+```
+
+Look for messages like:
+- "Connected to RabbitMQ"
+- "Listening on queue: cicd.job.queue"
+- No connection errors
+
+## 6) Prepare queues
 
 Your executor listens on:
 - `cicd.job.queue` (main queue only)
@@ -229,7 +291,7 @@ rabbitmqadmin declare queue name=cicd.job.queue durable=true arguments='{
 
 Note: Dead letter queues have been removed. When a pipeline fails, all remaining jobs from that pipeline are automatically removed from the queue.
 
-## 8) Send a test job
+## 7) Send a test job
 
 Important: each `script` item is a full shell command. Avoid volume mounts with Mac paths when using DinD.
 
@@ -272,12 +334,71 @@ kubectl -n cicd exec -it deployment/job-executor -c dind -- sh -lc '
     echo; echo "Running container logs (tail):"; [ -n "$id" ] && docker logs --tail 50 "$id" || echo "no running container"'
 ```
 
-## 9) Notes & Troubleshooting
+## 8) Notes & Troubleshooting
+
+### Architecture Notes
 
 - **Sidecar Architecture**: DinD runs as a sidecar container in the same Pod as job-executor, sharing the network namespace. This enables `DOCKER_HOST=tcp://localhost:2375` for low-latency communication.
-- **DB/RabbitMQ local**: Pods access your Mac via `host.minikube.internal`. Ensure services listen on `0.0.0.0` and pg_hba permits Minikube ranges.
+- **External Services**: PostgreSQL and RabbitMQ are exposed via Kubernetes Services (`postgresql-external` and `rabbitmq-external`) that point to your local Mac using Endpoints. This handles dynamic Minikube IP changes.
 - **DinD security**: The example exposes TCP 2375 without TLS for local development only. Do not use in production.
-- **Volume mounts**: Mac paths (e.g., `/Users/...`) cannot be mounted into containers started by DinD. For local tests, avoid mounts or copy data during the job. A PVC-based workspace is a future improvement.
+- **Volume mounts**: Mac paths (e.g., `/Users/...`) cannot be mounted into containers started by DinD. For local tests, avoid mounts or copy data during the job using `git clone` in the pipeline script. A PVC-based workspace is a future improvement.
 - **Probes**: If startup is slow, increase `initialDelaySeconds` in `job-executor.yaml`. Note that probes only apply to the job-executor container, not the DinD sidecar.
 - **Resetting state**: Use `kubectl rollout restart deploy/job-executor` to clear in-memory failure flags. Failed pipeline jobs are automatically removed from the queue.
 - **Viewing logs**: Use `-c dind` or `-c job-executor` to view logs from a specific container, or omit `-c` to see all containers in the Pod.
+
+### Troubleshooting Connection Issues
+
+**PostgreSQL connection fails:**
+1. Verify PostgreSQL is running: `brew services list | grep postgresql`
+2. Check if PostgreSQL listens on all interfaces: `grep listen_addresses /opt/homebrew/var/postgresql@*/postgresql.conf`
+3. Verify `pg_hba.conf` allows connections (use `host all all 0.0.0.0/0 md5` for testing)
+4. Re-run setup script if Minikube IP changed: `./setup-external-services.sh`
+5. Test connection directly:
+   ```bash
+   kubectl -n cicd run psql-test --rm -it --image=postgres:16 --restart=Never \
+     --env="PGPASSWORD=cicd_password" -- \
+     psql -h postgresql-external -U cicd_user -d cicd_db -c 'SELECT 1'
+   ```
+
+**RabbitMQ connection fails:**
+1. Verify RabbitMQ is running: `brew services list | grep rabbitmq`
+2. Check RabbitMQ config: `cat /opt/homebrew/etc/rabbitmq/rabbitmq.conf | grep listeners`
+3. Verify user exists and has permissions: `rabbitmqctl list_users`
+4. Re-run setup script if Minikube IP changed: `./setup-external-services.sh`
+5. Test connection directly:
+   ```bash
+   kubectl -n cicd run rabbitmq-test --rm -it --image=nicolaka/netshoot --restart=Never -- \
+     nc -zv rabbitmq-external 5672
+   ```
+
+**Minikube IP changed:**
+If you stopped and restarted Minikube, the host IP may have changed. Simply re-run:
+```bash
+cd deploy/minikube
+./setup-external-services.sh
+kubectl -n cicd rollout restart deploy/job-executor  # Restart to pick up new endpoints
+```
+
+**Consumer not receiving messages:**
+1. Check RabbitMQ connection in job-executor logs: `kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i rabbit`
+2. Verify queue exists: `rabbitmqadmin list queues`
+3. Verify consumer is listening: Check logs for "Listening on queue: cicd.job.queue"
+4. Test message send manually (see section 7)
+
+**Database migrations not running:**
+1. Check job-executor logs for Flyway messages: `kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i flyway`
+2. Verify database connection:
+   ```bash
+   kubectl -n cicd run psql-test --rm -it --image=postgres:16 --restart=Never \
+     --env="PGPASSWORD=cicd_password" -- \
+     psql -h postgresql-external -U cicd_user -d cicd_db -c 'SELECT 1'
+   ```
+3. Test database write manually:
+   ```bash
+   kubectl -n cicd run psql-write-test --rm -it --image=postgres:16 --restart=Never \
+     --env="PGPASSWORD=cicd_password" -- \
+     psql -h postgresql-external -U cicd_user -d cicd_db -c \
+     "CREATE TABLE IF NOT EXISTS test_table (id SERIAL PRIMARY KEY, data TEXT); \
+      INSERT INTO test_table (data) VALUES ('test'); SELECT * FROM test_table;"
+   ```
+4. Check if schema history exists: `psql -h localhost -U cicd_user -d cicd_db -c "SELECT * FROM flyway_schema_history;"`
