@@ -373,4 +373,81 @@ class JobMessageConverterTest {
         assertEquals("/container/config", volumes.get("/host/config"));
         assertEquals("/container/cache", volumes.get("/host/cache"));
     }
+
+    @Test
+    void testFromMessage_WithNestedJobObject_ShouldConvertSuccessfully() throws Exception {
+        // Given - Test nested "job" object format (backward compatibility)
+        Map<String, Object> messageData = new HashMap<>();
+        messageData.put("jobId", "job-nested");
+        messageData.put("executionId", "exec-nested");
+        messageData.put("pipelineName", "test-pipeline");
+        messageData.put("stage", "build");
+        messageData.put("branch", "main");
+        messageData.put("commit", "xyz789");
+        
+        // Nested job object
+        Map<String, Object> jobObj = new HashMap<>();
+        jobObj.put("name", "nested-job-name");
+        jobObj.put("image", "maven:3.9-eclipse-temurin-17");
+        jobObj.put("script", Arrays.asList("mvn clean", "mvn test"));
+        jobObj.put("needs", Arrays.asList("job-1", "job-2"));
+        messageData.put("job", jobObj);
+
+        String jsonMessage = new ObjectMapper().writeValueAsString(messageData);
+        Message message = new Message(jsonMessage.getBytes(StandardCharsets.UTF_8), new MessageProperties());
+
+        // When
+        Object result = jobMessageConverter.fromMessage(message);
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result instanceof JobExecutionRequest);
+        
+        JobExecutionRequest jobRequest = (JobExecutionRequest) result;
+        assertEquals("job-nested", jobRequest.getJobId());
+        assertEquals("nested-job-name", jobRequest.getJobName());
+        assertEquals("build", jobRequest.getStage());
+        assertEquals("test-pipeline", jobRequest.getPipelineName());
+        assertEquals("maven:3.9-eclipse-temurin-17", jobRequest.getImage());
+        assertEquals(Arrays.asList("mvn clean", "mvn test"), jobRequest.getScript());
+        assertEquals(Arrays.asList("job-1", "job-2"), jobRequest.getNeeds());
+        
+        Map<String, String> environment = jobRequest.getEnvironment();
+        assertNotNull(environment);
+        assertEquals("exec-nested", environment.get("EXECUTION_ID"));
+        assertEquals("main", environment.get("GIT_BRANCH"));
+        assertEquals("xyz789", environment.get("GIT_COMMIT"));
+    }
+
+    @Test
+    void testFromMessage_WithNestedJobObject_StringScript_ShouldConvertSuccessfully() throws Exception {
+        // Given - Test nested format with string script (not array)
+        Map<String, Object> messageData = new HashMap<>();
+        messageData.put("jobId", "job-nested-string");
+        
+        Map<String, Object> jobObj = new HashMap<>();
+        jobObj.put("name", "string-script-job");
+        jobObj.put("image", "ubuntu:20.04");
+        jobObj.put("script", "echo 'single command'"); // String, not array
+        jobObj.put("needs", null); // null needs
+        messageData.put("job", jobObj);
+
+        String jsonMessage = new ObjectMapper().writeValueAsString(messageData);
+        Message message = new Message(jsonMessage.getBytes(StandardCharsets.UTF_8), new MessageProperties());
+
+        // When
+        Object result = jobMessageConverter.fromMessage(message);
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result instanceof JobExecutionRequest);
+        
+        JobExecutionRequest jobRequest = (JobExecutionRequest) result;
+        assertEquals("job-nested-string", jobRequest.getJobId());
+        assertEquals("string-script-job", jobRequest.getJobName());
+        assertEquals("ubuntu:20.04", jobRequest.getImage());
+        assertEquals(Arrays.asList("echo 'single command'"), jobRequest.getScript());
+        assertNotNull(jobRequest.getNeeds());
+        assertTrue(jobRequest.getNeeds().isEmpty());
+    }
 }

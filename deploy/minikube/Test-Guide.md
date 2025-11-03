@@ -207,12 +207,10 @@ kubectl -n cicd logs deploy/job-executor -c dind -f --tail=200
 kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i "exit code\|completed\|status"
 
 # 2. Query execution records in database (verify complete flow)
-# Pipeline Service creates a complete execution record chain: pipeline → stage → job
-# PAGER=cat disables pager to avoid repeated table headers
 PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT job_id, job_name, status, start_time, end_time FROM job_executions WHERE pipeline_name = '<PIPELINE_NAME>' ORDER BY created_at DESC LIMIT 10;"
 
 # 3. View Pipeline execution records
-PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT id, pipeline_name, status, run_number, created_at FROM pipeline_executions WHERE pipeline_name = '<PIPELINE_NAME>' ORDER BY created_at DESC LIMIT 5;"
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT id, pipeline_name, status, run_no, created_at FROM pipeline_executions WHERE pipeline_name = '<PIPELINE_NAME>' ORDER BY created_at DESC LIMIT 5;"
 
 # 4. Check RabbitMQ queue status (verify messages have been consumed)
 rabbitmqadmin list queues

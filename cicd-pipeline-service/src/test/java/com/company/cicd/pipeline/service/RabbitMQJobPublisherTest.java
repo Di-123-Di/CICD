@@ -513,7 +513,9 @@ class RabbitMQJobPublisherTest {
                 jobRequest, jobId, workingDirectory, gitMetadata);
 
         // Then
-        assertEquals(jobId, result);
+        // publishJobWithId returns null for early termination so PipelineExecutionService can detect
+        // and update database status accordingly
+        assertNull(result);
         // Job should be marked as failed, not published to RabbitMQ
         assertEquals(JobStatus.Status.FAILED, rabbitMQJobPublisher.getJobStatus(jobId));
     }
