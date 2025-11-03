@@ -38,7 +38,6 @@ cd <PROJECT_ROOT>
 make k8s-up
 ```
 
-**Note:** `make k8s-up` will automatically start Minikube if it's not running, so manual startup is not needed. However, Docker Desktop must be running first. `make k8s-up` will automatically check if Docker is running, and will show an error if it's not.
 
 For detailed testing workflows and smoke test instructions, continue reading below.
 
@@ -262,6 +261,25 @@ This command will:
 ```bash
 make k8s-smoke-only
 ```
+
+### Customizing the Test Repository
+
+By default, `make k8s-smoke` uses a predefined repository for testing. To use your own repository or a different test repository, set the `SMOKE_TEST_REPO` environment variable:
+
+```bash
+# Use your own repository
+SMOKE_TEST_REPO=https://github.com/your-username/your-repo.git make k8s-smoke
+
+# Use a simpler test repository (faster testing)
+SMOKE_TEST_REPO=https://github.com/octocat/Hello-World.git make k8s-smoke-only
+```
+
+**Note:** The repository must:
+- Be publicly accessible (or use authentication in the clone URL)
+- Contain a buildable project (e.g., Maven, Gradle, or simple scripts)
+- Be compatible with the Docker image specified in the smoke test (default: `maven:3.9-eclipse-temurin-17`)
+
+The default repository is configured in the Makefile and can be viewed by checking the `SMOKE_TEST_REPO` variable definition.
 
 ---
 
