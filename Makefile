@@ -47,8 +47,7 @@ check-prerequisites:
 	@if minikube status >/dev/null 2>&1; then \
 		echo "  ✅ Minikube is running"; \
 	else \
-		echo "  ❌ Minikube is not running - Run: minikube start"; \
-		exit 1; \
+		echo "  ⚠️  Minikube is not running - will be started automatically by k8s-up"; \
 	fi
 	@echo ""
 	@echo "2. PostgreSQL:"

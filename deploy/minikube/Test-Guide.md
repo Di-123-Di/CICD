@@ -2,43 +2,6 @@
 
 This guide walks you through testing the complete CI/CD project flow using the Makefile for automation, including Pipeline Service, Job Executor, RabbitMQ, and PostgreSQL.
 
-## Quick Start: Automated Setup and Test
-
-The easiest way to set up and test is using the Makefile:
-
-```bash
-cd <PROJECT_ROOT>
-
-# 1. Set up the entire K8s environment
-make k8s-up
-
-# 2. Run a complete smoke test (optional)
-make k8s-smoke
-```
-
-For detailed testing workflows, continue reading below.
-
-## Quick Cleanup
-
-### Clean Up Kubernetes Resources
-
-```bash
-cd <PROJECT_ROOT>
-make k8s-down
-```
-
-This will:
-- Delete all Kubernetes resources in the `cicd` namespace
-- Release ports 8080 and 8082 (used by services)
-- Clean up deployments, services, configmaps, and secrets
-
-**Note:** This does NOT stop PostgreSQL or RabbitMQ. To release all ports including PostgreSQL and RabbitMQ:
-
-```bash
-# Release all ports (8080, 8082, 5432, 5672, 15672)
-lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 | xargs kill -9 2>/dev/null || echo "No processes to release"
-```
-
 ## Prerequisites
 
 ### Start Required Services
@@ -55,10 +18,12 @@ echo '<POSTGRESQL_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRESQL_LA
 rabbitmq-server -detached
 ```
 
-**Start Minikube:**
+**Start Minikube (Optional):**
 ```bash
 minikube start
 ```
+
+**Note:** `make k8s-up` will automatically start Minikube if it's not running, so manual startup is optional. If Minikube is already running, `make k8s-up` will detect and use the existing instance.
 
 ### Check Service Status
 
@@ -107,6 +72,21 @@ fi
 - **Section 3 (RabbitMQ)**: Checks if the **RabbitMQ server** is running and listening on port 5672.
 - **Section 5 (rabbitmqadmin)**: Checks if the **rabbitmqadmin client tool** is installed and available.
 - **Difference**: The RabbitMQ server and the rabbitmqadmin tool are separate. The server can run without the admin tool, and the admin tool requires the RabbitMQ management plugin to be enabled on the server.
+
+---
+
+## Quick Start: Automated Setup and Test
+
+The easiest way to set up the environment is using the Makefile:
+
+```bash
+cd <PROJECT_ROOT>
+
+# Set up the entire K8s environment
+make k8s-up
+```
+
+For detailed testing workflows and smoke test instructions, continue reading below.
 
 ---
 
@@ -289,6 +269,29 @@ kubectl -n cicd exec deploy/job-executor -c dind -- docker ps
 
 For a complete automated smoke test that sets up the environment and runs a sample git-clone pipeline:
 
+### Complete Process:
+
+**Terminal 1: Start Pipeline Service**
+
+```bash
+cd <PROJECT_ROOT>/cicd-pipeline-service
+mvn spring-boot:run
+```
+
+**Note:** The Pipeline Service runs continuously and will not exit automatically. This is normal behavior. The terminal will remain active as long as the service is running.
+
+**Terminal 2: (Optional) Set Up Job Executor Port-Forward**
+
+Pipeline Service needs to access Job Executor. If required by Pipeline Service configuration, map the K8s service to local via port-forward:
+
+```bash
+kubectl -n cicd port-forward svc/job-executor 8082:8082 &
+```
+
+**Note:** The port-forward runs continuously in the background and won't exit automatically. This is normal behavior. It needs to stay running so Pipeline Service can access Job Executor.
+
+**Terminal 3: Run Smoke Test**
+
 ```bash
 cd <PROJECT_ROOT>
 make k8s-smoke
@@ -303,7 +306,6 @@ This command will:
 6. Clean up the sample pipeline file
 
 **Prerequisites:**
-- Pipeline Service must be running on port 8080 (start it in another terminal: `cd cicd-pipeline-service && mvn spring-boot:run`)
 - PostgreSQL and RabbitMQ must be running locally
 - Minikube must be started
 
@@ -344,6 +346,99 @@ make k8s-up  # This will automatically update external services endpoints
 ```
 
 This will rebuild and redeploy everything, ensuring external services are properly configured after Minikube restart.
+
+---
+
+## Quick Cleanup
+
+When you need to clean up the environment and start testing from scratch, use the following commands:
+
+### Stop Pipeline Service
+
+If Pipeline Service is running in a terminal, you can stop it with `Ctrl+C`.
+
+Or find and kill the process:
+```bash
+lsof -ti:8080 | xargs kill -9 2>/dev/null || echo "Pipeline Service not running"
+```
+
+### Stop Job Executor Port-Forward
+
+If port-forward is running, find and kill the process:
+```bash
+lsof -ti:8082 | xargs kill -9 2>/dev/null || echo "Port-forward not running"
+```
+
+Or use an alternative method:
+```bash
+ps aux | grep "port-forward.*8082" | grep -v grep | awk '{print $2}' | xargs kill -9 2>/dev/null || echo "Port-forward not running"
+```
+
+### Clean Up Kubernetes Resources
+
+```bash
+cd <PROJECT_ROOT>
+make k8s-down
+```
+
+This will:
+- Delete all Kubernetes resources in the `cicd` namespace
+- Release ports 8080 and 8082 (used by services)
+- Clean up deployments, services, configmaps, and secrets
+
+### Stop Minikube (Optional)
+
+If you need to completely stop Minikube:
+```bash
+minikube stop
+```
+
+If you need to delete the Minikube cluster (complete cleanup):
+```bash
+minikube delete
+```
+
+### Stop PostgreSQL
+
+If PostgreSQL was started via launchctl:
+```bash
+sudo launchctl bootout system <POSTGRESQL_LAUNCHD_PATH>
+```
+
+### Stop RabbitMQ
+
+Find and stop RabbitMQ gracefully:
+```bash
+rabbitmqctl stop
+```
+
+Or force kill:
+```bash
+lsof -ti:5672,15672 | xargs kill -9 2>/dev/null || echo "RabbitMQ not running"
+```
+
+### Release All Ports at Once
+
+**⚠️ Warning:** The following command will forcefully stop processes listening on the specified ports. Please note:
+
+```bash
+# Release all ports (8080, 8082, 5432, 5672, 15672)
+lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 | xargs kill -9 2>/dev/null || echo "No processes to release"
+```
+
+**This command will stop:**
+- ✅ Pipeline Service (port 8080)
+- ✅ Job Executor port-forward (port 8082)
+- ⚠️ PostgreSQL (port 5432) - **May not stop** (if running as system service, it may auto-restart)
+- ✅ RabbitMQ server (port 5672)
+- ✅ RabbitMQ Management UI (port 15672)
+
+**Important Notes:**
+- **PostgreSQL**: If PostgreSQL is running as a system service via `launchctl`, this command may not stop it. Even if the process listening on port 5432 is killed, the system service manager may automatically restart PostgreSQL. To completely stop PostgreSQL, use `launchctl bootout` (see "Stop PostgreSQL" section above).
+
+**After execution, you need to restart:**
+- PostgreSQL (if stopped): Start PostgreSQL service manually
+- RabbitMQ: `rabbitmq-server -detached`
 
 ---
 
