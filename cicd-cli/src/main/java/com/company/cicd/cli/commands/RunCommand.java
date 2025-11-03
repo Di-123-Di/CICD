@@ -322,46 +322,16 @@ public class RunCommand implements Runnable {
             }
 
             // Capture Git metadata
-            // Use project root directory for Git operations, not pipeline file directory
-            Path projectRoot = workingDirectory.getParent();
-            if (projectRoot == null) {
-                projectRoot = workingDirectory;
-            }
-
+            // Use working directory (project root) for Git operations
+            // Git metadata is already displayed in validateGitState, so we only capture it here
+            // without redundant verbose output
             String gitHash = null;
             String gitBranch = null;
             String gitRepo = null;
             try {
-                gitHash = GitUtil.getCurrentCommit(projectRoot);
-                gitBranch = GitUtil.getCurrentBranch(projectRoot);
-                gitRepo = GitUtil.getRepositoryUrl(projectRoot);
-
-                if (verbose) {
-                    printVerboseInfo("Captured Git metadata:");
-                    String branchDisplay;
-                    if (gitBranch != null) {
-                        branchDisplay = gitBranch;
-                    } else {
-                        branchDisplay = "N/A";
-                    }
-                    printVerboseInfo("  Branch: " + branchDisplay);
-
-                    String commitDisplay;
-                    if (gitHash != null) {
-                        commitDisplay = gitHash;
-                    } else {
-                        commitDisplay = "N/A";
-                    }
-                    printVerboseInfo("  Commit: " + commitDisplay);
-
-                    String repoDisplay;
-                    if (gitRepo != null) {
-                        repoDisplay = gitRepo;
-                    } else {
-                        repoDisplay = "N/A";
-                    }
-                    printVerboseInfo("  Repository: " + repoDisplay);
-                }
+                gitHash = GitUtil.getCurrentCommit(workingDirectory);
+                gitBranch = GitUtil.getCurrentBranch(workingDirectory);
+                gitRepo = GitUtil.getRepositoryUrl(workingDirectory);
             } catch (IOException e) {
                 System.err.println(
                         colorize("Warning: Failed to capture Git metadata: " + e.getMessage(), Ansi.Color.YELLOW));
@@ -459,7 +429,7 @@ public class RunCommand implements Runnable {
                     // Only print if progress has changed
                     if (completed != previousCompleted || failed != previousFailed || total != previousTotal) {
                         System.out.println(colorize(
-                                String.format("Progress: %d/%d jobs completed, %d failed", completed, total, failed),
+                                String.format("Progress: %d/%d stages completed, %d failed", completed, total, failed),
                                 Ansi.Color.BLUE));
                         previousCompleted = completed;
                         previousFailed = failed;
@@ -483,7 +453,7 @@ public class RunCommand implements Runnable {
                 System.out.println(colorize("\n✓ Pipeline execution completed successfully", Ansi.Color.GREEN));
                 if (response.getCompletedJobs() != null && response.getTotalJobs() != null) {
                     System.out.println(colorize(
-                            String.format("Completed %d/%d jobs", response.getCompletedJobs(), response.getTotalJobs()),
+                            String.format("Completed %d/%d stages", response.getCompletedJobs(), response.getTotalJobs()),
                             Ansi.Color.GREEN));
                 }
                 return 0;
@@ -494,7 +464,7 @@ public class RunCommand implements Runnable {
                 }
                 if (response.getFailedJobs() != null && response.getTotalJobs() != null) {
                     System.err.println(colorize(
-                            String.format("Failed %d/%d jobs", response.getFailedJobs(), response.getTotalJobs()),
+                            String.format("Failed %d/%d stages", response.getFailedJobs(), response.getTotalJobs()),
                             Ansi.Color.RED));
                 }
                 return 1;
@@ -597,7 +567,20 @@ public class RunCommand implements Runnable {
             String currentCommit = GitUtil.getCurrentCommit(workingDirectory);
 
             if (verbose) {
-                printVerboseInfo("Current Git state - Branch: " + currentBranch + ", Commit: " + currentCommit);
+                printVerboseInfo("Current Git state:");
+                String branchDisplay = (currentBranch != null) ? currentBranch : "N/A";
+                String commitDisplay = (currentCommit != null) ? currentCommit : "N/A";
+                printVerboseInfo("  Branch: " + branchDisplay);
+                printVerboseInfo("  Commit: " + commitDisplay);
+                
+                // Also get repository URL for consistency
+                try {
+                    String repoUrl = GitUtil.getRepositoryUrl(workingDirectory);
+                    String repoDisplay = (repoUrl != null) ? repoUrl : "N/A";
+                    printVerboseInfo("  Repository: " + repoDisplay);
+                } catch (IOException e) {
+                    // Repository URL is optional, just skip if unavailable
+                }
             }
 
             // Validate branch if specified

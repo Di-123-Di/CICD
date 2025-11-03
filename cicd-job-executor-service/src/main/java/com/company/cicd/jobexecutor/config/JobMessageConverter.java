@@ -48,34 +48,63 @@ public class JobMessageConverter implements MessageConverter {
             Map<String, Object> messageMap = mapper.readValue(messageBody, Map.class);
 
             // Extract job information from the parsed JSON
+            // Support both flat format and nested "job" object format
             String jobId = (String) messageMap.get("jobId");
-            String jobName = (String) messageMap.get("jobName");
-            String stage = (String) messageMap.get("stage");
-            String pipelineName = (String) messageMap.get("pipelineName");
-            String image = (String) messageMap.get("image");
-            // Note: workingDirectory from message is not used as we set it to "/workspace" below
-            // String workingDirectory = (String) messageMap.get("workingDirectory");
             String executionId = (String) messageMap.get("executionId");
+            String pipelineName = (String) messageMap.get("pipelineName");
+            String stage = (String) messageMap.get("stage");
             String branch = (String) messageMap.get("branch");
             String commit = (String) messageMap.get("commit");
-
-            // Parse script array - handle both string and array formats
-            List<String> script = new java.util.ArrayList<>();
-            Object scriptObj = messageMap.get("script");
-            if (scriptObj instanceof String) {
-                // Single script command
-                script.add((String) scriptObj);
-            } else if (scriptObj instanceof List) {
-                @SuppressWarnings("unchecked")
-                List<String> scriptList = (List<String>) scriptObj;
-                script.addAll(scriptList);
-            }
             
-            // Parse needs array (dependencies)
+            // Check if message uses nested "job" object format
             @SuppressWarnings("unchecked")
-            List<String> needs = (List<String>) messageMap.get("needs");
-            if (needs == null) {
-                needs = new java.util.ArrayList<>();
+            Map<String, Object> jobObj = (Map<String, Object>) messageMap.get("job");
+            
+            String jobName;
+            String image;
+            List<String> script;
+            List<String> needs;
+            
+            if (jobObj != null) {
+                // Nested format: extract from "job" object
+                jobName = (String) jobObj.get("name");
+                image = (String) jobObj.get("image");
+                
+                // Parse script from nested job object
+                script = new java.util.ArrayList<>();
+                Object scriptObj = jobObj.get("script");
+                if (scriptObj instanceof String) {
+                    script.add((String) scriptObj);
+                } else if (scriptObj instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<String> scriptList = (List<String>) scriptObj;
+                    script.addAll(scriptList);
+                }
+                
+                // Parse needs from nested job object
+                @SuppressWarnings("unchecked")
+                List<String> needsList = (List<String>) jobObj.get("needs");
+                needs = (needsList != null) ? needsList : new java.util.ArrayList<>();
+            } else {
+                // Flat format: extract from top level
+                jobName = (String) messageMap.get("jobName");
+                image = (String) messageMap.get("image");
+                
+                // Parse script array - handle both string and array formats
+                script = new java.util.ArrayList<>();
+                Object scriptObj = messageMap.get("script");
+                if (scriptObj instanceof String) {
+                    script.add((String) scriptObj);
+                } else if (scriptObj instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<String> scriptList = (List<String>) scriptObj;
+                    script.addAll(scriptList);
+                }
+                
+                // Parse needs array (dependencies)
+                @SuppressWarnings("unchecked")
+                List<String> needsList = (List<String>) messageMap.get("needs");
+                needs = (needsList != null) ? needsList : new java.util.ArrayList<>();
             }
             
             // Parse volumeMounts map

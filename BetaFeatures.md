@@ -40,7 +40,7 @@ This document lists the implemented features in the CI/CD Pipeline System.
 - Docker container execution
 - Container lifecycle management
 - RabbitMQ status updates
-- Dead letter queue and retry mechanisms
+- Automatic pipeline job removal on failure
 
 ### Database Module
 - JPA entities for execution tracking

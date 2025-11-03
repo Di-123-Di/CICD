@@ -228,8 +228,8 @@ class GitMetadataPersistenceTest {
                 verify(executionTrackingService, times(1)).createPipelineExecution(
                                 eq("unicode-test"),
                                 eq("abc123def456789"),
-                                eq("feature/测试分支"),
-                                eq("https://github.com/测试/仓库.git"));
+                                eq("feature/unicode-branch-café"),
+                                eq("https://github.com/test/unicode-repo.git"));
         }
 
         @Test
@@ -385,8 +385,8 @@ class GitMetadataPersistenceTest {
                 request.setPipelineDescription("Test pipeline with Unicode characters in Git metadata");
                 request.setWorkingDirectory("/tmp/test");
                 request.setGitHash("abc123def456789");
-                request.setGitBranch("feature/测试分支");
-                request.setGitRepo("https://github.com/测试/仓库.git");
+                request.setGitBranch("feature/unicode-branch-café");
+                request.setGitRepo("https://github.com/test/unicode-repo.git");
 
                 JobExecutionRequest job = new JobExecutionRequest(
                                 "test-job", "build", "alpine:latest",

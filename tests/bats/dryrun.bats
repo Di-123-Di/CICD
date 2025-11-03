@@ -39,16 +39,20 @@ unit-test:
   - image: "openjdk:21"
   - script:
     - echo "Running tests..."
+
+integration-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - echo "Running integration tests..."
   - needs:
-    - package
+    - unit-test
 
 deploy-staging:
   - stage: deploy
   - image: "openjdk:21"
   - script:
     - echo "Deploying to staging..."
-  - needs:
-    - unit-test
 EOF
 
     # Create a pipeline with complex dependencies
@@ -88,16 +92,12 @@ unit-test:
   - image: "openjdk:21"
   - script:
     - echo "Unit tests..."
-  - needs:
-    - package
 
 integration-test:
   - stage: test
   - image: "openjdk:21"
   - script:
     - echo "Integration tests..."
-  - needs:
-    - package
 
 e2e-test:
   - stage: test

@@ -1,15 +1,7 @@
 # Docker Compose configuration for CI/CD Pipeline Management System
-# This configuration is for local development and testing
-#
-# Note: 
-# - Pipeline Service runs locally (mvn spring-boot:run), not in Docker
-# - PostgreSQL runs locally (not in Docker) - use local PostgreSQL installation
-# - RabbitMQ runs locally (not in Docker) - use local RabbitMQ installation
-# - Only Job Executor Service needs to be containerized for Docker-based job execution
+# macOS Docker Desktop version (uses host.docker.internal)
 
 services:
-
-  # Job Executor Service - Executes individual jobs in Docker containers
   job-executor-service:
     build:
       context: ./cicd-job-executor-service
@@ -22,17 +14,16 @@ services:
       - DOCKER_HOST=unix:///var/run/docker.sock
       - LOGGING_LEVEL_COM_COMPANY_CICD=${LOG_LEVEL_CICD:-DEBUG}
       - TZ=${TZ:-UTC}
-      # Database connection (Local PostgreSQL)
+      # Database connection - macOS Docker Desktop
       - SPRING_DATASOURCE_URL=jdbc:postgresql://host.docker.internal:5432/${DB_NAME:-cicd_db}
       - SPRING_DATASOURCE_USERNAME=${DB_USER:-cicd_user}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-cicd_password}
-      # RabbitMQ connection (local installation)
+      # RabbitMQ connection - macOS Docker Desktop
       - SPRING_RABBITMQ_HOST=host.docker.internal
       - SPRING_RABBITMQ_PORT=${RABBITMQ_PORT:-5672}
       - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USERNAME:-admin}
       - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-admin}
     volumes:
-      # Mount Docker socket for container management
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - cicd-network

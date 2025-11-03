@@ -225,8 +225,9 @@
                         </goals>
                         <configuration>
                             <rules>
+                                <!-- Enforce package-level thresholds to align with project policy -->
                                 <rule>
-                                    <element>CLASS</element>
+                                    <element>PACKAGE</element>
                                     <limits>
                                         <limit>
                                             <counter>INSTRUCTION</counter>

@@ -1,0 +1,61 @@
+---
+# Service for PostgreSQL running on host Mac
+# This service exposes PostgreSQL from the host machine to Kubernetes pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgresql-external
+  namespace: cicd
+spec:
+  type: ClusterIP
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+      protocol: TCP
+---
+# Endpoints for PostgreSQL pointing to host machine
+# The IP will be updated by setup script based on Minikube's host.minikube.internal
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: postgresql-external
+  namespace: cicd
+subsets:
+  - addresses:
+      - ip: PLACEHOLDER_HOST_IP
+    ports:
+      - port: 5432
+        name: postgres
+        protocol: TCP
+---
+# Service for RabbitMQ running on host Mac
+# This service exposes RabbitMQ from the host machine to Kubernetes pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: rabbitmq-external
+  namespace: cicd
+spec:
+  type: ClusterIP
+  ports:
+    - name: amqp
+      port: 5672
+      targetPort: 5672
+      protocol: TCP
+---
+# Endpoints for RabbitMQ pointing to host machine
+# The IP will be updated by setup script based on Minikube's host.minikube.internal
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: rabbitmq-external
+  namespace: cicd
+subsets:
+  - addresses:
+      - ip: PLACEHOLDER_HOST_IP
+    ports:
+      - port: 5672
+        name: amqp
+        protocol: TCP
+

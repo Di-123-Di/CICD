@@ -10,16 +10,26 @@ import com.github.dockerjava.api.command.PullImageResultCallback;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Bind;
 import com.github.dockerjava.api.model.Volume;
-import com.github.dockerjava.core.DockerClientBuilder;
+import com.github.dockerjava.core.DefaultDockerClientConfig;
+import com.github.dockerjava.core.DockerClientImpl;
+import com.github.dockerjava.transport.DockerHttpClient;
+import com.github.dockerjava.httpclient5.ApacheDockerHttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import java.time.Duration;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import com.company.cicd.common.util.TimeUtil;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Service for executing jobs using Docker containers.
@@ -32,7 +42,16 @@ public class DockerJobExecutor {
     private final DockerClient dockerClient;
 
     public DockerJobExecutor() {
-        this.dockerClient = DockerClientBuilder.getInstance().build();
+        // Use modern HTTP client to avoid Jersey fallback hangs
+        DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
+        DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
+                .dockerHost(config.getDockerHost())
+                .sslConfig(config.getSSLConfig())
+                .maxConnections(100)
+                .connectionTimeout(Duration.ofSeconds(30))
+                .responseTimeout(Duration.ofMinutes(10))
+                .build();
+        this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
     }
 
     // Constructor for testing with dependency injection
@@ -43,7 +62,15 @@ public class DockerJobExecutor {
         if (dockerClient != null) {
             this.dockerClient = dockerClient;
         } else {
-            this.dockerClient = DockerClientBuilder.getInstance().build();
+            DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
+            DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
+                    .dockerHost(config.getDockerHost())
+                    .sslConfig(config.getSSLConfig())
+                    .maxConnections(100)
+                    .connectionTimeout(Duration.ofSeconds(30))
+                    .responseTimeout(Duration.ofMinutes(10))
+                    .build();
+            this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
         }
     }
 
@@ -119,6 +146,20 @@ public class DockerJobExecutor {
             // Pull image if it doesn't exist locally
             pullImageIfNeeded(request.getImage());
 
+            // Image stabilization: verify image present and give daemon a brief moment
+            logger.debug("Post-pull stabilization: inspecting image {}", request.getImage());
+            try {
+                dockerClient.inspectImageCmd(request.getImage()).exec();
+            } catch (Exception e) {
+                logger.warn("Image {} inspection failed after pull: {}", request.getImage(), e.getMessage());
+            }
+            try {
+                logger.debug("Post-pull stabilization: short sleep before create");
+                Thread.sleep(300); // brief backoff to avoid pull→create edge hangs
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            }
+
             logger.info("Creating container for job {} with image: {}", request.getJobId(), request.getImage());
 
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
@@ -144,7 +185,9 @@ public class DockerJobExecutor {
             }
 
             logger.info("Executing container creation command for job {}", request.getJobId());
-            CreateContainerResponse container = containerCmd.exec();
+
+            // Execute create with timeout and limited retries to avoid indefinite hangs
+            CreateContainerResponse container = createWithRetry(containerCmd, 60000, 3);
             String containerId = container.getId();
             logger.info("Container {} created successfully for job {}", containerId, request.getJobId());
 
@@ -302,9 +345,14 @@ public class DockerJobExecutor {
      * Get working directory from request or return default.
      */
     private String getWorkingDirectory(JobExecutionRequest request) {
-        if (request.getWorkingDirectory() != null) {
-            return request.getWorkingDirectory();
+        // Always use the container path as the working directory when binds are
+        // present.
+        // For our jobs, the container workspace is mounted at /workspace.
+        if (request.getVolumeMounts() != null && request.getVolumeMounts().containsValue("/workspace")) {
+            return "/workspace";
         }
+        // Default to /workspace to ensure a valid container path even if no mounts
+        // provided
         return "/workspace";
     }
 
@@ -347,6 +395,8 @@ public class DockerJobExecutor {
 
     /**
      * Pull Docker image if it doesn't exist locally.
+     * Uses async pull + inspect polling for robust behavior (works in Docker
+     * Desktop and K8s DinD).
      * 
      * @param imageName the name of the image to pull
      * @throws RuntimeException if image pull fails
@@ -362,35 +412,161 @@ public class DockerJobExecutor {
                 logger.info("Image {} not found locally, pulling from registry", imageName);
             }
 
-            // Pull the image
-            logger.info("Pulling Docker image: {}", imageName);
+            // Start async pull (don't block on awaitCompletion)
+            logger.info("Starting async pull for image: {}", imageName);
             PullImageCmd pullImageCmd = dockerClient.pullImageCmd(imageName);
 
-            // Execute pull with callback to track progress
-            pullImageCmd.exec(new PullImageResultCallback() {
+            // Track pull failure state
+            final boolean[] pullFailed = {false};
+            final Throwable[] pullError = {null};
+
+            // Start pull in background (callback only logs progress, doesn't block)
+            PullImageResultCallback callback = new PullImageResultCallback() {
                 @Override
                 public void onNext(com.github.dockerjava.api.model.PullResponseItem item) {
-                    if (item.getStatus() != null) {
-                        logger.debug("Pull progress: {}", item.getStatus());
-                    }
+                    // Pull progress logging removed
                 }
 
                 @Override
                 public void onComplete() {
-                    logger.info("Successfully pulled image: {}", imageName);
+                    logger.info("Pull stream completed for image: {}", imageName);
                 }
 
                 @Override
                 public void onError(Throwable throwable) {
-                    logger.error("Failed to pull image {}: {}", imageName, throwable.getMessage());
+                    logger.error("Pull stream error for image {}: {}", imageName, throwable.getMessage());
+                    pullFailed[0] = true;
+                    pullError[0] = throwable;
                 }
-            }).awaitCompletion();
+            };
 
-            logger.info("Image {} pulled successfully", imageName);
+            // Start async pull (don't awaitCompletion - it may hang)
+            logger.info("Executing async pull command for image: {}", imageName);
+            pullImageCmd.exec(callback);
+            logger.info("Async pull command executed, starting polling for image availability");
 
+            // Poll inspectImage until available or timeout
+            // This works in both Docker Desktop and K8s DinD
+            long maxWaitMs = 10 * 60 * 1000; // 10 minutes max
+            long pollIntervalMs = 500; // Start with 500ms
+            long startTime = System.currentTimeMillis();
+            boolean imageReady = false;
+
+            logger.info("Polling for image availability: {}", imageName);
+            int pollAttempts = 0;
+            while (System.currentTimeMillis() - startTime < maxWaitMs) {
+                // Check if pull failed - if so, stop polling immediately
+                if (pullFailed[0]) {
+                    logger.error("Image pull failed for {}, stopping polling", imageName);
+                    throw new RuntimeException("Failed to pull Docker image: " + imageName,
+                            pullError[0] != null ? pullError[0] : new RuntimeException("Pull failed"));
+                }
+
+                pollAttempts++;
+                try {
+                    if (pollAttempts == 1 || pollAttempts % 10 == 0) {
+                        // Log first attempt and every 10th attempt to avoid spam
+                        logger.info("Poll attempt {}: inspecting image {}", pollAttempts, imageName);
+                    } else {
+                        logger.debug("Poll attempt {}: inspecting image {}", pollAttempts, imageName);
+                    }
+                    dockerClient.inspectImageCmd(imageName).exec();
+                    imageReady = true;
+                    long elapsedMs = System.currentTimeMillis() - startTime;
+                    logger.info("Successfully pulled image: {}", imageName);
+                    logger.info("Image {} available after {}ms ({} attempts)", imageName,
+                            elapsedMs, pollAttempts);
+                    break;
+                } catch (NotFoundException e) {
+                    // Image not ready yet, continue polling
+                    if (pollAttempts % 10 == 0) {
+                        logger.info("Poll attempt {}: Image {} not ready yet, continuing...", 
+                                pollAttempts, imageName);
+                    } else {
+                        logger.debug("Poll attempt {}: Image {} not ready yet, polling again in {}ms", 
+                                pollAttempts, imageName, pollIntervalMs);
+                    }
+                } catch (Exception e) {
+                    logger.warn("Poll attempt {}: Inspect check failed (may be transient): {}", 
+                            pollAttempts, e.getMessage(), e);
+                }
+
+                try {
+                    Thread.sleep(pollIntervalMs);
+                    // Exponential backoff up to 2s
+                    pollIntervalMs = Math.min(pollIntervalMs * 2, 2000);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    logger.warn("Polling interrupted for image: {}", imageName);
+                    break;
+                }
+            }
+
+            // Final verification - only if pull didn't fail
+            if (!imageReady && !pullFailed[0]) {
+                try {
+                    dockerClient.inspectImageCmd(imageName).exec();
+                    imageReady = true;
+                    logger.info("Image {} available on final check", imageName);
+                } catch (Exception finalEx) {
+                    logger.error("Image {} not available after {}ms of polling",
+                            imageName, maxWaitMs);
+                    throw new RuntimeException("Failed to pull Docker image: " + imageName +
+                            " (timeout after " + maxWaitMs + "ms)", finalEx);
+                }
+            } else if (!imageReady && pullFailed[0]) {
+                // Pull failed during polling, exception should have been thrown
+                // but handle edge case where we exited the loop without checking
+                throw new RuntimeException("Failed to pull Docker image: " + imageName,
+                        pullError[0] != null ? pullError[0] : new RuntimeException("Pull failed"));
+            }
+
+        } catch (RuntimeException e) {
+            // Re-throw our own exceptions
+            throw e;
         } catch (Exception e) {
             logger.error("Failed to pull image {}: {}", imageName, e.getMessage());
             throw new RuntimeException("Failed to pull Docker image: " + imageName, e);
         }
+    }
+
+    /**
+     * Run container create with a timeout and limited retries with backoff.
+     */
+    private CreateContainerResponse createWithRetry(com.github.dockerjava.api.command.CreateContainerCmd containerCmd,
+            long timeoutMs,
+            int maxRetries) {
+        int attempt = 0;
+        long backoffMs = 500;
+        Exception lastException = null;
+
+        while (attempt <= maxRetries) {
+            attempt++;
+            ExecutorService executor = Executors.newSingleThreadExecutor();
+            try {
+                Callable<CreateContainerResponse> task = containerCmd::exec;
+                Future<CreateContainerResponse> future = executor.submit(task);
+                return future.get(timeoutMs, TimeUnit.MILLISECONDS);
+            } catch (TimeoutException te) {
+                lastException = te;
+                logger.warn("Timed out creating container (attempt {}/{}), will retry after {} ms",
+                        attempt, maxRetries + 1, backoffMs);
+            } catch (Exception e) {
+                lastException = e;
+                logger.warn("Create container failed on attempt {}/{}: {}",
+                        attempt, maxRetries + 1, e.getMessage());
+            } finally {
+                executor.shutdownNow();
+            }
+
+            try {
+                Thread.sleep(backoffMs);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            }
+            backoffMs = Math.min(backoffMs * 2, 2000);
+        }
+
+        throw new RuntimeException("Failed to create Docker container within timeout", lastException);
     }
 }

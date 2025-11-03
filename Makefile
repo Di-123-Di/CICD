@@ -1,0 +1,256 @@
+# Makefile for Local K8s Development and Testing
+#
+# This Makefile provides convenient targets for setting up, testing, and tearing down
+# the CI/CD system in a local Minikube environment.
+
+.PHONY: all k8s-up k8s-down k8s-smoke k8s-smoke-only clean-minikube help clean check-prerequisites
+
+# Variables
+PROJECT_ROOT := $(shell pwd)
+DEPLOY_DIR := $(PROJECT_ROOT)/deploy/minikube
+CLI_DIR := $(PROJECT_ROOT)
+JOB_EXECUTOR_SERVICE_DIR := $(PROJECT_ROOT)/cicd-job-executor-service
+NAMESPACE := cicd
+JOB_EXECUTOR_IMAGE := cicd-job-executor:local
+SAMPLE_PIPELINE_NAME := make-smoke-test-pipeline
+SAMPLE_PIPELINE_FILE := /tmp/make-smoke-test-pipeline.yaml
+# Test repository for smoke tests (can be overridden via environment variable)
+SMOKE_TEST_REPO ?= https://github.com/Di-123-Di/Distributed-Ski-Resort-System.git
+
+# Default target
+all: help
+
+help:
+	@echo "Usage: make <command>"
+	@echo ""
+	@echo "Commands:"
+	@echo "  k8s-up         : Builds Docker image, loads to Minikube, applies K8s manifests,"
+	@echo "                   sets up external services. Ensures Job Executor is ready."
+	@echo "  k8s-down       : Deletes K8s resources (deployments, services, configmaps,"
+	@echo "                   secrets, namespaces) and releases ports."
+	@echo "  k8s-smoke      : Runs a complete smoke test: sets up environment (k8s-up),"
+	@echo "                   publishes a sample git-clone job, and tails logs."
+	@echo "  k8s-smoke-only : Runs smoke test only (assumes k8s-up was already executed)."
+	@echo "  clean-minikube : Stops and deletes the Minikube cluster for a fresh start."
+	@echo "  clean          : Cleans up build artifacts."
+	@echo "  check-prerequisites : Checks if all required services are running."
+	@echo ""
+	@echo "Variables:"
+	@echo "  PROJECT_ROOT=$(PROJECT_ROOT)"
+	@echo "  DEPLOY_DIR=$(DEPLOY_DIR)"
+	@echo "  JOB_EXECUTOR_SERVICE_DIR=$(JOB_EXECUTOR_SERVICE_DIR)"
+	@echo ""
+
+# Check prerequisites (PostgreSQL, RabbitMQ, Minikube)
+check-prerequisites:
+	@echo "=== Checking Prerequisites ==="
+	@echo ""
+	@echo "1. Docker:"
+	@if docker info >/dev/null 2>&1; then \
+		echo "  ✅ Docker is running"; \
+	else \
+		echo "  ❌ Docker is not running - Please start Docker Desktop"; \
+		echo "     Run: open -a Docker"; \
+		exit 1; \
+	fi
+	@echo ""
+	@echo "2. Minikube:"
+	@if minikube status >/dev/null 2>&1; then \
+		echo "  ✅ Minikube is running"; \
+	else \
+		echo "  → Minikube will be started automatically"; \
+	fi
+	@echo ""
+	@echo "3. PostgreSQL:"
+	@if PGPASSWORD=cicd_password psql -h localhost -U cicd_user -d postgres -c "SELECT 1;" >/dev/null 2>&1; then \
+		echo "  ✅ PostgreSQL is running"; \
+	else \
+		echo "  ❌ PostgreSQL is not running - Please start PostgreSQL service"; \
+		exit 1; \
+	fi
+	@echo ""
+	@echo "4. RabbitMQ:"
+	@if lsof -i :5672 >/dev/null 2>&1; then \
+		echo "  ✅ RabbitMQ is running"; \
+	else \
+		echo "  ❌ RabbitMQ is not running - Run: rabbitmq-server -detached"; \
+		exit 1; \
+	fi
+	@echo ""
+	@echo "5. kubectl:"
+	@if kubectl version --client >/dev/null 2>&1; then \
+		echo "  ✅ kubectl is installed"; \
+	else \
+		echo "  ❌ kubectl is not installed"; \
+		exit 1; \
+	fi
+	@echo ""
+	@echo "✅ All prerequisites are met"
+
+# Target to build Docker image and deploy to Minikube
+k8s-up: check-prerequisites
+	@echo "=== [k8s-up] Starting Minikube K8s environment setup ==="
+	@echo ""
+	@echo "--- [k8s-up] 1. Ensuring Minikube is running ---"
+	@minikube status >/dev/null 2>&1 || minikube start --driver=docker
+	@echo "✅ Minikube is running"
+	@echo ""
+	@echo "--- [k8s-up] 2. Building Job Executor JAR ---"
+	@cd $(JOB_EXECUTOR_SERVICE_DIR) && mvn clean package -DskipTests -q
+	@echo "✅ Job Executor JAR built"
+	@echo ""
+	@echo "--- [k8s-up] 3. Building Docker image and loading to Minikube ---"
+	@eval $$(minikube docker-env) && \
+		docker build -t $(JOB_EXECUTOR_IMAGE) $(JOB_EXECUTOR_SERVICE_DIR) -q
+	@echo "✅ Docker image built and available in Minikube"
+	@echo ""
+	@echo "--- [k8s-up] 4. Applying Kubernetes manifests ---"
+	@kubectl apply -f $(DEPLOY_DIR)/namespace.yaml >/dev/null 2>&1
+	@kubectl apply -f $(DEPLOY_DIR)/config.yaml >/dev/null 2>&1
+	@kubectl apply -f $(DEPLOY_DIR)/job-executor.yaml >/dev/null 2>&1
+	@echo "✅ Kubernetes manifests applied"
+	@echo ""
+	@echo "--- [k8s-up] 5. Setting up external services (PostgreSQL/RabbitMQ Endpoints) ---"
+	@cd $(DEPLOY_DIR) && ./setup-external-services.sh 2>&1 | grep -v "^===" | grep -v "^Next steps" | grep -v "^kubectl" | head -20 || true
+	@echo "✅ External services configured"
+	@echo ""
+	@echo "--- [k8s-up] 6. Waiting for Job Executor pod to be ready ---"
+	@kubectl -n $(NAMESPACE) wait --for=condition=ready pod -l app=job-executor --timeout=300s >/dev/null 2>&1 || \
+		(echo "⚠️  Job Executor pod may not be ready yet. Check with: kubectl -n $(NAMESPACE) get pods"; exit 1)
+	@echo "✅ Job Executor pod is ready"
+	@echo ""
+	@echo "=== [k8s-up] Minikube K8s environment setup complete ==="
+
+# Target to tear down K8s resources
+k8s-down:
+	@echo "=== [k8s-down] Tearing down Minikube K8s resources ==="
+	@echo ""
+	@echo "--- [k8s-down] 1. Deleting Kubernetes deployments and services ---"
+	@-kubectl delete -f $(DEPLOY_DIR)/job-executor.yaml >/dev/null 2>&1 || true
+	@-kubectl delete -f $(DEPLOY_DIR)/config.yaml >/dev/null 2>&1 || true
+	@-kubectl delete -f $(DEPLOY_DIR)/external-services.yaml >/dev/null 2>&1 || true
+	@-kubectl delete -f $(DEPLOY_DIR)/namespace.yaml >/dev/null 2>&1 || true
+	@echo "✅ Kubernetes resources deleted"
+	@echo ""
+	@echo "--- [k8s-down] 2. Cleaning up any remaining resources in $(NAMESPACE) namespace ---"
+	@-kubectl delete all --all -n $(NAMESPACE) --force --grace-period=0 >/dev/null 2>&1 || true
+	@-kubectl delete namespace $(NAMESPACE) --force --grace-period=0 >/dev/null 2>&1 || true
+	@echo "✅ Namespace cleaned up"
+	@echo ""
+	@echo "--- [k8s-down] 3. Releasing ports ---"
+	@-lsof -ti:8080,8082 | xargs kill -9 >/dev/null 2>&1 || true
+	@echo "✅ Ports released"
+	@echo ""
+	@echo "=== [k8s-down] Minikube K8s resources torn down ==="
+
+# Target to run a smoke test pipeline (includes k8s-up)
+k8s-smoke: k8s-up k8s-smoke-only
+
+# Target to run smoke test only (assumes k8s-up was already executed)
+k8s-smoke-only:
+	@echo "=== [k8s-smoke] Running K8s smoke test ==="
+	@echo ""
+	@echo "--- [k8s-smoke] 1. Checking if Pipeline Service is running ---"
+	@if ! curl -s http://localhost:8080/actuator/health >/dev/null 2>&1; then \
+		echo "⚠️  Pipeline Service is not running on port 8080"; \
+		echo "    Please start Pipeline Service in another terminal:"; \
+		echo "    cd $(PROJECT_ROOT)/cicd-pipeline-service && mvn spring-boot:run"; \
+		echo ""; \
+		read -p "Press Enter to continue after starting Pipeline Service, or Ctrl+C to cancel..."; \
+	fi
+	@echo "✅ Pipeline Service is accessible"
+	@echo ""
+	@echo "--- [k8s-smoke] 2. Ensuring CLI is built ---"
+	@if [ ! -f "$(CLI_DIR)/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar" ]; then \
+		echo "Building CLI..."; \
+		cd $(CLI_DIR) && mvn clean package -DskipTests -pl cicd-cli -am -q; \
+	fi
+	@echo "✅ CLI is ready"
+	@echo ""
+	@echo "--- [k8s-smoke] 3. Creating sample git-clone pipeline YAML ---"
+	@echo "pipeline:" > $(SAMPLE_PIPELINE_FILE)
+	@echo "  name: \"$(SAMPLE_PIPELINE_NAME)\"" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  description: \"A sample pipeline for K8s smoke testing with git clone\"" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  stages:" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - build" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "git-clone-build:" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  stage: build" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  image: maven:3.9-eclipse-temurin-17" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  script:" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - echo \"Starting git clone build job...\"" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - rm -rf /workspace/source 2>/dev/null || true" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - git clone $(SMOKE_TEST_REPO) /workspace/source" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - cd /workspace/source" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - mvn -B clean install -DskipTests -T 1C" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - echo \"Git clone build job completed successfully.\"" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  needs: []" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "✅ Sample pipeline YAML created at $(SAMPLE_PIPELINE_FILE)"
+	@echo ""
+	@echo "--- [k8s-smoke] 4. Running the sample pipeline via CLI ---"
+	@cd $(CLI_DIR) && ./cicd run --file $(SAMPLE_PIPELINE_FILE) || \
+		(echo "❌ Pipeline execution failed"; rm -f $(SAMPLE_PIPELINE_FILE); exit 1)
+	@echo ""
+	@echo "--- [k8s-smoke] 5. Waiting for pipeline to complete ---"
+	@sleep 5
+	@echo "Checking pipeline status..."
+	@PIPELINE_EXEC_ID=$$(PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -t -c "SELECT id FROM pipeline_executions WHERE pipeline_name = '$(SAMPLE_PIPELINE_NAME)' ORDER BY created_at DESC LIMIT 1;" 2>/dev/null | xargs) || PIPELINE_EXEC_ID=""; \
+	if [ -z "$$PIPELINE_EXEC_ID" ]; then \
+		echo "⚠️  Could not retrieve pipeline execution ID. Pipeline may still be starting."; \
+		echo "    Check manually with: ./cicd report --pipeline '$(SAMPLE_PIPELINE_NAME)'"; \
+	else \
+		echo "Monitoring pipeline execution ID: $$PIPELINE_EXEC_ID"; \
+		TIMEOUT=600; \
+		ELAPSED=0; \
+		while [ $$ELAPSED -lt $$TIMEOUT ]; do \
+			STATUS=$$(PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -t -c "SELECT status FROM pipeline_executions WHERE id = $$PIPELINE_EXEC_ID;" 2>/dev/null | xargs) || STATUS=""; \
+			if [ "$$STATUS" = "SUCCESS" ]; then \
+				echo "✅ Pipeline $$PIPELINE_EXEC_ID completed successfully"; \
+				break; \
+			elif [ "$$STATUS" = "FAILED" ]; then \
+				echo "❌ Pipeline $$PIPELINE_EXEC_ID failed"; \
+				exit 1; \
+			fi; \
+			if [ -n "$$STATUS" ]; then \
+				echo "  Pipeline status: $$STATUS (elapsed: $$ELAPSED/$$TIMEOUTs)"; \
+			fi; \
+			sleep 10; \
+			ELAPSED=$$((ELAPSED + 10)); \
+		done; \
+		if [ $$ELAPSED -ge $$TIMEOUT ]; then \
+			echo "⚠️  Timeout: Pipeline did not complete within $$TIMEOUT seconds"; \
+		fi; \
+	fi
+	@echo ""
+	@echo "--- [k8s-smoke] 6. Tailing Job Executor logs (last 50 lines) ---"
+	@JOB_EXECUTOR_POD=$$(kubectl -n $(NAMESPACE) get pods -l app=job-executor -o jsonpath='{.items[0].metadata.name}' 2>/dev/null) || JOB_EXECUTOR_POD=""; \
+	if [ -z "$$JOB_EXECUTOR_POD" ]; then \
+		echo "⚠️  Job Executor pod not found to tail logs"; \
+	else \
+		echo "Job Executor pod: $$JOB_EXECUTOR_POD"; \
+		kubectl -n $(NAMESPACE) logs $$JOB_EXECUTOR_POD -c job-executor --tail=50 2>/dev/null || \
+			kubectl -n $(NAMESPACE) logs $$JOB_EXECUTOR_POD --tail=50 2>/dev/null || true; \
+	fi
+	@echo ""
+	@echo "--- [k8s-smoke] 7. Cleaning up sample pipeline YAML ---"
+	@rm -f $(SAMPLE_PIPELINE_FILE)
+	@echo "✅ Sample pipeline YAML removed"
+	@echo ""
+	@echo "=== [k8s-smoke] K8s smoke test complete ==="
+	@echo ""
+	@echo "To view detailed pipeline report, run:"
+	@echo "  ./cicd report --pipeline '$(SAMPLE_PIPELINE_NAME)'"
+
+# Target to stop and delete Minikube cluster
+clean-minikube:
+	@echo "=== [clean-minikube] Stopping and deleting Minikube cluster ==="
+	@minikube stop >/dev/null 2>&1 || true
+	@minikube delete >/dev/null 2>&1 || true
+	@echo "✅ Minikube cluster stopped and deleted"
+
+# Target to clean up build artifacts
+clean:
+	@echo "=== [clean] Cleaning up build artifacts ==="
+	@cd $(PROJECT_ROOT) && mvn clean -q
+	@echo "✅ Build artifacts cleaned"
+

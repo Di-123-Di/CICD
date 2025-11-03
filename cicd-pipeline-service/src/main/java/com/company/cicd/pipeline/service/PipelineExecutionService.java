@@ -18,6 +18,8 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import com.company.cicd.common.util.TimeUtil;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
@@ -398,8 +400,42 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 
                 logger.info("Successfully published {} jobs to RabbitMQ for execution: {}", 
                            publishedJobIds.size(), pipelineExecutionId);
+                
+                // Mark any jobs that failed to publish as FAILED in database
+                if (publishedJobIds.size() < databaseJobIds.size()) {
+                    Set<String> publishedSet = new HashSet<>(publishedJobIds);
+                    for (String jobId : databaseJobIds) {
+                        if (!publishedSet.contains(jobId)) {
+                            logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                            try {
+                                Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                if (jobExecutionId != null) {
+                                    executionTrackingService.updateJobExecution(jobExecutionId, 
+                                            ExecutionStatus.FAILED, TimeUtil.now());
+                                    logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                                }
+                            } catch (Exception updateException) {
+                                logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                            }
+                        }
+                    }
+                }
             } catch (Exception e) {
                 logger.error("Failed to publish jobs to RabbitMQ for execution: {}", pipelineExecutionId, e);
+                
+                // Mark all database jobs as FAILED if publishing completely failed
+                logger.warn("Publishing failed completely, marking all {} jobs as FAILED", databaseJobIds.size());
+                for (String jobId : databaseJobIds) {
+                    try {
+                        Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                        if (jobExecutionId != null) {
+                            executionTrackingService.updateJobExecution(jobExecutionId, 
+                                    ExecutionStatus.FAILED, TimeUtil.now());
+                        }
+                    } catch (Exception updateException) {
+                        logger.error("Failed to mark job {} as FAILED after publishing failure", jobId, updateException);
+                    }
+                }
             }
 
         } catch (Exception e) {

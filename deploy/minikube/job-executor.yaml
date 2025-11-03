@@ -1,0 +1,131 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: job-executor
+  namespace: cicd
+  labels:
+    app: job-executor
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: job-executor
+  template:
+    metadata:
+      labels:
+        app: job-executor
+    spec:
+      containers:
+        - name: dind
+          image: docker:dind
+          args:
+            - "--host=tcp://0.0.0.0:2375"
+            - "--host=unix:///var/run/docker.sock"
+          env:
+            - name: DOCKER_TLS_CERTDIR
+              value: ""
+          ports:
+            - containerPort: 2375
+              protocol: TCP
+          securityContext:
+            privileged: true
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "4Gi"
+          volumeMounts:
+            - name: docker-graph
+              mountPath: /var/lib/docker
+        - name: job-executor
+          image: cicd-job-executor:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8082
+          env:
+            - name: DOCKER_HOST
+              value: tcp://localhost:2375
+            - name: SPRING_PROFILES_ACTIVE
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: SPRING_PROFILES_ACTIVE
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: SPRING_DATASOURCE_URL
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: job-executor-secrets
+                  key: SPRING_DATASOURCE_USERNAME
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: job-executor-secrets
+                  key: SPRING_DATASOURCE_PASSWORD
+            - name: RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: RABBITMQ_HOST
+            - name: RABBITMQ_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: RABBITMQ_PORT
+            - name: RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: job-executor-secrets
+                  key: RABBITMQ_USERNAME
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: job-executor-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: GIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: job-executor-secrets
+                  key: GIT_TOKEN
+          readinessProbe:
+            httpGet:
+              path: /job-executor/api/jobs/health
+              port: 8082
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /job-executor/api/jobs/health
+              port: 8082
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: docker-graph
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: job-executor
+  namespace: cicd
+spec:
+  selector:
+    app: job-executor
+  ports:
+    - name: http
+      port: 8082
+      targetPort: 8082
+  type: ClusterIP
+

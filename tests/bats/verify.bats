@@ -38,8 +38,14 @@ unit-test:
   - image: "openjdk:21"
   - script:
     - echo "Testing..."
+
+integration-test:
+  - stage: test
+  - image: "openjdk:21"
+  - script:
+    - echo "Integration testing..."
   - needs:
-    - package
+    - unit-test
 EOF
 
     # Create an invalid YAML file for testing

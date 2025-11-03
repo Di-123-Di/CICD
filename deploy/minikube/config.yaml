@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: job-executor-config
+  namespace: cicd
+data:
+  SPRING_PROFILES_ACTIVE: "docker"
+  # Use Kubernetes service name for PostgreSQL (resolved via Service/Endpoints)
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgresql-external:5432/cicd_db?options=-c%20timezone%3DUTC"
+  # Use Kubernetes service name for RabbitMQ (resolved via Service/Endpoints)
+  RABBITMQ_HOST: "rabbitmq-external"
+  RABBITMQ_PORT: "5672"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: job-executor-secrets
+  namespace: cicd
+type: Opaque
+stringData:
+  SPRING_DATASOURCE_USERNAME: "cicd_user"
+  SPRING_DATASOURCE_PASSWORD: "cicd_password"
+  RABBITMQ_USERNAME: "admin"
+  RABBITMQ_PASSWORD: "admin"
+  GIT_TOKEN: ""
+

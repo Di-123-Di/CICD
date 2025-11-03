@@ -301,6 +301,11 @@ git stash
 3. **Troubleshoot Issues**: See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for common problems
 4. **Advanced Usage**: See [ADVANCED.md](ADVANCED.md) for VM-specific setup
 
+## Deployment Options
+
+This guide covers local development with Docker Compose. For Kubernetes (Minikube) deployment, see:
+- **[deploy/minikube/README.md](deploy/minikube/README.md)** - Complete Minikube deployment guide with DinD sidecar, local PostgreSQL/RabbitMQ configuration, and verification steps
+
 ## Related Guides
 
 - [INSTALLATION.md](INSTALLATION.md) - Install dependencies

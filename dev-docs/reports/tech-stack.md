@@ -143,9 +143,10 @@ Our system consists of two specialized services, each with specific responsibili
 ### Message Queue
 - **RabbitMQ 3.12+**: Message queue and job routing
   - Job queuing and processing
-  - Guaranteed delivery and dead letter queues
+  - Guaranteed delivery with single queue architecture
   - Asynchronous job processing capabilities
   - ACK/NACK support for reliable job processing
+  - Automatic pipeline job removal on failure
 
 ### Development Tools
 - **Git 2.40+**: Version control integration
