@@ -1,48 +1,68 @@
 # CI/CD Pipeline Testing Guide
 
-This guide will walk you through testing the complete CI/CD project flow, including Pipeline Service, Job Executor, RabbitMQ, and PostgreSQL.
+This guide walks you through testing the complete CI/CD project flow using the Makefile for automation, including Pipeline Service, Job Executor, RabbitMQ, and PostgreSQL.
 
-## Quick Cleanup: Release All Ports (Start Fresh)
+## Quick Start: Automated Setup and Test
 
-**⚠️ Warning: This command will stop all processes using these ports, including PostgreSQL and RabbitMQ. You will need to restart these services after execution.**
+The easiest way to set up and test is using the Makefile:
+
+```bash
+cd <PROJECT_ROOT>
+
+# 1. Set up the entire K8s environment
+make k8s-up
+
+# 2. Run a complete smoke test (optional)
+make k8s-smoke
+```
+
+For detailed testing workflows, continue reading below.
+
+## Quick Cleanup
+
+### Clean Up Kubernetes Resources
+
+```bash
+cd <PROJECT_ROOT>
+make k8s-down
+```
+
+This will:
+- Delete all Kubernetes resources in the `cicd` namespace
+- Release ports 8080 and 8082 (used by services)
+- Clean up deployments, services, configmaps, and secrets
+
+**Note:** This does NOT stop PostgreSQL or RabbitMQ. To release all ports including PostgreSQL and RabbitMQ:
 
 ```bash
 # Release all ports (8080, 8082, 5432, 5672, 15672)
 lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 | xargs kill -9 2>/dev/null || echo "No processes to release"
 ```
 
-### Clean Up Kubernetes Resources (Optional)
-
-If previous tests left resources behind, you can clean up and redeploy:
-
-```bash
-# Delete job-executor deployment (will be recreated)
-kubectl -n cicd delete deployment job-executor
-
-# Or clean up the entire namespace (Note: This will delete all resources)
-# kubectl delete namespace cicd
-# kubectl create namespace cicd
-```
-
 ## Prerequisites
 
-### Quick Check All Service Status
+### Start Required Services
 
-**If services are not running, start them first:**
-
+**Start PostgreSQL:**
 ```bash
-minikube start
-
-# PostgreSQL
 # Replace <POSTGRESQL_PASSWORD> with your PostgreSQL sudo password
 # Replace <POSTGRESQL_LAUNCHD_PATH> with your PostgreSQL LaunchDaemon path
 echo '<POSTGRESQL_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRESQL_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
+```
 
-# RabbitMQ
+**Start RabbitMQ:**
+```bash
 rabbitmq-server -detached
 ```
 
-Run the following command to check all service status:
+**Start Minikube:**
+```bash
+minikube start
+```
+
+### Check Service Status
+
+Run the following command to verify all services are running:
 
 ```bash
 echo "=== Service Status Check ==="
@@ -92,41 +112,38 @@ fi
 
 ## Step 1: Build and Deploy Job Executor
 
-### 1.1 Build Application JAR
+Use the Makefile to automate all deployment steps:
 
 ```bash
 cd <PROJECT_ROOT>
-mvn clean package -DskipTests -pl cicd-job-executor-service -am
+make k8s-up
 ```
 
-### 1.2 Build Docker Image
+This single command will:
+1. Check prerequisites (Minikube, PostgreSQL, RabbitMQ)
+2. Build the Job Executor JAR
+3. Build Docker image and load to Minikube
+4. Apply Kubernetes manifests
+5. Set up external services (PostgreSQL/RabbitMQ endpoints)
+6. Wait for Job Executor pod to be ready
 
+**Verify deployment:**
 ```bash
-eval $(minikube docker-env)
-docker build -t cicd-job-executor:local cicd-job-executor-service
+kubectl -n cicd get pods -l app=job-executor
 ```
 
-### 1.3 Deploy Job Executor
-
+**Note:** If you need to check prerequisites manually, use:
 ```bash
-cd deploy/minikube
-kubectl apply -f namespace.yaml
-kubectl apply -f config.yaml
-kubectl apply -f job-executor.yaml
+make check-prerequisites
 ```
 
-### 1.4 Set Up External Services
-
-```bash
-cd <PROJECT_ROOT>/deploy/minikube
-./setup-external-services.sh
-```
-
-**Note:** This script must be executed from the `deploy/minikube/` directory.
+For detailed deployment instructions, see [README.md](README.md).
 
 ---
 
 ## Step 2: Build CLI
+
+Build the CLI (only needed when CLI code changes):
 
 ```bash
 cd <PROJECT_ROOT>
@@ -139,7 +156,7 @@ mvn clean package -DskipTests -pl cicd-cli -am
 
 ### 3.1 Set Up Job Executor Port-Forward
 
-Pipeline Service needs to access Job Executor, so we need to map the K8s service to local via port-forward:
+Pipeline Service needs to access Job Executor, so map the K8s service to local via port-forward:
 
 ```bash
 kubectl -n cicd port-forward svc/job-executor 8082:8082 &
@@ -171,7 +188,7 @@ Pipeline Service runs by default on `http://localhost:8080` (check startup logs 
 
 ```bash
 cd <PROJECT_ROOT>
-java -jar cicd-cli/target/cicd-cli-*.jar run --file <PIPELINE_FILE_PATH>
+./cicd run --file <PIPELINE_FILE_PATH>
 ```
 
 **Note:** CLI connects to Pipeline Service at `http://localhost:8080` by default. Make sure Pipeline Service is running.
@@ -235,6 +252,8 @@ Dashboard will automatically open in your browser, where you can view:
 - Real-time logs
 - Events and configuration information
 
+**Important:** Select the `cicd` namespace in the Dashboard to see the Job Executor resources.
+
 ### Method 2: Using kubectl Commands
 
 ```bash
@@ -266,11 +285,45 @@ kubectl -n cicd exec deploy/job-executor -c dind -- docker ps
 
 ---
 
+## Quick Smoke Test with Makefile
+
+For a complete automated smoke test that sets up the environment and runs a sample git-clone pipeline:
+
+```bash
+cd <PROJECT_ROOT>
+make k8s-smoke
+```
+
+This command will:
+1. Run `make k8s-up` to set up the environment (if not already done)
+2. Check if Pipeline Service is running
+3. Create and execute a sample git-clone pipeline
+4. Monitor pipeline execution
+5. Tail Job Executor logs
+6. Clean up the sample pipeline file
+
+**Prerequisites:**
+- Pipeline Service must be running on port 8080 (start it in another terminal: `cd cicd-pipeline-service && mvn spring-boot:run`)
+- PostgreSQL and RabbitMQ must be running locally
+- Minikube must be started
+
+**To run smoke test only** (assuming environment is already set up with `make k8s-up`):
+```bash
+make k8s-smoke-only
+```
+
+---
+
 ## Step Execution Instructions: Which Steps Need to Be Executed Each Time?
 
-### Initial Complete Setup (Execute All Steps)
+### Initial Complete Setup
 
-Execute all steps for the first-time setup or when code/configuration changes.
+**Recommended approach:**
+```bash
+make k8s-up
+```
+
+This sets up everything needed for Job Executor deployment.
 
 ### Daily Testing (No Code/Configuration Changes)
 
@@ -280,16 +333,22 @@ Execute all steps for the first-time setup or when code/configuration changes.
 - **Step 4**: Execute Pipeline (this is the actual test)
 
 **Steps that don't need to be executed each time:**
-- **Step 1.1** (Build JAR): Only needed when Job Executor code changes
-- **Step 1.2** (Build image): Only needed when Job Executor code changes
-- **Step 1.3** (Deploy): `kubectl apply` is idempotent, no need to repeat if configuration hasn't changed
-- **Step 1.4** (External services): Only needed after Minikube restart (IP may change)
+- **Step 1** (Build and Deploy): Only needed when Job Executor code changes. Use `make k8s-up` to rebuild and redeploy.
 - **Step 2** (Build CLI): Only needed when CLI code changes
 
 ### After Minikube Restart
 
-After Minikube restart, you need to execute:
-- **Step 1.4**: `cd deploy/minikube && ./setup-external-services.sh` (update IP address)
-- **Step 3.1**: Re-set up port-forward (if previous process has ended)
+**Recommended approach:**
+```bash
+make k8s-up  # This will automatically update external services endpoints
+```
 
+This will rebuild and redeploy everything, ensuring external services are properly configured after Minikube restart.
 
+---
+
+## Related Documentation
+
+- **[README.md](README.md)** - Complete Minikube deployment runbook with detailed configuration, troubleshooting, and verification steps
+- **[GETTING_STARTED.md](../../GETTING_STARTED.md)** - Quick start guide for local development
+- **[TROUBLESHOOTING.md](../../TROUBLESHOOTING.md)** - Common issues and solutions

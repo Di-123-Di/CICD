@@ -74,7 +74,7 @@ class RabbitMQConfigTest {
         assertThat(queue.getName()).isEqualTo(RabbitMQConfig.JOB_QUEUE_NAME);
         assertThat(queue.isDurable()).isTrue();
         assertThat(queue.getArguments()).containsEntry("x-message-ttl", 300000);
-        // Dead letter queue configuration removed - queue should not have DLQ arguments
+        // Queue should not have dead letter exchange or routing key arguments
         assertThat(queue.getArguments()).doesNotContainKey("x-dead-letter-exchange");
         assertThat(queue.getArguments()).doesNotContainKey("x-dead-letter-routing-key");
     }
