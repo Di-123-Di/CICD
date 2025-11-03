@@ -373,7 +373,6 @@ class JobMessageConverterTest {
         assertEquals("/container/config", volumes.get("/host/config"));
         assertEquals("/container/cache", volumes.get("/host/cache"));
     }
-
     @Test
     void testFromMessage_WithNestedJobObject_ShouldConvertSuccessfully() throws Exception {
         // Given - Test nested "job" object format (backward compatibility)

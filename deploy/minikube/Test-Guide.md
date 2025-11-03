@@ -270,8 +270,6 @@ By default, `make k8s-smoke` uses a predefined repository for testing. To use yo
 # Use your own repository
 SMOKE_TEST_REPO=https://github.com/your-username/your-repo.git make k8s-smoke
 
-# Use a simpler test repository (faster testing)
-SMOKE_TEST_REPO=https://github.com/octocat/Hello-World.git make k8s-smoke-only
 ```
 
 **Note:** The repository must:
