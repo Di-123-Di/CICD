@@ -247,3 +247,6 @@ database-config.env
 # Erlang/RabbitMQ crash dumps
 erl_crash.dump
 *.dump
+
+# Personal guides
+deploy/minikube/Di's Guide.md
