@@ -13,7 +13,7 @@ JOB_EXECUTOR_SERVICE_DIR := $(PROJECT_ROOT)/cicd-job-executor-service
 NAMESPACE := cicd
 JOB_EXECUTOR_IMAGE := cicd-job-executor:local
 SAMPLE_PIPELINE_NAME := make-smoke-test-pipeline
-SAMPLE_PIPELINE_FILE := $(PROJECT_ROOT)/.pipelines/make-smoke-test-pipeline.yaml
+SAMPLE_PIPELINE_FILE := /tmp/make-smoke-test-pipeline.yaml
 
 # Default target
 all: help
@@ -166,7 +166,6 @@ k8s-smoke-only:
 	@echo "✅ CLI is ready"
 	@echo ""
 	@echo "--- [k8s-smoke] 3. Creating sample git-clone pipeline YAML ---"
-	@mkdir -p $(PROJECT_ROOT)/.pipelines
 	@echo "pipeline:" > $(SAMPLE_PIPELINE_FILE)
 	@echo "  name: \"$(SAMPLE_PIPELINE_NAME)\"" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "  description: \"A sample pipeline for K8s smoke testing with git clone\"" >> $(SAMPLE_PIPELINE_FILE)
