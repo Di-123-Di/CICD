@@ -6,6 +6,13 @@ This guide walks you through testing the complete CI/CD project flow using the M
 
 ### Start Required Services
 
+**Start Docker Desktop:**
+```bash
+open -a Docker
+```
+
+**⚠️ Important:** Minikube uses the `docker` driver, which requires Docker daemon to be running. Please ensure Docker Desktop is started and fully ready (Docker icon in status bar shows Docker is running).
+
 **Start PostgreSQL:**
 ```bash
 # Replace <POSTGRESQL_PASSWORD> with your PostgreSQL sudo password
@@ -17,61 +24,6 @@ echo '<POSTGRESQL_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRESQL_LA
 ```bash
 rabbitmq-server -detached
 ```
-
-**Start Minikube (Optional):**
-```bash
-minikube start
-```
-
-**Note:** `make k8s-up` will automatically start Minikube if it's not running, so manual startup is optional. If Minikube is already running, `make k8s-up` will detect and use the existing instance.
-
-### Check Service Status
-
-Run the following command to verify all services are running:
-
-```bash
-echo "=== Service Status Check ==="
-echo ""
-echo "1. Minikube:"
-if minikube status >/dev/null 2>&1; then
-  echo "  ✅ Minikube is running"
-else
-  echo "  ❌ Minikube is not running - Run: minikube start"
-fi
-echo ""
-echo "2. PostgreSQL:"
-if PGPASSWORD=cicd_password psql -h localhost -U cicd_user -d postgres -c "SELECT 1;" >/dev/null 2>&1; then
-  echo "  ✅ PostgreSQL is running"
-else
-  echo "  ❌ PostgreSQL is not running - Start PostgreSQL service"
-fi
-echo ""
-echo "3. RabbitMQ:"
-if lsof -i :5672 >/dev/null 2>&1; then
-  echo "  ✅ RabbitMQ is running"
-else
-  echo "  ❌ RabbitMQ is not running - Run: rabbitmq-server -detached"
-fi
-echo ""
-echo "4. kubectl:"
-if kubectl version --client >/dev/null 2>&1; then
-  echo "  ✅ kubectl is installed"
-else
-  echo "  ❌ kubectl is not installed"
-fi
-echo ""
-echo "5. rabbitmqadmin:"
-if rabbitmqadmin --version >/dev/null 2>&1; then
-  echo "  ✅ rabbitmqadmin is available"
-else
-  echo "  ⚠️  rabbitmqadmin is not available (may need to enable management plugin)"
-fi
-```
-
-**Note on Section 3 vs Section 5:**
-- **Section 3 (RabbitMQ)**: Checks if the **RabbitMQ server** is running and listening on port 5672.
-- **Section 5 (rabbitmqadmin)**: Checks if the **rabbitmqadmin client tool** is installed and available.
-- **Difference**: The RabbitMQ server and the rabbitmqadmin tool are separate. The server can run without the admin tool, and the admin tool requires the RabbitMQ management plugin to be enabled on the server.
 
 ---
 
@@ -85,6 +37,8 @@ cd <PROJECT_ROOT>
 # Set up the entire K8s environment
 make k8s-up
 ```
+
+**Note:** `make k8s-up` will automatically start Minikube if it's not running, so manual startup is not needed. However, Docker Desktop must be running first. `make k8s-up` will automatically check if Docker is running, and will show an error if it's not.
 
 For detailed testing workflows and smoke test instructions, continue reading below.
 
@@ -110,11 +64,6 @@ This single command will:
 **Verify deployment:**
 ```bash
 kubectl -n cicd get pods -l app=job-executor
-```
-
-**Note:** If you need to check prerequisites manually, use:
-```bash
-make check-prerequisites
 ```
 
 For detailed deployment instructions, see [README.md](README.md).
@@ -435,10 +384,6 @@ lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 | xargs kill -9 2>/dev/null |
 
 **Important Notes:**
 - **PostgreSQL**: If PostgreSQL is running as a system service via `launchctl`, this command may not stop it. Even if the process listening on port 5432 is killed, the system service manager may automatically restart PostgreSQL. To completely stop PostgreSQL, use `launchctl bootout` (see "Stop PostgreSQL" section above).
-
-**After execution, you need to restart:**
-- PostgreSQL (if stopped): Start PostgreSQL service manually
-- RabbitMQ: `rabbitmq-server -detached`
 
 ---
 

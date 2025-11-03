@@ -43,14 +43,23 @@ help:
 check-prerequisites:
 	@echo "=== Checking Prerequisites ==="
 	@echo ""
-	@echo "1. Minikube:"
+	@echo "1. Docker:"
+	@if docker info >/dev/null 2>&1; then \
+		echo "  ✅ Docker is running"; \
+	else \
+		echo "  ❌ Docker is not running - Please start Docker Desktop"; \
+		echo "     Run: open -a Docker"; \
+		exit 1; \
+	fi
+	@echo ""
+	@echo "2. Minikube:"
 	@if minikube status >/dev/null 2>&1; then \
 		echo "  ✅ Minikube is running"; \
 	else \
-		echo "  ⚠️  Minikube is not running - will be started automatically by k8s-up"; \
+		echo "  → Minikube will be started automatically"; \
 	fi
 	@echo ""
-	@echo "2. PostgreSQL:"
+	@echo "3. PostgreSQL:"
 	@if PGPASSWORD=cicd_password psql -h localhost -U cicd_user -d postgres -c "SELECT 1;" >/dev/null 2>&1; then \
 		echo "  ✅ PostgreSQL is running"; \
 	else \
@@ -58,7 +67,7 @@ check-prerequisites:
 		exit 1; \
 	fi
 	@echo ""
-	@echo "3. RabbitMQ:"
+	@echo "4. RabbitMQ:"
 	@if lsof -i :5672 >/dev/null 2>&1; then \
 		echo "  ✅ RabbitMQ is running"; \
 	else \
@@ -66,7 +75,7 @@ check-prerequisites:
 		exit 1; \
 	fi
 	@echo ""
-	@echo "4. kubectl:"
+	@echo "5. kubectl:"
 	@if kubectl version --client >/dev/null 2>&1; then \
 		echo "  ✅ kubectl is installed"; \
 	else \
@@ -97,7 +106,6 @@ k8s-up: check-prerequisites
 	@kubectl apply -f $(DEPLOY_DIR)/namespace.yaml >/dev/null 2>&1
 	@kubectl apply -f $(DEPLOY_DIR)/config.yaml >/dev/null 2>&1
 	@kubectl apply -f $(DEPLOY_DIR)/job-executor.yaml >/dev/null 2>&1
-	@kubectl apply -f $(DEPLOY_DIR)/external-services.yaml >/dev/null 2>&1
 	@echo "✅ Kubernetes manifests applied"
 	@echo ""
 	@echo "--- [k8s-up] 5. Setting up external services (PostgreSQL/RabbitMQ Endpoints) ---"
