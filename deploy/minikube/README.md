@@ -4,6 +4,55 @@ This runbook provides step-by-step instructions for deploying the Job Executor i
 - Docker-in-Docker (DinD) as a sidecar container in the same Pod (for running job containers)
 - Local PostgreSQL and local RabbitMQ via Kubernetes Services/Endpoints
 
+## Architecture (Mermaid)
+
+```mermaid
+flowchart LR
+  %% === Local Mac ===
+  subgraph Local_Mac[Local Mac]
+    CLI[cicd CLI]
+    PS[Pipeline Service :8080]
+    PG[(PostgreSQL :5432)]
+    RMQ[(RabbitMQ :5672)]
+  end
+
+  %% === Minikube Cluster ===
+  subgraph Minikube[Minikube Cluster]
+    subgraph NS[cicd namespace]
+      subgraph JE_Pod["Pod: job-executor"]
+        JE[job-executor container :8082]
+        DIND["dind sidecar :2375<br/>(Docker daemon)"]
+      end
+      SVC_PG["Service: postgresql-external<br/>(ClusterIP)"]
+      SVC_RMQ["Service: rabbitmq-external<br/>(ClusterIP)"]
+    end
+  end
+
+  %% === Endpoints (Host IP Mapping) ===
+  SVC_PG ---|Endpoints → Host IP| PG
+  SVC_RMQ ---|Endpoints → Host IP| RMQ
+
+  %% === Job Executor uses sidecar Docker ===
+  JE <-->|DOCKER_HOST=tcp://localhost:2375| DIND
+
+  %% === In-cluster Access ===
+  JE -->|JDBC| SVC_PG
+  JE -->|AMQP| SVC_RMQ
+
+  %% === Local Components ===
+  CLI -->|HTTP| PS
+  PS -->|JDBC| PG
+  PS -->|AMQP| RMQ
+
+  %% === Optional Port Forward for Debug ===
+  PS -.->|optional port-forward :8082 → svc/job-executor| JE
+```
+
+Key points:
+- Job Executor runs in Minikube with a DinD sidecar; it launches job containers via `DOCKER_HOST=tcp://localhost:2375`.
+- PostgreSQL/RabbitMQ run on the host (Mac). They are exposed to the cluster via Services `postgresql-external`/`rabbitmq-external` with Endpoints pointing to the host IP (configured by `setup-external-services.sh`).
+- Pipeline Service and CLI run locally, talking to local DB/RabbitMQ. Pipeline Service can optionally port-forward to reach Job Executor for health/debug.
+
 **Note**: DinD runs as a sidecar alongside job-executor in the same Pod, using `DOCKER_HOST=tcp://localhost:2375` for low-latency communication.
 
 **This guide works from a clean Minikube installation.** All steps are designed to be executed sequentially from scratch.
