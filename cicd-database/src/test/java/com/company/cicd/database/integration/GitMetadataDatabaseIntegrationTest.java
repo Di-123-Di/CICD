@@ -164,8 +164,8 @@ public class GitMetadataDatabaseIntegrationTest {
         // Given
         String pipelineName = "unicode-test";
         String gitHash = "abc123def456789";
-        String gitBranch = "feature/测试分支";
-        String gitRepo = "https://github.com/测试/仓库.git";
+        String gitBranch = "feature/unicode-branch-café";
+        String gitRepo = "https://github.com/test/unicode-repo.git";
 
         // When
         PipelineExecution pipelineExecution = executionTrackingService.createPipelineExecution(

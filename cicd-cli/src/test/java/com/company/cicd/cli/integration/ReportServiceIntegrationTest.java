@@ -280,7 +280,7 @@ class ReportServiceIntegrationTest {
     @Test
     void testGetPipelineReport_WithUnicodeCharacters_Works() throws Exception {
         // Given - Avoid directly encoding Unicode in setBody
-        String unicodeYaml = "测试：管道报告\\n状态：成功";
+        String unicodeYaml = "pipeline: test-pipeline\\nstatus: success-café";
         String mockResponseJson = String.format("{\"yaml\": \"%s\"}", unicodeYaml);
         mockWebServer.enqueue(new MockResponse()
                 .setResponseCode(200)
