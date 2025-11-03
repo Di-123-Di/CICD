@@ -14,6 +14,8 @@ NAMESPACE := cicd
 JOB_EXECUTOR_IMAGE := cicd-job-executor:local
 SAMPLE_PIPELINE_NAME := make-smoke-test-pipeline
 SAMPLE_PIPELINE_FILE := /tmp/make-smoke-test-pipeline.yaml
+# Test repository for smoke tests (can be overridden via environment variable)
+SMOKE_TEST_REPO ?= https://github.com/Di-123-Di/Distributed-Ski-Resort-System.git
 
 # Default target
 all: help
@@ -178,7 +180,7 @@ k8s-smoke-only:
 	@echo "  script:" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "    - echo \"Starting git clone build job...\"" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "    - rm -rf /workspace/source 2>/dev/null || true" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "    - git clone https://github.com/Di-123-Di/Distributed-Ski-Resort-System.git /workspace/source" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - git clone $(SMOKE_TEST_REPO) /workspace/source" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "    - cd /workspace/source" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "    - mvn -B clean install -DskipTests -T 1C" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "    - echo \"Git clone build job completed successfully.\"" >> $(SAMPLE_PIPELINE_FILE)
