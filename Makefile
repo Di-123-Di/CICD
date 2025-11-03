@@ -109,7 +109,7 @@ k8s-up: check-prerequisites
 	@echo "✅ Kubernetes manifests applied"
 	@echo ""
 	@echo "--- [k8s-up] 5. Setting up external services (PostgreSQL/RabbitMQ Endpoints) ---"
-	@cd $(DEPLOY_DIR) && ./setup-external-services.sh >/dev/null 2>&1
+	@cd $(DEPLOY_DIR) && ./setup-external-services.sh 2>&1 | grep -v "^===" | grep -v "^Next steps" | grep -v "^kubectl" | head -20 || true
 	@echo "✅ External services configured"
 	@echo ""
 	@echo "--- [k8s-up] 6. Waiting for Job Executor pod to be ready ---"

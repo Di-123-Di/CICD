@@ -28,10 +28,9 @@ fi
 echo "Resolving host.minikube.internal IP..."
 HOST_IP=""
 
-# Method 1: Use nicolaka/netshoot to resolve host.minikube.internal (most reliable)
-echo "  Trying method 1: DNS resolution from pod..."
-HOST_IP=$(kubectl run -n "${NAMESPACE}" --rm -i --restart=Never --image=nicolaka/netshoot -- \
-    getent hosts host.minikube.internal 2>/dev/null | awk '{print $1}' | head -n 1 || echo "")
+# Method 1: Use minikube ssh (most reliable and doesn't require creating pods)
+echo "  Trying method 1: minikube ssh..."
+HOST_IP=$(minikube ssh 'getent hosts host.minikube.internal' 2>/dev/null | awk '{print $1}' | head -n 1 || echo "")
 
 if [ -n "$HOST_IP" ] && [[ "$HOST_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     echo "  ✓ Resolved host.minikube.internal to: $HOST_IP"
@@ -39,11 +38,28 @@ else
     HOST_IP=""
 fi
 
-# Method 2: Use busybox nslookup (fallback)
+# Method 2: Use kubectl run with netshoot (fallback, requires -i but we'll use --rm=false)
 if [ -z "$HOST_IP" ] || [ "$HOST_IP" == "" ]; then
-    echo "  Trying method 2: nslookup from pod..."
-    NSLOOKUP_OUTPUT=$(kubectl run -n "${NAMESPACE}" --rm -i --restart=Never --image=busybox:1.36 -- \
+    echo "  Trying method 2: DNS resolution from pod..."
+    TEMP_POD="temp-netshoot-$$"
+    HOST_IP=$(kubectl run -n "${NAMESPACE}" "${TEMP_POD}" --restart=Never --image=nicolaka/netshoot -- \
+        getent hosts host.minikube.internal 2>/dev/null | awk '{print $1}' | head -n 1 || echo "")
+    kubectl -n "${NAMESPACE}" delete pod "${TEMP_POD}" >/dev/null 2>&1 || true
+    
+    if [ -n "$HOST_IP" ] && [[ "$HOST_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        echo "  ✓ Resolved via pod DNS: $HOST_IP"
+    else
+        HOST_IP=""
+    fi
+fi
+
+# Method 3: Use busybox nslookup (fallback)
+if [ -z "$HOST_IP" ] || [ "$HOST_IP" == "" ]; then
+    echo "  Trying method 3: nslookup from pod..."
+    TEMP_POD="temp-busybox-$$"
+    NSLOOKUP_OUTPUT=$(kubectl run -n "${NAMESPACE}" "${TEMP_POD}" --restart=Never --image=busybox:1.36 -- \
         nslookup host.minikube.internal 2>/dev/null || echo "")
+    kubectl -n "${NAMESPACE}" delete pod "${TEMP_POD}" >/dev/null 2>&1 || true
     
     if [ -n "$NSLOOKUP_OUTPUT" ]; then
         HOST_IP=$(echo "$NSLOOKUP_OUTPUT" | grep -A 1 "Name:" | grep "Address" | awk '{print $2}' | head -n 1 || echo "")
@@ -55,9 +71,9 @@ if [ -z "$HOST_IP" ] || [ "$HOST_IP" == "" ]; then
     fi
 fi
 
-# Method 3: Try to get from minikube IP and common gateway patterns
+# Method 4: Try to get from minikube IP and common gateway patterns
 if [ -z "$HOST_IP" ] || [ "$HOST_IP" == "" ]; then
-    echo "  Trying method 3: Gateway detection..."
+    echo "  Trying method 4: Gateway detection..."
     MINIKUBE_IP=$(minikube ip 2>/dev/null || echo "")
     
     if [ -n "$MINIKUBE_IP" ] && [[ "$MINIKUBE_IP" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\. ]]; then
