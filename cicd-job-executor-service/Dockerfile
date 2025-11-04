@@ -1,5 +1,5 @@
-# Use OpenJDK 21 as base image
-FROM openjdk:21-jdk-slim
+# Use Eclipse Temurin OpenJDK 21 as base image (replacement for deprecated openjdk images)
+FROM eclipse-temurin:21-jdk-jammy
 
 # Set working directory
 WORKDIR /app
