@@ -36,7 +36,7 @@ public class JobExecutionRequest {
     private Integer timeoutSeconds;
     
     @JsonProperty("image")
-    private String image = "openjdk:21-jdk-slim";
+    private String image = "eclipse-temurin:21-jdk-jammy";
     
     @JsonProperty("volumeMounts")
     private Map<String, String> volumeMounts;

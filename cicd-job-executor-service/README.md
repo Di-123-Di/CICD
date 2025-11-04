@@ -37,7 +37,7 @@ Content-Type: application/json
     "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk"
   },
   "timeout": 300,
-  "image": "openjdk:21-jdk-slim"
+  "image": "eclipse-temurin:21-jdk-jammy"
 }
 ```
 
@@ -151,7 +151,7 @@ server:
   port: 8082
 
 docker:
-  default-image: openjdk:21-jdk-slim
+  default-image: eclipse-temurin:21-jdk-jammy
   default-timeout: 300
   cleanup-containers: true
 ```

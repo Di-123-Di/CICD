@@ -30,7 +30,7 @@ services:
 
   # Example job execution container
   job-runner:
-    image: openjdk:21-jdk-slim
+    image: eclipse-temurin:21-jdk-jammy
     working_dir: /workspace
     command: ["sleep", "infinity"]
     volumes:
