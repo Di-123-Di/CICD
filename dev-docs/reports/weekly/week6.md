@@ -4,14 +4,14 @@
 
 | Task | Weight | Assigned |
 |------|--------|----------|
-| [[K8s] Deploy DinD on Minikube (docker:dind)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
-| [[K8s] Deploy Job Executor on Minikube with DOCKER_HOST](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[Infra] Configure RabbitMQ and Postgres connectivity for K8s](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Smoke Test] End-to-end execution via RabbitMQ on Minikube (git clone)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Config] Kubernetes Secrets and ConfigMaps for credentials and env](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Docs] Minikube runbook (DinD + local DB/RMQ, git clone pattern)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
-| [[Tooling] Local K8s scripts (build, load, apply, smoke with git clone)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Docs/Reports] Week 6 Weekly Report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
+| [[K8s] Deploy DinD on Minikube (docker:dind)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/74) | S | @linmengl28 |
+| [[K8s] Deploy Job Executor on Minikube with DOCKER_HOST](https://github.com/CS7580-SEA-2025/tb-cicd/issues/75) | M | @linmengl28 |
+| [[Infra] Configure RabbitMQ and Postgres connectivity for K8s](https://github.com/CS7580-SEA-2025/tb-cicd/issues/76) | S | @Di-123-Di |
+| [[Smoke Test] End-to-end execution via RabbitMQ on Minikube (git clone)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/77) | S | @Di-123-Di |
+| [[Config] Kubernetes Secrets and ConfigMaps for credentials and env](https://github.com/CS7580-SEA-2025/tb-cicd/issues/78) | S | @Di-123-Di |
+| [[Docs] Minikube runbook (DinD + local DB/RMQ, git clone pattern)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/79) | S | @linmengl28 |
+| [[Tooling] Local K8s scripts (build, load, apply, smoke with git clone)](https://github.com/CS7580-SEA-2025/tb-cicd/issues/80) | S | @Di-123-Di |
+| [[Docs/Reports] Week 6 Weekly Report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/81) | S | @linmengl28 |
 
 ## Carry over tasks
 
