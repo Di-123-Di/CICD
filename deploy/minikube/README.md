@@ -128,20 +128,19 @@ minikube image load cicd-job-executor:local
 
 ## 3) Apply Kubernetes manifests
 
-**Apply all manifests in order:**
+**Apply manifests in order:**
 
 ```bash
 cd deploy/minikube
 
 kubectl apply -f namespace.yaml
 kubectl apply -f config.yaml
-kubectl apply -f external-services.yaml
 kubectl apply -f job-executor.yaml
 
 kubectl -n cicd rollout status deploy/job-executor
 ```
 
-**Note:** The `external-services.yaml` must be applied before `job-executor.yaml` to ensure Services and Endpoints exist when the Job Executor starts.
+**Note:** The `external-services.yaml` is automatically applied by the `setup-external-services.sh` script (see Section 4.2). The script replaces the `PLACEHOLDER_HOST_IP` in the manifest with the correct host IP that Minikube can reach. Do not apply `external-services.yaml` manually as it contains placeholders that need to be replaced.
 
 - `job-executor.yaml` deploys both the job-executor service and DinD as sidecar containers in the same Pod
   - DinD container runs with `privileged: true` and exposes Docker API on port 2375

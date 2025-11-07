@@ -3,6 +3,7 @@ package com.company.cicd.pipeline.controller;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.ReportResponse;
+import com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
 import com.company.cicd.pipeline.service.ReportService;
 import jakarta.validation.Valid;
@@ -17,6 +18,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.List;
 
 /**
  * REST controller for pipeline execution operations.
@@ -107,6 +111,48 @@ public class PipelineController {
                     .executionId(executionId)
                     .status("ERROR")
                     .message("Error retrieving status: " + e.getMessage())
+                    .build();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        }
+    }
+
+    /**
+     * Get the status of a pipeline execution by pipeline name and run number.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNumber the run number
+     * @return the execution status
+     */
+    @GetMapping("/{pipelineName}/status/{runNumber}")
+    public ResponseEntity<PipelineExecutionResponse> getExecutionStatusByRunNumber(
+            @PathVariable("pipelineName") String pipelineName,
+            @PathVariable("runNumber") Integer runNumber) {
+
+        logger.debug("Getting status for pipeline: {}, run number: {}", pipelineName, runNumber);
+
+        try {
+            PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber);
+
+            if (response == null) {
+                logger.warn("Execution not found: {} - {}", pipelineName, runNumber);
+                PipelineExecutionResponse notFoundResponse = PipelineExecutionResponse.builder()
+                        .status("NOT_FOUND")
+                        .message("Execution not found for pipeline: " + pipelineName + ", run number: " + runNumber)
+                        .pipelineName(pipelineName)
+                        .runNumber(runNumber)
+                        .build();
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFoundResponse);
+            }
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            logger.error("Error getting execution status for pipeline: {}, run number: {}", pipelineName, runNumber, e);
+            PipelineExecutionResponse errorResponse = PipelineExecutionResponse.builder()
+                    .status("ERROR")
+                    .message("Error retrieving status: " + e.getMessage())
+                    .pipelineName(pipelineName)
+                    .runNumber(runNumber)
                     .build();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
         }
@@ -235,6 +281,72 @@ public class PipelineController {
             logger.error("Error getting job report for: {} - {} - {} - {}", pipelineName, runNo, stageName, jobName, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(ReportResponse.error("Error retrieving report: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * Get detailed status of a pipeline execution by pipeline name and run number.
+     * Returns a hierarchical view with stages and jobs.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNumber the run number
+     * @return the detailed execution status
+     */
+    @GetMapping("/{pipelineName}/status/{runNumber}/detailed")
+    public ResponseEntity<DetailedPipelineStatusResponse> getDetailedStatusByRunNumber(
+            @PathVariable("pipelineName") String pipelineName,
+            @PathVariable("runNumber") Integer runNumber) {
+
+        logger.debug("Getting detailed status for pipeline: {}, run number: {}", pipelineName, runNumber);
+
+        try {
+            DetailedPipelineStatusResponse response = pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber);
+
+            if (response == null) {
+                logger.warn("Execution not found: {} - {}", pipelineName, runNumber);
+                DetailedPipelineStatusResponse notFoundResponse = new DetailedPipelineStatusResponse();
+                notFoundResponse.setPipelineName(pipelineName);
+                notFoundResponse.setRunNumber(runNumber);
+                notFoundResponse.setStatus("NOT_FOUND");
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body(notFoundResponse);
+            }
+
+            return ResponseEntity.ok(response);
+
+        } catch (Exception e) {
+            logger.error("Error getting detailed status for pipeline: {}, run number: {}", pipelineName, runNumber, e);
+            DetailedPipelineStatusResponse errorResponse = new DetailedPipelineStatusResponse();
+            errorResponse.setPipelineName(pipelineName);
+            errorResponse.setRunNumber(runNumber);
+            errorResponse.setStatus("ERROR");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
+        }
+    }
+
+    /**
+     * Get pipeline runs by repository URL.
+     * Returns the most recently completed run for each pipeline, or the currently running run if available.
+     * 
+     * @param repo the git repository URL (query parameter)
+     * @return list of detailed pipeline status responses
+     */
+    @GetMapping("/status")
+    public ResponseEntity<List<DetailedPipelineStatusResponse>> getPipelineRunsByRepository(
+            @RequestParam("repo") String repo) {
+
+        logger.debug("Getting pipeline runs for repository: {}", repo);
+
+        try {
+            if (repo == null || repo.trim().isEmpty()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new java.util.ArrayList<>());
+            }
+
+            List<DetailedPipelineStatusResponse> responses = pipelineExecutionService.getPipelineRunsByRepository(repo);
+            return ResponseEntity.ok(responses);
+
+        } catch (Exception e) {
+            logger.error("Error getting pipeline runs for repository: {}", repo, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new java.util.ArrayList<>());
         }
     }
 

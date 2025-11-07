@@ -177,19 +177,6 @@ class PipelineServiceClientIntegrationTest {
     }
 
     @Test
-    void testGetExecutionStatus_With500Response_ThrowsIOException() throws Exception {
-        // Given
-        mockWebServer.enqueue(new MockResponse()
-                .setResponseCode(500)
-                .setBody("Internal Server Error"));
-
-        // When & Then
-        assertThrows(Exception.class, () -> {
-            pipelineServiceClient.getExecutionStatus("exec-123");
-        });
-    }
-
-    @Test
     void testGetExecutionStatus_WithNullExecutionId_ThrowsException() {
         // When & Then
         assertThrows(IllegalArgumentException.class, () -> {
@@ -325,6 +312,390 @@ class PipelineServiceClientIntegrationTest {
         // Then
         assertNotNull(result);
         assertEquals("exec-large", result.getExecutionId());
+    }
+
+    @Test
+    void testExecutePipeline_With400Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(400)
+                .setBody("Bad Request"));
+
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test-pipeline");
+        request.setPipelineDescription("Test pipeline");
+        request.setJobs(Arrays.asList());
+        request.setWorkingDirectory("/tmp/test");
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testExecutePipeline_With401Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(401)
+                .setBody("Unauthorized"));
+
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test-pipeline");
+        request.setPipelineDescription("Test pipeline");
+        request.setJobs(Arrays.asList());
+        request.setWorkingDirectory("/tmp/test");
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testExecutePipeline_With403Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(403)
+                .setBody("Forbidden"));
+
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test-pipeline");
+        request.setPipelineDescription("Test pipeline");
+        request.setJobs(Arrays.asList());
+        request.setWorkingDirectory("/tmp/test");
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatus_With400Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(400)
+                .setBody("Bad Request"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatus("exec-123");
+        });
+    }
+
+    @Test
+    void testGetExecutionStatus_With500Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatus("exec-123");
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithSuccessfulResponse_ReturnsResponse() throws Exception {
+        // Given
+        String mockResponseJson = "{\"executionId\":\"exec-123\",\"status\":\"SUCCESS\",\"runNumber\":1}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        // When
+        PipelineExecutionResponse result = pipelineServiceClient.getExecutionStatusByRunNumber("test-pipeline", 1);
+
+        // Then
+        assertNotNull(result);
+        assertEquals("exec-123", result.getExecutionId());
+        assertEquals(1, result.getRunNumber());
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_With404Response_ReturnsNull() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found"));
+
+        // When
+        PipelineExecutionResponse result = pipelineServiceClient.getExecutionStatusByRunNumber("test-pipeline", 999);
+
+        // Then
+        assertNull(result);
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_With400Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(400)
+                .setBody("Bad Request"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatusByRunNumber("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_With500Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatusByRunNumber("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithSuccessfulResponse_ReturnsResponse() throws Exception {
+        // Given
+        String mockResponseJson = "{\"pipelineName\":\"test-pipeline\",\"runNumber\":1,\"status\":\"Running\",\"stages\":[]}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        // When
+        com.company.cicd.cli.dto.DetailedPipelineStatusResponse result = 
+                pipelineServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1);
+
+        // Then
+        assertNotNull(result);
+        assertEquals("test-pipeline", result.getPipelineName());
+        assertEquals(1, result.getRunNumber());
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_With404Response_ReturnsNull() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found"));
+
+        // When
+        com.company.cicd.cli.dto.DetailedPipelineStatusResponse result = 
+                pipelineServiceClient.getDetailedStatusByRunNumber("test-pipeline", 999);
+
+        // Then
+        assertNull(result);
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_With400Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(400)
+                .setBody("Bad Request"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_With500Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByRepository_WithSuccessfulResponse_ReturnsList() throws Exception {
+        // Given
+        String mockResponseJson = "[{\"pipelineName\":\"pipeline1\",\"runNumber\":1,\"status\":\"Success\"}," +
+                "{\"pipelineName\":\"pipeline2\",\"runNumber\":2,\"status\":\"Running\"}]";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        // When
+        java.util.List<com.company.cicd.cli.dto.DetailedPipelineStatusResponse> result = 
+                pipelineServiceClient.getPipelineRunsByRepository("https://github.com/company/project");
+
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        assertEquals("pipeline1", result.get(0).getPipelineName());
+        assertEquals("pipeline2", result.get(1).getPipelineName());
+    }
+
+    @Test
+    void testGetPipelineRunsByRepository_With400Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(400)
+                .setBody("Bad Request"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getPipelineRunsByRepository("https://github.com/company/project");
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByRepository_With500Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getPipelineRunsByRepository("https://github.com/company/project");
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithErrorStream_ReadsErrorBody() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(400)
+                .setBody("Error: Invalid request"));
+
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test-pipeline");
+        request.setPipelineDescription("Test pipeline");
+        request.setJobs(Arrays.asList());
+        request.setWorkingDirectory("/tmp/test");
+
+        // When & Then
+        Exception exception = assertThrows(Exception.class, () -> {
+            pipelineServiceClient.executePipeline(request);
+        });
+        assertTrue(exception.getMessage().contains("400") || exception.getMessage().contains("Error"));
+    }
+
+    @Test
+    void testGetExecutionStatus_WithErrorStream_ReadsErrorBody() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Error: Database connection failed"));
+
+        // When & Then
+        Exception exception = assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatus("exec-123");
+        });
+        assertTrue(exception.getMessage().contains("500") || exception.getMessage().contains("Error"));
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithErrorStream_ReadsErrorBody() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Error: Internal server error"));
+
+        // When & Then
+        Exception exception = assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatusByRunNumber("test-pipeline", 1);
+        });
+        assertTrue(exception.getMessage().contains("500") || exception.getMessage().contains("Error"));
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithErrorStream_ReadsErrorBody() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Error: Service unavailable"));
+
+        // When & Then
+        Exception exception = assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1);
+        });
+        assertTrue(exception.getMessage().contains("500") || exception.getMessage().contains("Error"));
+    }
+
+    @Test
+    void testGetPipelineRunsByRepository_WithErrorStream_ReadsErrorBody() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Error: Repository not found"));
+
+        // When & Then
+        Exception exception = assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getPipelineRunsByRepository("https://github.com/company/project");
+        });
+        assertTrue(exception.getMessage().contains("500") || exception.getMessage().contains("Error"));
+    }
+
+    @Test
+    void testExecutePipeline_WithNon200SuccessCode_ThrowsIOException() throws Exception {
+        // Given - 201 is in success range but not HTTP_OK (200)
+        String mockResponseJson = "{\"executionId\":\"exec-201\",\"status\":\"ACCEPTED\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(201)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        PipelineExecutionRequest request = new PipelineExecutionRequest();
+        request.setPipelineName("test-pipeline");
+        request.setPipelineDescription("Test pipeline");
+        request.setJobs(Arrays.asList());
+        request.setWorkingDirectory("/tmp/test");
+
+        // When & Then - 201 is not HTTP_OK so it throws error
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.executePipeline(request);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatus_WithNon200Non404Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(403)
+                .setBody("Forbidden"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatus("exec-123");
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithNon200Non404Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(403)
+                .setBody("Forbidden"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getExecutionStatusByRunNumber("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithNon200Non404Response_ThrowsIOException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(403)
+                .setBody("Forbidden"));
+
+        // When & Then
+        assertThrows(Exception.class, () -> {
+            pipelineServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1);
+        });
     }
 }
 

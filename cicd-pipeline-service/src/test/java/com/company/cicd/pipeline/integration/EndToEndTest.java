@@ -129,8 +129,18 @@ class EndToEndTest {
             .thenReturn(createMockJobExecution(4L, "integration-test-job"));
 
         // Mock RabbitMQ operations
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
+        // With parallel execution, jobs are grouped into execution levels
+        // This test has 4 jobs with sequential dependencies, creating 4 execution levels:
+        // Level 1: compile-job (no dependencies)
+        // Level 2: package-job (depends on compile-job)
+        // Level 3: unit-test-job (depends on package-job)
+        // Level 4: integration-test-job (depends on unit-test-job)
+        // Each level calls publishJobsWithIds once
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -142,8 +152,8 @@ class EndToEndTest {
         assertEquals(4, response.getTotalJobs());
         assertNotNull(response.getExecutionId());
 
-        // Verify RabbitMQ was called for job publishing
-        verify(rabbitMQJobPublisher, times(1)).publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any());
+        // Verify RabbitMQ was called for each execution level (4 levels = 4 calls)
+        verify(rabbitMQJobPublisher, times(4)).publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any());
 
         // Verify database operations
         verify(executionTrackingService, times(1)).createPipelineExecution(any(), any(), any(), any());
@@ -175,8 +185,12 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
             .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -215,8 +229,20 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
             .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1", "job-2"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels per execution
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When - Execute pipeline 3 times
         var response1 = pipelineExecutionService.executePipeline(testRequest);
@@ -248,7 +274,8 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
             .thenReturn(createMockJobExecution(1L, "failing-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
+        // Mock RabbitMQ operations - 1 job with no dependencies = 1 execution level
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
             .thenReturn(Arrays.asList("job-1"));
 
         // When
@@ -272,8 +299,12 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
             .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -305,8 +336,12 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
             .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var startTime = LocalDateTime.now();

@@ -402,4 +402,212 @@ class PipelineControllerTest {
                                 .andExpect(jsonPath("$.yaml").doesNotExist())
                                 .andExpect(jsonPath("$.error").value("Error retrieving report: Database error"));
         }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 1;
+                PipelineExecutionResponse response = PipelineExecutionResponse.builder()
+                                .executionId("1")
+                                .status("RUNNING")
+                                .message("Pipeline execution in progress")
+                                .pipelineName(pipelineName)
+                                .runNumber(runNumber)
+                                .totalJobs(2)
+                                .completedJobs(1)
+                                .failedJobs(0)
+                                .build();
+
+                when(pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber))
+                                .thenReturn(response);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/status/{runNumber}", pipelineName, runNumber))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.executionId").value("1"))
+                                .andExpect(jsonPath("$.status").value("RUNNING"))
+                                .andExpect(jsonPath("$.message").value("Pipeline execution in progress"))
+                                .andExpect(jsonPath("$.pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$.runNumber").value(runNumber))
+                                .andExpect(jsonPath("$.totalJobs").value(2))
+                                .andExpect(jsonPath("$.completedJobs").value(1))
+                                .andExpect(jsonPath("$.failedJobs").value(0));
+        }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_NotFound() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 999;
+                when(pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber))
+                                .thenReturn(null);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/status/{runNumber}", pipelineName, runNumber))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.status").value("NOT_FOUND"))
+                                .andExpect(jsonPath("$.message").value("Execution not found for pipeline: " + pipelineName + ", run number: " + runNumber))
+                                .andExpect(jsonPath("$.pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$.runNumber").value(runNumber));
+        }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_Exception() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 1;
+                when(pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/status/{runNumber}", pipelineName, runNumber))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.status").value("ERROR"))
+                                .andExpect(jsonPath("$.message").value("Error retrieving status: Database error"))
+                                .andExpect(jsonPath("$.pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$.runNumber").value(runNumber));
+        }
+
+        @Test
+        void testGetDetailedStatusByRunNumber_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 1;
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                response.setPipelineName(pipelineName);
+                response.setRunNumber(runNumber);
+                response.setExecutionId("1");
+                response.setStatus("Running");
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.StageStatus stage = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.StageStatus();
+                stage.setStageName("build");
+                stage.setStatus("Success");
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.JobStatus job = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.JobStatus();
+                job.setJobName("compile");
+                job.setStatus("Success");
+                stage.setJobs(java.util.Arrays.asList(job));
+
+                response.setStages(java.util.Arrays.asList(stage));
+
+                when(pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber))
+                                .thenReturn(response);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/status/{runNumber}/detailed", pipelineName, runNumber))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$.runNumber").value(runNumber))
+                                .andExpect(jsonPath("$.executionId").value("1"))
+                                .andExpect(jsonPath("$.status").value("Running"))
+                                .andExpect(jsonPath("$.stages[0].stageName").value("build"))
+                                .andExpect(jsonPath("$.stages[0].status").value("Success"))
+                                .andExpect(jsonPath("$.stages[0].jobs[0].jobName").value("compile"))
+                                .andExpect(jsonPath("$.stages[0].jobs[0].status").value("Success"));
+        }
+
+        @Test
+        void testGetDetailedStatusByRunNumber_NotFound() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 999;
+                when(pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber))
+                                .thenReturn(null);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/status/{runNumber}/detailed", pipelineName, runNumber))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.status").value("NOT_FOUND"))
+                                .andExpect(jsonPath("$.pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$.runNumber").value(runNumber));
+        }
+
+        @Test
+        void testGetDetailedStatusByRunNumber_Exception() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 1;
+                when(pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/status/{runNumber}/detailed", pipelineName, runNumber))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.status").value("ERROR"))
+                                .andExpect(jsonPath("$.pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$.runNumber").value(runNumber));
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_Success() throws Exception {
+                // Arrange
+                String repoUrl = "https://github.com/company/project";
+                
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response1 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                response1.setPipelineName("pipeline1");
+                response1.setRunNumber(1);
+                response1.setStatus("Success");
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response2 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                response2.setPipelineName("pipeline2");
+                response2.setRunNumber(2);
+                response2.setStatus("Running");
+
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        java.util.Arrays.asList(response1, response2);
+
+                when(pipelineExecutionService.getPipelineRunsByRepository(repoUrl))
+                                .thenReturn(responses);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status").param("repo", repoUrl))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$[0].pipelineName").value("pipeline1"))
+                                .andExpect(jsonPath("$[0].runNumber").value(1))
+                                .andExpect(jsonPath("$[0].status").value("Success"))
+                                .andExpect(jsonPath("$[1].pipelineName").value("pipeline2"))
+                                .andExpect(jsonPath("$[1].runNumber").value(2))
+                                .andExpect(jsonPath("$[1].status").value("Running"));
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_EmptyResult() throws Exception {
+                // Arrange
+                String repoUrl = "https://github.com/company/project";
+                when(pipelineExecutionService.getPipelineRunsByRepository(repoUrl))
+                                .thenReturn(new java.util.ArrayList<>());
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status").param("repo", repoUrl))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$").isArray())
+                                .andExpect(jsonPath("$").isEmpty());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_EmptyRepoParam() throws Exception {
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status").param("repo", ""))
+                                .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_Exception() throws Exception {
+                // Arrange
+                String repoUrl = "https://github.com/company/project";
+                when(pipelineExecutionService.getPipelineRunsByRepository(repoUrl))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status").param("repo", repoUrl))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$").isArray())
+                                .andExpect(jsonPath("$").isEmpty());
+        }
 }

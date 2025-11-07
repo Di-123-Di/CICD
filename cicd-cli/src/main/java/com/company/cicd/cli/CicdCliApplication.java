@@ -4,6 +4,7 @@ import com.company.cicd.cli.commands.DryrunCommand;
 import com.company.cicd.cli.commands.RunCommand;
 import com.company.cicd.cli.commands.VerifyCommand;
 import com.company.cicd.cli.commands.ReportCommand;
+import com.company.cicd.cli.commands.StatusCommand;
 import org.slf4j.LoggerFactory;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -15,7 +16,7 @@ import picocli.CommandLine.Command;
  * This is the entry point for the command-line interface.
  */
 @Command(name = "cicd", mixinStandardHelpOptions = true, version = "1.0.0-SNAPSHOT", description = "CI/CD Pipeline Configuration Validation Tool", subcommands = {
-        VerifyCommand.class, DryrunCommand.class, RunCommand.class, ReportCommand.class })
+        VerifyCommand.class, DryrunCommand.class, RunCommand.class, ReportCommand.class, StatusCommand.class })
 public class CicdCliApplication {
 
     /**

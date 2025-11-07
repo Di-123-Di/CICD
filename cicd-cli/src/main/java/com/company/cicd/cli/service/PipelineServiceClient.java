@@ -3,6 +3,7 @@ package com.company.cicd.cli.service;
 import com.company.cicd.cli.dto.JobExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionResponse;
+import com.company.cicd.cli.dto.DetailedPipelineStatusResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import org.slf4j.Logger;
@@ -201,6 +202,209 @@ public class PipelineServiceClient {
                 return objectMapper.readValue(responseBody, PipelineExecutionResponse.class);
             } else if (responseCode == HTTP_NOT_FOUND) {
                 return null; // Execution not found
+            } else {
+                logger.error("Pipeline service returned error status: {}", responseCode);
+                throw new IOException("Pipeline service returned error status: " + responseCode +
+                        " - " + responseBody);
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Request failed", e);
+        }
+    }
+
+    /**
+     * Get the status of a pipeline execution by pipeline name and run number.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNumber the run number
+     * @return the execution status, or null if not found
+     * @throws IOException if there's an error communicating with the service
+     */
+    public PipelineExecutionResponse getExecutionStatusByRunNumber(String pipelineName, Integer runNumber) throws IOException {
+        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pipeline name cannot be null or empty");
+        }
+        if (runNumber == null || runNumber <= 0) {
+            throw new IllegalArgumentException("Run number must be positive");
+        }
+        
+        logger.debug("Getting execution status for pipeline: {}, run number: {}", pipelineName, runNumber);
+
+        try {
+            URL url = URI.create(baseUrl + "/api/pipelines/" + pipelineName + "/status/" + runNumber).toURL();
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_SHORT_MS);
+
+            int responseCode = connection.getResponseCode();
+
+            // Read response
+            String responseBody;
+            if (responseCode >= HTTP_SUCCESS_MIN && responseCode < HTTP_SUCCESS_MAX) {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getInputStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            } else {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getErrorStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            }
+
+            if (responseCode == HTTP_OK) {
+                return objectMapper.readValue(responseBody, PipelineExecutionResponse.class);
+            } else if (responseCode == HTTP_NOT_FOUND) {
+                return null; // Execution not found
+            } else {
+                logger.error("Pipeline service returned error status: {}", responseCode);
+                throw new IOException("Pipeline service returned error status: " + responseCode +
+                        " - " + responseBody);
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Request failed", e);
+        }
+    }
+
+    /**
+     * Get detailed status of a pipeline execution by pipeline name and run number.
+     * Returns a hierarchical view with stages and jobs.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNumber the run number
+     * @return the detailed execution status, or null if not found
+     * @throws IOException if there's an error communicating with the service
+     */
+    public DetailedPipelineStatusResponse getDetailedStatusByRunNumber(String pipelineName, Integer runNumber) throws IOException {
+        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pipeline name cannot be null or empty");
+        }
+        if (runNumber == null || runNumber <= 0) {
+            throw new IllegalArgumentException("Run number must be positive");
+        }
+        
+        logger.debug("Getting detailed execution status for pipeline: {}, run number: {}", pipelineName, runNumber);
+
+        try {
+            URL url = URI.create(baseUrl + "/api/pipelines/" + pipelineName + "/status/" + runNumber + "/detailed").toURL();
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_SHORT_MS);
+
+            int responseCode = connection.getResponseCode();
+
+            // Read response
+            String responseBody;
+            if (responseCode >= HTTP_SUCCESS_MIN && responseCode < HTTP_SUCCESS_MAX) {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getInputStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            } else {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getErrorStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            }
+
+            if (responseCode == HTTP_OK) {
+                return objectMapper.readValue(responseBody, DetailedPipelineStatusResponse.class);
+            } else if (responseCode == HTTP_NOT_FOUND) {
+                return null; // Execution not found
+            } else {
+                logger.error("Pipeline service returned error status: {}", responseCode);
+                throw new IOException("Pipeline service returned error status: " + responseCode +
+                        " - " + responseBody);
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Request failed", e);
+        }
+    }
+
+    /**
+     * Get pipeline runs by repository URL.
+     * Returns the most recently completed run for each pipeline, or the currently running run if available.
+     * 
+     * @param repoUrl the git repository URL
+     * @return list of detailed pipeline status responses
+     * @throws IOException if there's an error communicating with the service
+     */
+    public List<DetailedPipelineStatusResponse> getPipelineRunsByRepository(String repoUrl) throws IOException {
+        if (repoUrl == null || repoUrl.trim().isEmpty()) {
+            throw new IllegalArgumentException("Repository URL cannot be null or empty");
+        }
+        
+        logger.debug("Getting pipeline runs for repository: {}", repoUrl);
+
+        try {
+            // URL encode the repository URL
+            String encodedRepo = java.net.URLEncoder.encode(repoUrl, "UTF-8");
+            URL url = URI.create(baseUrl + "/api/pipelines/status?repo=" + encodedRepo).toURL();
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_SHORT_MS);
+
+            int responseCode = connection.getResponseCode();
+
+            // Read response
+            String responseBody;
+            if (responseCode >= HTTP_SUCCESS_MIN && responseCode < HTTP_SUCCESS_MAX) {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getInputStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            } else {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getErrorStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            }
+
+            if (responseCode == HTTP_OK) {
+                return objectMapper.readValue(responseBody, 
+                        objectMapper.getTypeFactory().constructCollectionType(List.class, DetailedPipelineStatusResponse.class));
             } else {
                 logger.error("Pipeline service returned error status: {}", responseCode);
                 throw new IOException("Pipeline service returned error status: " + responseCode +

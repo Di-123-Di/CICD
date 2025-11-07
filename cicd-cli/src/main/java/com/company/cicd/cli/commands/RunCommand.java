@@ -360,119 +360,32 @@ public class RunCommand implements Runnable {
                 return 1;
             }
 
-            String executionId = response.getExecutionId();
             String status = response.getStatus();
+            Integer runNumber = response.getRunNumber();
+            String pipelineName = response.getPipelineName();
 
-            System.out.println(colorize("✓ Jobs ordered and ready for execution", Ansi.Color.GREEN));
-            System.out.println(colorize("Execution ID: " + executionId, Ansi.Color.CYAN));
-            System.out.println(colorize("Status: " + status, Ansi.Color.CYAN));
-            if (response.getMessage() != null) {
-                System.out.println(colorize("Message: " + response.getMessage(), Ansi.Color.CYAN));
-            }
-
-            // Polling until terminal state (SUCCESS/FAILED/ERROR/NOT_FOUND)
-            int pollIntervalMs = POLL_INTERVAL_MS; // 2s per high-level design
-            long timeoutMs = TIMEOUT_MS; // 10 minutes for job execution
-            long deadline = System.currentTimeMillis() + timeoutMs;
-
-            // Track previous values to only show updates when they change
-            String previousStatus = status;
-            int previousCompleted = -1;
-            int previousFailed = -1;
-            int previousTotal = -1;
-
-            while (status != null && !("SUCCESS".equals(status)
-                    || "FAILED".equals(status)
-                    || "ERROR".equals(status)
-                    || "NOT_FOUND".equals(status))) {
-                if (System.currentTimeMillis() > deadline) {
-                    System.err.println(colorize("Error: Status polling timed out", Ansi.Color.RED));
-                    return 1;
-                }
-
-                try {
-                    Thread.sleep(pollIntervalMs);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    System.err.println(colorize("Error: Polling interrupted", Ansi.Color.RED));
-                    return 1;
-                }
-
-                PipelineExecutionResponse polled = client.getExecutionStatus(executionId);
-                if (polled == null) {
-                    System.err.println(colorize("Error: Execution not found (" + executionId + ")", Ansi.Color.RED));
-                    return 1;
-                }
-                status = polled.getStatus();
-
-                // Show progress for job execution only when values change
-                if ("EXECUTING".equals(status) || "RUNNING".equals(status)) {
-                    int completed;
-                    if (polled.getCompletedJobs() != null) {
-                        completed = polled.getCompletedJobs();
-                    } else {
-                        completed = 0;
-                    }
-                    int failed;
-                    if (polled.getFailedJobs() != null) {
-                        failed = polled.getFailedJobs();
-                    } else {
-                        failed = 0;
-                    }
-                    int total;
-                    if (polled.getTotalJobs() != null) {
-                        total = polled.getTotalJobs();
-                    } else {
-                        total = 0;
-                    }
-
-                    // Only print if progress has changed
-                    if (completed != previousCompleted || failed != previousFailed || total != previousTotal) {
-                        System.out.println(colorize(
-                                String.format("Progress: %d/%d stages completed, %d failed", completed, total, failed),
-                                Ansi.Color.BLUE));
-                        previousCompleted = completed;
-                        previousFailed = failed;
-                        previousTotal = total;
-                    }
-                }
-
-                // Show status changes
-                if (!status.equals(previousStatus)) {
-                    System.out.println(colorize("Status: " + status, Ansi.Color.CYAN));
-                    if (verbose) {
-                        printVerboseInfo("Status changed: " + previousStatus + " → " + status);
-                    }
-                    previousStatus = status;
-                }
-
-                response = polled;
-            }
-
-            if ("SUCCESS".equals(status)) {
-                System.out.println(colorize("\n✓ Pipeline execution completed successfully", Ansi.Color.GREEN));
-                if (response.getCompletedJobs() != null && response.getTotalJobs() != null) {
-                    System.out.println(colorize(
-                            String.format("Completed %d/%d stages", response.getCompletedJobs(), response.getTotalJobs()),
-                            Ansi.Color.GREEN));
-                }
-                return 0;
-            } else if ("FAILED".equals(status)) {
-                System.err.println(colorize("Pipeline execution failed", Ansi.Color.RED));
-                if (response.getMessage() != null) {
-                    System.err.println(colorize("Error message: " + response.getMessage(), Ansi.Color.RED));
-                }
-                if (response.getFailedJobs() != null && response.getTotalJobs() != null) {
-                    System.err.println(colorize(
-                            String.format("Failed %d/%d stages", response.getFailedJobs(), response.getTotalJobs()),
-                            Ansi.Color.RED));
+            // Check if the request was successful
+            if ("FAILED".equals(status) || "ERROR".equals(status)) {
+                // Request error - report the error and exit
+                System.err.println(colorize("Error: " + (response.getMessage() != null ? response.getMessage() : "Pipeline execution failed"), Ansi.Color.RED));
+                if (verbose && response.getMessage() != null) {
+                    System.err.println(colorize("Details: " + response.getMessage(), Ansi.Color.RED));
                 }
                 return 1;
+            }
+
+            // For successful requests, output the run number in the required format
+            // Format: "<PipelineName> run: <runNumber>"
+            if (runNumber != null && pipelineName != null) {
+                System.out.println(pipelineName + " run: " + runNumber);
+                return 0;
             } else {
-                System.err.println(
-                        colorize("Pipeline execution ended with unexpected status: " + status, Ansi.Color.RED));
-                if (response.getMessage() != null) {
-                    System.err.println(colorize("Message: " + response.getMessage(), Ansi.Color.RED));
+                // Internal error - request was valid but system error occurred
+                System.err.println(colorize("Error: Internal system error occurred", Ansi.Color.RED));
+                System.err.println(colorize("The request was valid but the system encountered an internal error.", Ansi.Color.RED));
+                System.err.println(colorize("Please create an issue against the developers of the system.", Ansi.Color.YELLOW));
+                if (verbose && response.getMessage() != null) {
+                    System.err.println(colorize("Details: " + response.getMessage(), Ansi.Color.RED));
                 }
                 return 1;
             }

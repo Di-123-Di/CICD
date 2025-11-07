@@ -698,4 +698,274 @@ class PipelineExecutionServiceTest {
                 verify(mockExecutionTrackingService, never()).updateStageExecution(anyLong(), any(ExecutionStatus.class), any(LocalDateTime.class));
                 verify(mockExecutionTrackingService, never()).updatePipelineExecution(anyLong(), any(ExecutionStatus.class), any(LocalDateTime.class));
         }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_NotFound() {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 999;
+                when(mockExecutionTrackingService.findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNumber))
+                                .thenReturn(Optional.empty());
+
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNull(response);
+        }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_Found() {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 1;
+                PipelineExecution mockPipelineExecution = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, runNumber);
+                mockPipelineExecution.setId(1L);
+
+                StageExecution mockStageExecution = new StageExecution(pipelineName, "build", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, mockPipelineExecution);
+                mockStageExecution.setId(1L);
+
+                when(mockExecutionTrackingService.findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNumber))
+                                .thenReturn(Optional.of(mockPipelineExecution));
+                when(mockExecutionTrackingService.getStageExecutions(1L))
+                                .thenReturn(Arrays.asList(mockStageExecution));
+
+                JobExecution completedJob = new JobExecution("job-1", "job1", "build", pipelineName,
+                                LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, mockStageExecution);
+                when(mockExecutionTrackingService.getJobExecutions(1L))
+                                .thenReturn(Arrays.asList(completedJob));
+
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNotNull(response);
+                assertEquals("1", response.getExecutionId());
+                assertEquals("SUCCESS", response.getStatus());
+                assertEquals(pipelineName, response.getPipelineName());
+                assertEquals(runNumber, response.getRunNumber());
+        }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_InvalidPipelineName() {
+                // Arrange
+                String pipelineName = "";
+                Integer runNumber = 1;
+
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNull(response);
+        }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_InvalidRunNumber() {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 0;
+
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNull(response);
+        }
+
+        @Test
+        void testGetExecutionStatusByRunNumber_Exception() {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 1;
+                when(mockExecutionTrackingService.findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNumber))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act
+                PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNull(response);
+        }
+
+        @Test
+        void testGetDetailedStatusByRunNumber_NotFound() {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 999;
+                when(mockExecutionTrackingService.findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNumber))
+                                .thenReturn(Optional.empty());
+
+                // Act
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response = 
+                        pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNull(response);
+        }
+
+        @Test
+        void testGetDetailedStatusByRunNumber_Found() {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 1;
+                PipelineExecution mockPipelineExecution = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, runNumber);
+                mockPipelineExecution.setId(1L);
+                mockPipelineExecution.setGitRepo("https://github.com/company/project");
+
+                StageExecution mockStageExecution = new StageExecution(pipelineName, "build", LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, mockPipelineExecution);
+                mockStageExecution.setId(1L);
+
+                JobExecution job1 = new JobExecution("job-1", "compile", "build", pipelineName,
+                                LocalDateTime.now(), ExecutionStatus.SUCCESS, mockStageExecution);
+                JobExecution job2 = new JobExecution("job-2", "test", "build", pipelineName,
+                                LocalDateTime.now(), ExecutionStatus.RUNNING, mockStageExecution);
+
+                when(mockExecutionTrackingService.findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNumber))
+                                .thenReturn(Optional.of(mockPipelineExecution));
+                when(mockExecutionTrackingService.getStageExecutions(1L))
+                                .thenReturn(Arrays.asList(mockStageExecution));
+                when(mockExecutionTrackingService.getJobExecutions(1L))
+                                .thenReturn(Arrays.asList(job1, job2));
+
+                // Act
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response = 
+                        pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNotNull(response);
+                assertEquals(pipelineName, response.getPipelineName());
+                assertEquals(runNumber, response.getRunNumber());
+                assertEquals("1", response.getExecutionId());
+                assertNotNull(response.getStages());
+                assertEquals(1, response.getStages().size());
+                assertEquals("build", response.getStages().get(0).getStageName());
+                assertNotNull(response.getStages().get(0).getJobs());
+                assertEquals(2, response.getStages().get(0).getJobs().size());
+        }
+
+        @Test
+        void testGetDetailedStatusByRunNumber_InvalidPipelineName() {
+                // Arrange
+                String pipelineName = "";
+                Integer runNumber = 1;
+
+                // Act
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response = 
+                        pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNull(response);
+        }
+
+        @Test
+        void testGetDetailedStatusByRunNumber_InvalidRunNumber() {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNumber = 0;
+
+                // Act
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response = 
+                        pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber);
+
+                // Assert
+                assertNull(response);
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_EmptyResult() {
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                                .thenReturn(new java.util.ArrayList<>());
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        pipelineExecutionService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertTrue(responses.isEmpty());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_Success() {
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                
+                PipelineExecution execution1 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                execution1.setId(1L);
+                execution1.setGitRepo(gitRepo);
+                execution1.setEndTime(LocalDateTime.now());
+
+                PipelineExecution execution2 = new PipelineExecution("pipeline2", LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, 2);
+                execution2.setId(2L);
+                execution2.setGitRepo(gitRepo);
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                                .thenReturn(Arrays.asList(execution1, execution2));
+
+                // Mock getDetailedStatusByRunNumber calls
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed1 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed1.setPipelineName("pipeline1");
+                detailed1.setRunNumber(1);
+                detailed1.setStatus("Success");
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed2 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed2.setPipelineName("pipeline2");
+                detailed2.setRunNumber(2);
+                detailed2.setStatus("Running");
+
+                // We need to mock the internal call to getDetailedStatusByRunNumber
+                // Since it's a public method, we can use doReturn().when() pattern
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                doReturn(detailed1).when(spyService).getDetailedStatusByRunNumber("pipeline1", 1);
+                doReturn(detailed2).when(spyService).getDetailedStatusByRunNumber("pipeline2", 2);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(2, responses.size());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_EmptyRepoUrl() {
+                // Arrange
+                String gitRepo = "";
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        pipelineExecutionService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertTrue(responses.isEmpty());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_Exception() {
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        pipelineExecutionService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertTrue(responses.isEmpty());
+        }
 }
