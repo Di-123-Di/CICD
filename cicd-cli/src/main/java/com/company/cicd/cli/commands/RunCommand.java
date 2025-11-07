@@ -22,7 +22,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Command for running pipeline configurations locally.
@@ -170,9 +172,20 @@ public class RunCommand implements Runnable {
             // directory
             Path workingDirectory = Paths.get(System.getProperty("user.dir"));
 
+            // Determine the Git repository directory for Git metadata
+            // Start from the pipeline file's directory and search upward for .git
+            // This ensures we get the correct Git info for the project being tested,
+            // not the CLI project itself
+            Path pipelineFileDir = resolvedPath.getParent();
+            Path gitRepositoryDir = findGitRepositoryRoot(pipelineFileDir);
+            if (gitRepositoryDir == null) {
+                // Fallback to pipeline file directory if no Git repo found
+                gitRepositoryDir = pipelineFileDir;
+            }
+
             // Validate Git state first - always check for uncommitted changes
-            // Check the directory where the pipeline file is located
-            if (!validateGitState(workingDirectory)) {
+            // Check the Git repository directory where the pipeline file is located
+            if (!validateGitState(gitRepositoryDir)) {
                 return 1;
             }
 
@@ -212,7 +225,8 @@ public class RunCommand implements Runnable {
             }
 
             // Execute the pipeline via Pipeline Service
-            return executePipelineViaService(parseResult.getResult(), jobRequests, workingDirectory);
+            // Pass gitRepositoryDir for Git metadata, but workingDirectory for volume mounts
+            return executePipelineViaService(parseResult.getResult(), jobRequests, workingDirectory, gitRepositoryDir);
 
         } catch (IllegalArgumentException e) {
             System.err.println(colorize("Error: " + e.getMessage(), Ansi.Color.RED));
@@ -294,11 +308,12 @@ public class RunCommand implements Runnable {
      *
      * @param pipelineConfig   the pipeline configuration
      * @param jobRequests      the list of job execution requests
-     * @param workingDirectory the working directory where the pipeline is executed
+     * @param workingDirectory the working directory where the pipeline is executed (for volume mounts)
+     * @param gitRepositoryDir the Git repository directory for Git metadata
      * @return the exit code (0 for success, 1 for failure)
      */
     private int executePipelineViaService(PipelineConfiguration pipelineConfig, List<JobExecutionRequest> jobRequests,
-            Path workingDirectory) {
+            Path workingDirectory, Path gitRepositoryDir) {
         System.out.println(colorize("Starting pipeline execution via Pipeline Service...", Ansi.Color.CYAN));
 
         // Initialize service client if not already set
@@ -322,22 +337,30 @@ public class RunCommand implements Runnable {
             }
 
             // Capture Git metadata
-            // Use working directory (project root) for Git operations
+            // Use gitRepositoryDir (the Git repo where the pipeline file is located) for Git operations
+            // This ensures we get the correct Git info for the project being tested,
+            // not the CLI project itself
             // Git metadata is already displayed in validateGitState, so we only capture it here
             // without redundant verbose output
             String gitHash = null;
             String gitBranch = null;
             String gitRepo = null;
             try {
-                gitHash = GitUtil.getCurrentCommit(workingDirectory);
-                gitBranch = GitUtil.getCurrentBranch(workingDirectory);
-                gitRepo = GitUtil.getRepositoryUrl(workingDirectory);
+                gitHash = GitUtil.getCurrentCommit(gitRepositoryDir);
+                gitBranch = GitUtil.getCurrentBranch(gitRepositoryDir);
+                gitRepo = GitUtil.getRepositoryUrl(gitRepositoryDir);
             } catch (IOException e) {
                 System.err.println(
                         colorize("Warning: Failed to capture Git metadata: " + e.getMessage(), Ansi.Color.YELLOW));
                 if (verbose) {
                     e.printStackTrace();
                 }
+            }
+
+            // Automatically inject git clone for jobs without volumeMounts
+            // This is especially useful for minikube environments where volume mounts don't work
+            if (gitRepo != null && !gitRepo.trim().isEmpty()) {
+                injectGitCloneIfNeeded(jobRequests, gitRepo, gitBranch, gitHash, verbose);
             }
 
             // Send pipeline execution request to service with Git metadata
@@ -542,6 +565,110 @@ public class RunCommand implements Runnable {
                 e.printStackTrace();
             }
             return false;
+        }
+    }
+
+    /**
+     * Finds the Git repository root by searching upward from the given directory.
+     * This method looks for a .git directory and returns the parent directory containing it.
+     *
+     * @param startDir the directory to start searching from
+     * @return the path to the Git repository root, or null if not found
+     */
+    private Path findGitRepositoryRoot(Path startDir) {
+        if (startDir == null) {
+            return null;
+        }
+        Path current = startDir.toAbsolutePath();
+        while (current != null && current.getParent() != null) {
+            Path gitDir = current.resolve(".git");
+            if (java.nio.file.Files.exists(gitDir)) {
+                return current;
+            }
+            current = current.getParent();
+        }
+        return null;
+    }
+
+    /**
+     * Automatically injects git clone commands for jobs that don't have volumeMounts.
+     * This is especially useful for minikube environments where volume mounts don't work.
+     * 
+     * @param jobRequests the list of job execution requests
+     * @param gitRepo the Git repository URL
+     * @param gitBranch the Git branch name (optional)
+     * @param gitHash the Git commit hash (optional)
+     * @param verbose whether to print verbose information
+     */
+    private void injectGitCloneIfNeeded(List<JobExecutionRequest> jobRequests, String gitRepo, String gitBranch,
+            String gitHash, boolean verbose) {
+        if (jobRequests == null || jobRequests.isEmpty()) {
+            return;
+        }
+
+        for (JobExecutionRequest job : jobRequests) {
+            // Skip if job has volumeMounts configured
+            Map<String, String> volumeMounts = job.getVolumeMounts();
+            if (volumeMounts != null && !volumeMounts.isEmpty()) {
+                if (verbose) {
+                    printVerboseInfo("Job '" + job.getJobName() + "' has volumeMounts, skipping git clone injection");
+                }
+                continue;
+            }
+
+            // Check if script already contains git clone
+            List<String> script = job.getScript();
+            if (script != null && !script.isEmpty()) {
+                boolean hasGitClone = script.stream()
+                        .anyMatch(line -> line != null && (line.contains("git clone") || line.contains("git-clone")));
+                if (hasGitClone) {
+                    if (verbose) {
+                        printVerboseInfo("Job '" + job.getJobName() + "' already has git clone, skipping injection");
+                    }
+                    continue;
+                }
+            }
+
+            // Determine working directory for git clone
+            String workingDir = job.getWorkingDirectory();
+            if (workingDir == null || workingDir.trim().isEmpty()) {
+                workingDir = "/workspace";
+            }
+
+            // Build git clone command
+            List<String> gitCloneCommands = new ArrayList<>();
+            
+            // Clean up any existing source directory
+            gitCloneCommands.add("rm -rf " + workingDir + "/source 2>/dev/null || true");
+            
+            // Build git clone command with branch/commit if specified
+            StringBuilder gitCloneCmd = new StringBuilder("git clone");
+            if (gitBranch != null && !gitBranch.trim().isEmpty()) {
+                gitCloneCmd.append(" -b ").append(gitBranch);
+            }
+            gitCloneCmd.append(" ").append(gitRepo).append(" ").append(workingDir).append("/source");
+            
+            gitCloneCommands.add(gitCloneCmd.toString());
+            
+            // If specific commit hash is provided, checkout that commit
+            if (gitHash != null && !gitHash.trim().isEmpty()) {
+                gitCloneCommands.add("cd " + workingDir + "/source && git checkout " + gitHash);
+            }
+            
+            // Change to source directory for subsequent commands
+            gitCloneCommands.add("cd " + workingDir + "/source");
+
+            // Prepend git clone commands to existing script
+            List<String> newScript = new ArrayList<>(gitCloneCommands);
+            if (script != null && !script.isEmpty()) {
+                newScript.addAll(script);
+            }
+            
+            job.setScript(newScript);
+            
+            if (verbose) {
+                printVerboseInfo("Injected git clone for job '" + job.getJobName() + "'");
+            }
         }
     }
 

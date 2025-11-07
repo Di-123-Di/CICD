@@ -413,7 +413,7 @@ rabbitmqadmin declare queue name=cicd.job.queue durable=true arguments='{
 
 ## 7) Send a test job
 
-Important: each `script` item is a full shell command. Avoid volume mounts with Mac paths when using DinD.
+Important: each `script` item is a full shell command. The system automatically injects `git clone` commands, so you don't need to manually add them.
 
 ### 7.1: Simple Echo Job
 
@@ -460,7 +460,7 @@ kubectl -n cicd exec -it deployment/job-executor -c dind -- sh -lc '
 
 ### 7.2: Git Clone Job Example
 
-**Important:** Since volume mounts with Mac paths don't work with DinD, use `git clone` inside the job script to fetch source code.
+**Note:** The system automatically injects `git clone` commands for all jobs, so you don't need to manually add them in your pipeline YAML files.
 
 Here's a complete example of a git-clone job:
 
@@ -483,11 +483,11 @@ rabbitmqadmin publish routing_key=cicd.job.queue properties='{"content_type":"ap
 }'
 ```
 
-**Key points for git-clone jobs:**
-- Use `rm -rf /workspace/source` to clean before cloning (cloning to `/workspace` itself may fail if mounted)
-- Clone to a subdirectory (e.g., `/workspace/source`) instead of directly to `/workspace`
-- Change directory (`cd`) after cloning before running build commands
-- No volume mounts needed - all source code is fetched via `git clone`
+**Note:** The system automatically handles git clone operations. When you write pipeline YAML files, you only need to include your build/test commands. The system will automatically:
+- Clean up any existing source directory
+- Clone the repository to `/workspace/source`
+- Checkout the correct branch and commit
+- Change to the source directory before executing your commands
 
 **Watch the job execution:**
 ```bash
@@ -560,7 +560,7 @@ lsof -ti:8082 | xargs kill -9 2>/dev/null || true
 - **Sidecar Architecture**: DinD runs as a sidecar container in the same Pod as job-executor, sharing the network namespace. This enables `DOCKER_HOST=tcp://localhost:2375` for low-latency communication.
 - **External Services**: PostgreSQL and RabbitMQ are exposed via Kubernetes Services (`postgresql-external` and `rabbitmq-external`) that point to your local Mac using Endpoints. This handles dynamic Minikube IP changes.
 - **DinD security**: The example exposes TCP 2375 without TLS for local development only. Do not use in production.
-- **Volume mounts**: Mac paths (e.g., `/Users/...`) cannot be mounted into containers started by DinD. For local tests, avoid mounts or copy data during the job using `git clone` in the pipeline script. A PVC-based workspace is a future improvement.
+- **Automatic Git Clone**: The system automatically injects `git clone` commands for all jobs, eliminating the need for manual git clone commands in pipeline YAML files. Git repository information is automatically detected from the pipeline file's location.
 - **Probes**: If startup is slow, increase `initialDelaySeconds` in `job-executor.yaml`. Note that probes only apply to the job-executor container, not the DinD sidecar.
 - **Resetting state**: Use `kubectl rollout restart deploy/job-executor` to clear in-memory failure flags. Failed pipeline jobs are automatically removed from the queue.
 - **Viewing logs**: Use `-c dind` or `-c job-executor` to view logs from a specific container, or omit `-c` to see all containers in the Pod.
