@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import;
 public class JobExecutorRabbitMQConfig {
 
     // Constants for magic numbers
+    private static final int INITIAL_CONCURRENT_CONSUMERS = 6;
     private static final int MAX_CONCURRENT_CONSUMERS = 10;
 
     @Autowired
@@ -34,7 +35,7 @@ public class JobExecutorRabbitMQConfig {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(jobMessageConverter);
-        factory.setConcurrentConsumers(1);
+        factory.setConcurrentConsumers(INITIAL_CONCURRENT_CONSUMERS);
         factory.setMaxConcurrentConsumers(MAX_CONCURRENT_CONSUMERS);
         factory.setPrefetchCount(1);
         
