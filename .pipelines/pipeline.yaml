@@ -29,8 +29,6 @@ unit-test:
   - image: "openjdk:21"
   - script:
     - mvn test
-  - needs:
-    - package
 
 # Deploy Staging
 deploy-staging:
@@ -38,5 +36,3 @@ deploy-staging:
   - image: "openjdk:21"
   - script:
     - mvn deploy
-  - needs:
-    - unit-test
