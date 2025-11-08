@@ -20,8 +20,6 @@ test:
   - image: gradle:8.12-jdk21
   - script:
     - gradle test
-  - needs:
-    - compile
 
 # Deploy
 deploy:
@@ -29,5 +27,3 @@ deploy:
   - image: gradle:8.12-jdk21
   - script:
     - gradle deploy
-  - needs:
-    - test

@@ -47,16 +47,12 @@ unit-test:
   - image: "python:3.11"
   - script:
     - echo "Running tests..."
-  - needs:
-    - package
 
 deploy-staging:
   - stage: deploy
   - image: "python:3.11"
   - script:
     - echo "Deploying to staging..."
-  - needs:
-    - unit-test
 EOF
 
     # Create a pipeline file with a different name

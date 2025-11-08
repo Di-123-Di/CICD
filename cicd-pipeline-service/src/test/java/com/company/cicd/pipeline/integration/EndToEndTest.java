@@ -28,14 +28,22 @@ import static org.mockito.Mockito.*;
 
 /**
  * Comprehensive End-to-End Integration Tests
- * Tests the complete system flow: CLI → Pipeline Service → RabbitMQ → Job Executor → PostgreSQL
+ * Tests the complete system flow: CLI → Pipeline Service → RabbitMQ → Job
+ * Executor → PostgreSQL
  */
 @ExtendWith(SpringExtension.class)
 @SpringBootTest
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-    "spring.rabbitmq.host=localhost",
-    "spring.rabbitmq.port=5672"
+        "spring.rabbitmq.host=localhost",
+        "spring.rabbitmq.port=5672",
+        "spring.datasource.url=jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.H2Dialect",
+        "spring.flyway.enabled=false"
 })
 class EndToEndTest {
 
@@ -55,10 +63,9 @@ class EndToEndTest {
     @BeforeEach
     void setUp() {
         pipelineExecutionService = new PipelineExecutionService(
-            rabbitMQJobPublisher, 
-            jobExecutorServiceClient, 
-            executionTrackingService
-        );
+                rabbitMQJobPublisher,
+                jobExecutorServiceClient,
+                executionTrackingService);
 
         // Create comprehensive test pipeline with 2 stages and 4 jobs
         testRequest = createTestPipelineRequest();
@@ -75,29 +82,25 @@ class EndToEndTest {
 
         // Stage 1: Build (2 jobs)
         JobExecutionRequest compileJob = new JobExecutionRequest(
-            "compile-job", "build", "maven:3.8.6-openjdk-11",
-            Arrays.asList("mvn clean compile"),
-            Arrays.asList()
-        );
+                "compile-job", "build", "maven:3.8.6-openjdk-11",
+                Arrays.asList("mvn clean compile"),
+                Arrays.asList());
 
         JobExecutionRequest packageJob = new JobExecutionRequest(
-            "package-job", "build", "maven:3.8.6-openjdk-11",
-            Arrays.asList("mvn package -DskipTests"),
-            Arrays.asList("compile-job")
-        );
+                "package-job", "build", "maven:3.8.6-openjdk-11",
+                Arrays.asList("mvn package -DskipTests"),
+                Arrays.asList("compile-job"));
 
         // Stage 2: Test (2 jobs)
         JobExecutionRequest unitTestJob = new JobExecutionRequest(
-            "unit-test-job", "test", "maven:3.8.6-openjdk-11",
-            Arrays.asList("mvn test"),
-            Arrays.asList("package-job")
-        );
+                "unit-test-job", "test", "maven:3.8.6-openjdk-11",
+                Arrays.asList("mvn test"),
+                Arrays.asList("package-job"));
 
         JobExecutionRequest integrationTestJob = new JobExecutionRequest(
-            "integration-test-job", "test", "maven:3.8.6-openjdk-11",
-            Arrays.asList("mvn verify"),
-            Arrays.asList("unit-test-job")
-        );
+                "integration-test-job", "test", "maven:3.8.6-openjdk-11",
+                Arrays.asList("mvn verify"),
+                Arrays.asList("unit-test-job"));
 
         request.setJobs(Arrays.asList(compileJob, packageJob, unitTestJob, integrationTestJob));
         return request;
@@ -108,29 +111,29 @@ class EndToEndTest {
         // Given - Mock database operations
         PipelineExecution mockPipeline = createMockPipelineExecution(1L, "e2e-test-pipeline");
         when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
-            .thenReturn(mockPipeline);
+                .thenReturn(mockPipeline);
         when(executionTrackingService.findPipelineExecutionById(1L))
-            .thenReturn(Optional.of(mockPipeline));
+                .thenReturn(Optional.of(mockPipeline));
 
         // Mock stage executions
         when(executionTrackingService.createStageExecution(any(), eq("build")))
-            .thenReturn(createMockStageExecution(1L, "build"));
+                .thenReturn(createMockStageExecution(1L, "build"));
         when(executionTrackingService.createStageExecution(any(), eq("test")))
-            .thenReturn(createMockStageExecution(2L, "test"));
+                .thenReturn(createMockStageExecution(2L, "test"));
 
         // Mock job executions - parameters: stageExecutionId, jobId, jobName
         when(executionTrackingService.createJobExecution(any(), any(), eq("compile-job")))
-            .thenReturn(createMockJobExecution(1L, "compile-job"));
+                .thenReturn(createMockJobExecution(1L, "compile-job"));
         when(executionTrackingService.createJobExecution(any(), any(), eq("package-job")))
-            .thenReturn(createMockJobExecution(2L, "package-job"));
+                .thenReturn(createMockJobExecution(2L, "package-job"));
         when(executionTrackingService.createJobExecution(any(), any(), eq("unit-test-job")))
-            .thenReturn(createMockJobExecution(3L, "unit-test-job"));
+                .thenReturn(createMockJobExecution(3L, "unit-test-job"));
         when(executionTrackingService.createJobExecution(any(), any(), eq("integration-test-job")))
-            .thenReturn(createMockJobExecution(4L, "integration-test-job"));
+                .thenReturn(createMockJobExecution(4L, "integration-test-job"));
 
         // Mock RabbitMQ operations
         when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
+                .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -155,28 +158,28 @@ class EndToEndTest {
     void testJobDependencyResolution() {
         // Given - Create jobs with complex dependencies
         JobExecutionRequest jobA = new JobExecutionRequest("job-a", "build", "alpine:latest",
-            Arrays.asList("echo 'Job A'"), Arrays.asList());
+                Arrays.asList("echo 'Job A'"), Arrays.asList());
         JobExecutionRequest jobB = new JobExecutionRequest("job-b", "build", "alpine:latest",
-            Arrays.asList("echo 'Job B'"), Arrays.asList("job-a"));
+                Arrays.asList("echo 'Job B'"), Arrays.asList("job-a"));
         JobExecutionRequest jobC = new JobExecutionRequest("job-c", "test", "alpine:latest",
-            Arrays.asList("echo 'Job C'"), Arrays.asList("job-b"));
+                Arrays.asList("echo 'Job C'"), Arrays.asList("job-b"));
         JobExecutionRequest jobD = new JobExecutionRequest("job-d", "test", "alpine:latest",
-            Arrays.asList("echo 'Job D'"), Arrays.asList("job-c"));
+                Arrays.asList("echo 'Job D'"), Arrays.asList("job-c"));
 
         testRequest.setJobs(Arrays.asList(jobD, jobB, jobA, jobC)); // Out of order
 
         // Mock database operations
         when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
-            .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
+                .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
         when(executionTrackingService.findPipelineExecutionById(1L))
-            .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
+                .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
         when(executionTrackingService.createStageExecution(any(), any()))
-            .thenReturn(createMockStageExecution(1L, "build"));
+                .thenReturn(createMockStageExecution(1L, "build"));
         when(executionTrackingService.createJobExecution(any(), any(), any()))
-            .thenReturn(createMockJobExecution(1L, "test-job"));
+                .thenReturn(createMockJobExecution(1L, "test-job"));
 
         when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
+                .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -184,7 +187,7 @@ class EndToEndTest {
         // Then
         assertNotNull(response);
         assertEquals("READY_FOR_DOCKER", response.getStatus());
-        
+
         // Verify jobs are ordered correctly by dependencies
         var orderedJobs = response.getOrderedJobs();
         assertEquals("job-a", orderedJobs.get(0).getJobName());
@@ -201,22 +204,22 @@ class EndToEndTest {
         PipelineExecution execution3 = createMockPipelineExecution(3L, "e2e-test-pipeline");
 
         when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
-            .thenReturn(execution1)
-            .thenReturn(execution2)
-            .thenReturn(execution3);
+                .thenReturn(execution1)
+                .thenReturn(execution2)
+                .thenReturn(execution3);
 
         when(executionTrackingService.findPipelineExecutionById(any()))
-            .thenReturn(Optional.of(execution1))
-            .thenReturn(Optional.of(execution2))
-            .thenReturn(Optional.of(execution3));
+                .thenReturn(Optional.of(execution1))
+                .thenReturn(Optional.of(execution2))
+                .thenReturn(Optional.of(execution3));
 
         when(executionTrackingService.createStageExecution(any(), any()))
-            .thenReturn(createMockStageExecution(1L, "build"));
+                .thenReturn(createMockStageExecution(1L, "build"));
         when(executionTrackingService.createJobExecution(any(), any(), any()))
-            .thenReturn(createMockJobExecution(1L, "test-job"));
+                .thenReturn(createMockJobExecution(1L, "test-job"));
 
         when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1", "job-2"));
+                .thenReturn(Arrays.asList("job-1", "job-2"));
 
         // When - Execute pipeline 3 times
         var response1 = pipelineExecutionService.executePipeline(testRequest);
@@ -236,20 +239,20 @@ class EndToEndTest {
     void testFailedJobHandling() {
         // Given - Create pipeline with failing job
         JobExecutionRequest failingJob = new JobExecutionRequest("failing-job", "build", "alpine:latest",
-            Arrays.asList("exit 1"), Arrays.asList());
+                Arrays.asList("exit 1"), Arrays.asList());
         testRequest.setJobs(Arrays.asList(failingJob));
 
         when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
-            .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
+                .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
         when(executionTrackingService.findPipelineExecutionById(1L))
-            .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
+                .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
         when(executionTrackingService.createStageExecution(any(), any()))
-            .thenReturn(createMockStageExecution(1L, "build"));
+                .thenReturn(createMockStageExecution(1L, "build"));
         when(executionTrackingService.createJobExecution(any(), any(), any()))
-            .thenReturn(createMockJobExecution(1L, "failing-job"));
+                .thenReturn(createMockJobExecution(1L, "failing-job"));
 
         when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1"));
+                .thenReturn(Arrays.asList("job-1"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -264,16 +267,16 @@ class EndToEndTest {
     void testGitMetadataPersistence() {
         // Given
         when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
-            .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
+                .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
         when(executionTrackingService.findPipelineExecutionById(1L))
-            .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
+                .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
         when(executionTrackingService.createStageExecution(any(), any()))
-            .thenReturn(createMockStageExecution(1L, "build"));
+                .thenReturn(createMockStageExecution(1L, "build"));
         when(executionTrackingService.createJobExecution(any(), any(), any()))
-            .thenReturn(createMockJobExecution(1L, "test-job"));
+                .thenReturn(createMockJobExecution(1L, "test-job"));
 
         when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1"));
+                .thenReturn(Arrays.asList("job-1"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -286,27 +289,26 @@ class EndToEndTest {
 
         // Verify Git metadata is passed to database
         verify(executionTrackingService, times(1)).createPipelineExecution(
-            eq("e2e-test-pipeline"),
-            eq("abc123def456"),
-            eq("main"),
-            eq("https://github.com/test/e2e-repo.git")
-        );
+                eq("e2e-test-pipeline"),
+                eq("abc123def456"),
+                eq("main"),
+                eq("https://github.com/test/e2e-repo.git"));
     }
 
     @Test
     void testTimestampValidation() {
         // Given
         when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
-            .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
+                .thenReturn(createMockPipelineExecution(1L, "e2e-test-pipeline"));
         when(executionTrackingService.findPipelineExecutionById(1L))
-            .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
+                .thenReturn(Optional.of(createMockPipelineExecution(1L, "e2e-test-pipeline")));
         when(executionTrackingService.createStageExecution(any(), any()))
-            .thenReturn(createMockStageExecution(1L, "build"));
+                .thenReturn(createMockStageExecution(1L, "build"));
         when(executionTrackingService.createJobExecution(any(), any(), any()))
-            .thenReturn(createMockJobExecution(1L, "test-job"));
+                .thenReturn(createMockJobExecution(1L, "test-job"));
 
         when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-            .thenReturn(Arrays.asList("job-1"));
+                .thenReturn(Arrays.asList("job-1"));
 
         // When
         var startTime = LocalDateTime.now();

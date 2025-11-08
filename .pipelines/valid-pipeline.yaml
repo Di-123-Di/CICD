@@ -29,8 +29,6 @@ unit-test:
   - image: maven:3.8.6-openjdk-11
   - script:
     - mvn test
-  - needs:
-    - package
 
 # Integration Test
 integration-test:
@@ -39,7 +37,7 @@ integration-test:
   - script:
     - mvn verify
   - needs:
-    - package
+    - unit-test
 
 # Deploy Staging
 deploy-staging:
@@ -47,9 +45,6 @@ deploy-staging:
   - image: maven:3.8.6-openjdk-11
   - script:
     - mvn deploy
-  - needs:
-    - unit-test
-    - integration-test
 
 # Deploy Production
 deploy-production:
@@ -58,5 +53,4 @@ deploy-production:
   - script:
     - mvn deploy -P production
   - needs:
-    - unit-test
-    - integration-test
+    - deploy-staging
