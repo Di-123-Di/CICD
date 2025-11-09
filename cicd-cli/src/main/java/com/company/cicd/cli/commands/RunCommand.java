@@ -34,12 +34,6 @@ import java.util.Map;
 @Command(name = "run", description = "Run a pipeline configuration locally", mixinStandardHelpOptions = true)
 public class RunCommand implements Runnable {
 
-    private static final int POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
-    private static final int TIMEOUT_MINUTES = 10;
-    private static final int SECONDS_PER_MINUTE = 60;
-    private static final int MILLIS_PER_SECOND = 1000;
-    private static final long TIMEOUT_MS = TIMEOUT_MINUTES * SECONDS_PER_MINUTE * MILLIS_PER_SECOND;
-
     @Option(names = {
             "--name" }, description = "Name of the pipeline to run (must be defined in .pipelines/ directory)")
     String pipelineName;
@@ -363,6 +357,9 @@ public class RunCommand implements Runnable {
                 injectGitCloneIfNeeded(jobRequests, gitRepo, gitBranch, gitHash, verbose);
             }
 
+            // Extract stages order from pipeline configuration
+            List<String> stagesOrder = extractStagesOrder(pipelineConfig);
+
             // Send pipeline execution request to service with Git metadata
             // Use pipeline file's directory as the base working directory, but let jobs
             // override with their own
@@ -374,6 +371,7 @@ public class RunCommand implements Runnable {
             request.setGitHash(gitHash);
             request.setGitBranch(gitBranch);
             request.setGitRepo(gitRepo);
+            request.setStages(stagesOrder);
 
             System.out.println(colorize("Sending pipeline to Pipeline Service for job ordering...", Ansi.Color.YELLOW));
             PipelineExecutionResponse response = client.executePipeline(request);
@@ -588,6 +586,54 @@ public class RunCommand implements Runnable {
             current = current.getParent();
         }
         return null;
+    }
+
+    /**
+     * Extracts the stages order from pipeline configuration.
+     * Stages are returned in the order they appear in the YAML file.
+     * 
+     * @param pipelineConfig the pipeline configuration
+     * @return list of stage names in order
+     */
+    private List<String> extractStagesOrder(PipelineConfiguration pipelineConfig) {
+        List<String> stagesOrder = new ArrayList<>();
+        
+        // Try to get stages from getStagesRaw() first (may be List<String>)
+        Object stagesRaw = pipelineConfig.getStagesRaw();
+        if (stagesRaw instanceof List) {
+            List<?> stagesList = (List<?>) stagesRaw;
+            if (!stagesList.isEmpty()) {
+                // Check if it's a list of strings
+                if (stagesList.get(0) instanceof String) {
+                    @SuppressWarnings("unchecked")
+                    List<String> stringStages = (List<String>) stagesList;
+                    return new ArrayList<>(stringStages);
+                }
+                // If it's a list of Stage objects, extract names in order
+                if (stagesList.get(0) instanceof com.company.cicd.common.model.Stage) {
+                    @SuppressWarnings("unchecked")
+                    List<com.company.cicd.common.model.Stage> stageObjects = (List<com.company.cicd.common.model.Stage>) stagesList;
+                    for (com.company.cicd.common.model.Stage stage : stageObjects) {
+                        if (stage != null && stage.getName() != null) {
+                            stagesOrder.add(stage.getName());
+                        }
+                    }
+                    return stagesOrder;
+                }
+            }
+        }
+        
+        // Fallback: extract from getStages() if available
+        List<com.company.cicd.common.model.Stage> stages = pipelineConfig.getStages();
+        if (stages != null && !stages.isEmpty()) {
+            for (com.company.cicd.common.model.Stage stage : stages) {
+                if (stage != null && stage.getName() != null) {
+                    stagesOrder.add(stage.getName());
+                }
+            }
+        }
+        
+        return stagesOrder;
     }
 
     /**

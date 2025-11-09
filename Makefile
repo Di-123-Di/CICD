@@ -29,7 +29,7 @@ help:
 	@echo "  k8s-down       : Deletes K8s resources (deployments, services, configmaps,"
 	@echo "                   secrets, namespaces) and releases ports."
 	@echo "  k8s-smoke      : Runs a complete smoke test: sets up environment (k8s-up),"
-	@echo "                   publishes a sample git-clone job, and tails logs."
+	@echo "                   publishes a sample pipeline job, and tails logs."
 	@echo "  k8s-smoke-only : Runs smoke test only (assumes k8s-up was already executed)."
 	@echo "  clean-minikube : Stops and deletes the Minikube cluster for a fresh start."
 	@echo "  clean          : Cleans up build artifacts."
@@ -167,23 +167,23 @@ k8s-smoke-only:
 	fi
 	@echo "✅ CLI is ready"
 	@echo ""
-	@echo "--- [k8s-smoke] 3. Creating sample git-clone pipeline YAML ---"
+	@echo "--- [k8s-smoke] 3. Creating sample pipeline YAML ---"
 	@echo "pipeline:" > $(SAMPLE_PIPELINE_FILE)
 	@echo "  name: \"$(SAMPLE_PIPELINE_NAME)\"" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "  description: \"A sample pipeline for K8s smoke testing with git clone\"" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "  stages:" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "    - build" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  description: \"A sample pipeline for K8s smoke testing\"" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "git-clone-build:" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "stages:" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  - build" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "smoke-test-build:" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "  stage: build" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "  image: maven:3.9-eclipse-temurin-17" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "  workingDirectory: \"/workspace\"" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "  script:" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "    - echo \"Starting git clone build job...\"" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "    - rm -rf /workspace/source 2>/dev/null || true" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "    - git clone $(SMOKE_TEST_REPO) /workspace/source" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - echo \"Starting smoke test build job...\"" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "    - cd /workspace/source" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "    - mvn -B clean install -DskipTests -T 1C" >> $(SAMPLE_PIPELINE_FILE)
-	@echo "    - echo \"Git clone build job completed successfully.\"" >> $(SAMPLE_PIPELINE_FILE)
+	@echo "    - echo \"Smoke test build job completed successfully.\"" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "  needs: []" >> $(SAMPLE_PIPELINE_FILE)
 	@echo "✅ Sample pipeline YAML created at $(SAMPLE_PIPELINE_FILE)"
 	@echo ""
