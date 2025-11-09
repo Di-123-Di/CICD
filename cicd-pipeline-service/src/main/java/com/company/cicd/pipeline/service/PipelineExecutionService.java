@@ -566,10 +566,12 @@ public class PipelineExecutionService implements JobStatusUpdateService {
 
     /**
      * Get pipeline runs by repository URL.
-     * Returns all pipeline runs configured for this repository.
+     * For each pipeline in the repository:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
      * 
      * @param gitRepo the git repository URL
-     * @return list of detailed pipeline status responses for all runs
+     * @return list of detailed pipeline status responses
      */
     public List<DetailedPipelineStatusResponse> getPipelineRunsByRepository(String gitRepo) {
         logger.debug("Retrieving pipeline runs for repository: {}", gitRepo);
@@ -604,39 +606,69 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 return new ArrayList<>();
             }
 
-            // Check if there are any actively executing runs (endTime == null means still running)
-            boolean hasActiveRuns = executions.stream().anyMatch(e -> e.getEndTime() == null);
+            // Group executions by pipeline name
+            // For each pipeline:
+            //   - If there are actively running runs, return all actively running runs
+            //   - If there are no actively running runs, return the latest completed run
+            Map<String, List<PipelineExecution>> executionsByPipeline = new java.util.LinkedHashMap<>();
+            for (PipelineExecution execution : executions) {
+                String pipelineName = execution.getPipelineName();
+                executionsByPipeline.computeIfAbsent(pipelineName, k -> new ArrayList<>()).add(execution);
+            }
             
-            List<PipelineExecution> executionsToReturn;
+            List<PipelineExecution> executionsToReturn = new ArrayList<>();
             
-            if (hasActiveRuns) {
-                // Case 1: There are actively executing runs - return all runs
-                logger.debug("Found actively executing runs, returning all {} runs", executions.size());
-                executionsToReturn = new ArrayList<>(executions);
-            } else {
-                // Case 2: No actively executing runs - return only the most recently completed run for each pipeline
-                logger.debug("No actively executing runs found, returning most recently completed run for each pipeline");
-                Map<String, PipelineExecution> latestCompletedByPipeline = new java.util.HashMap<>();
+            for (Map.Entry<String, List<PipelineExecution>> entry : executionsByPipeline.entrySet()) {
+                String pipelineName = entry.getKey();
+                List<PipelineExecution> pipelineExecutions = entry.getValue();
                 
-                for (PipelineExecution execution : executions) {
-                    String pipelineName = execution.getPipelineName();
-                    PipelineExecution existing = latestCompletedByPipeline.get(pipelineName);
-                    
-                    if (existing == null) {
-                        latestCompletedByPipeline.put(pipelineName, execution);
+                // Separate active runs (endTime == null) from completed runs
+                List<PipelineExecution> activeRuns = new ArrayList<>();
+                List<PipelineExecution> completedRuns = new ArrayList<>();
+                
+                for (PipelineExecution execution : pipelineExecutions) {
+                    if (execution.getEndTime() == null) {
+                        // Actively running (endTime is null)
+                        activeRuns.add(execution);
                     } else {
-                        // Prefer higher run number (newer run)
-                        Integer runNo1 = execution.getRunNo();
-                        Integer runNo2 = existing.getRunNo();
-                        if (runNo1 != null && runNo2 != null && runNo1 > runNo2) {
-                            latestCompletedByPipeline.put(pipelineName, execution);
-                        } else if (runNo1 != null && runNo2 == null) {
-                            latestCompletedByPipeline.put(pipelineName, execution);
-                        }
+                        // Completed run
+                        completedRuns.add(execution);
                     }
                 }
                 
-                executionsToReturn = new ArrayList<>(latestCompletedByPipeline.values());
+                if (!activeRuns.isEmpty()) {
+                    // Case 1: Pipeline has actively running runs - return all active runs
+                    logger.debug("Pipeline '{}' has {} actively running runs, returning all active runs", 
+                                pipelineName, activeRuns.size());
+                    executionsToReturn.addAll(activeRuns);
+                } else {
+                    // Case 2: Pipeline has no actively running runs - return the latest completed run
+                    if (!completedRuns.isEmpty()) {
+                        // Find the latest completed run (highest run number, or most recent by time)
+                        PipelineExecution latestCompleted = completedRuns.get(0);
+                        for (PipelineExecution execution : completedRuns) {
+                            Integer runNo1 = execution.getRunNo();
+                            Integer runNo2 = latestCompleted.getRunNo();
+                            
+                            // Prefer higher run number (newer run)
+                            if (runNo1 != null && runNo2 != null && runNo1 > runNo2) {
+                                latestCompleted = execution;
+                            } else if (runNo1 != null && runNo2 == null) {
+                                latestCompleted = execution;
+                            } else if (runNo1 == null && runNo2 == null) {
+                                // If both have null run numbers, prefer more recent end time
+                                if (execution.getEndTime() != null && latestCompleted.getEndTime() != null) {
+                                    if (execution.getEndTime().isAfter(latestCompleted.getEndTime())) {
+                                        latestCompleted = execution;
+                                    }
+                                }
+                            }
+                        }
+                        logger.debug("Pipeline '{}' has no active runs, returning latest completed run #{}", 
+                                    pipelineName, latestCompleted.getRunNo());
+                        executionsToReturn.add(latestCompleted);
+                    }
+                }
             }
             
             // Sort executions by pipeline name, then by run number (descending) for better display order
@@ -675,6 +707,116 @@ public class PipelineExecutionService implements JobStatusUpdateService {
 
         } catch (Exception e) {
             logger.error("Error retrieving pipeline runs for repository: {}", gitRepo, e);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * Get pipeline runs by pipeline name.
+     * For the specified pipeline:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
+     * 
+     * @param pipelineName the pipeline name
+     * @return list of detailed pipeline status responses
+     */
+    public List<DetailedPipelineStatusResponse> getPipelineRunsByPipelineName(String pipelineName) {
+        logger.debug("Retrieving pipeline runs for pipeline: {}", pipelineName);
+
+        try {
+            if (pipelineName == null || pipelineName.trim().isEmpty()) {
+                logger.warn("Pipeline name cannot be null or empty");
+                return new ArrayList<>();
+            }
+
+            List<PipelineExecution> executions = executionTrackingService.getPipelineExecutions(pipelineName);
+
+            if (executions.isEmpty()) {
+                logger.debug("No pipeline executions found for pipeline: {}", pipelineName);
+                return new ArrayList<>();
+            }
+
+            // Separate active runs (endTime == null) from completed runs
+            List<PipelineExecution> activeRuns = new ArrayList<>();
+            List<PipelineExecution> completedRuns = new ArrayList<>();
+
+            for (PipelineExecution execution : executions) {
+                if (execution.getEndTime() == null) {
+                    // Actively running (endTime is null)
+                    activeRuns.add(execution);
+                } else {
+                    // Completed run
+                    completedRuns.add(execution);
+                }
+            }
+
+            List<PipelineExecution> executionsToReturn = new ArrayList<>();
+
+            if (!activeRuns.isEmpty()) {
+                // Case 1: Pipeline has actively running runs - return all active runs
+                logger.debug("Pipeline '{}' has {} actively running runs, returning all active runs", 
+                            pipelineName, activeRuns.size());
+                executionsToReturn.addAll(activeRuns);
+            } else {
+                // Case 2: Pipeline has no actively running runs - return the latest completed run
+                if (!completedRuns.isEmpty()) {
+                    // Find the latest completed run (highest run number, or most recent by time)
+                    PipelineExecution latestCompleted = completedRuns.get(0);
+                    for (PipelineExecution execution : completedRuns) {
+                        Integer runNo1 = execution.getRunNo();
+                        Integer runNo2 = latestCompleted.getRunNo();
+                        
+                        // Prefer higher run number (newer run)
+                        if (runNo1 != null && runNo2 != null && runNo1 > runNo2) {
+                            latestCompleted = execution;
+                        } else if (runNo1 != null && runNo2 == null) {
+                            latestCompleted = execution;
+                        } else if (runNo1 == null && runNo2 == null) {
+                            // If both have null run numbers, prefer more recent end time
+                            if (execution.getEndTime() != null && latestCompleted.getEndTime() != null) {
+                                if (execution.getEndTime().isAfter(latestCompleted.getEndTime())) {
+                                    latestCompleted = execution;
+                                }
+                            }
+                        }
+                    }
+                    logger.debug("Pipeline '{}' has no active runs, returning latest completed run #{}", 
+                                pipelineName, latestCompleted.getRunNo());
+                    executionsToReturn.add(latestCompleted);
+                }
+            }
+
+            // Sort executions by run number (descending) for better display order
+            executionsToReturn.sort((e1, e2) -> {
+                Integer runNo1 = e1.getRunNo();
+                Integer runNo2 = e2.getRunNo();
+                if (runNo1 == null && runNo2 == null) {
+                    return 0;
+                }
+                if (runNo1 == null) {
+                    return 1;
+                }
+                if (runNo2 == null) {
+                    return -1;
+                }
+                return runNo2.compareTo(runNo1);
+            });
+
+            // Convert executions to detailed status responses
+            List<DetailedPipelineStatusResponse> responses = new ArrayList<>();
+            for (PipelineExecution execution : executionsToReturn) {
+                DetailedPipelineStatusResponse detailedStatus = getDetailedStatusByRunNumber(
+                        execution.getPipelineName(), execution.getRunNo());
+                if (detailedStatus != null) {
+                    responses.add(detailedStatus);
+                }
+            }
+
+            logger.debug("Returning {} pipeline runs for pipeline: {}", responses.size(), pipelineName);
+            return responses;
+
+        } catch (Exception e) {
+            logger.error("Error retrieving pipeline runs for pipeline: {}", pipelineName, e);
             return new ArrayList<>();
         }
     }

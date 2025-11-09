@@ -46,6 +46,7 @@ This single command will:
 
 ---
 
+
 ## Step 2: Start Pipeline Service
 
 ### Terminal 1: Start Pipeline Service
@@ -82,8 +83,17 @@ The port-forward runs continuously in the background and won't exit automaticall
 You can run the pipeline from any directory. The system automatically detects the Git repository from the pipeline file's location.
 
 ```bash
+# Run multiple pipelines in parallel (replace with your own pipeline file names)
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline-1.yaml & \
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline-2.yaml & \
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline-3.yaml & \
+wait
+```
 
-./cicd run --file <TEST_PROJECT_PATH>/.pipelines/test-pipeline.yaml
+Or run them separately:
+
+```bash
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline.yaml
 ```
 
 **Note:** You should use `workingDirectory: "/workspace"` (not `/workspace/source`) in your pipeline YAML.
@@ -110,8 +120,8 @@ There are two methods to query a specific pipeline run:
 **Method 1: Using pipeline file path**
 
 ```bash
-# Use absolute path
-./cicd status <TEST_PROJECT_PATH>/.pipelines/test-pipeline.yaml --run <RUN_NUMBER>
+# Use absolute path (replace with your own pipeline file name)
+./cicd status <TEST_PROJECT_PATH>/.pipelines/your-pipeline.yaml --run <RUN_NUMBER>
 ```
 
 **Note:** The system automatically detects Git information from the pipeline file's location. The Git repository is found by searching upward from the pipeline file's directory.
@@ -124,25 +134,6 @@ There are two methods to query a specific pipeline run:
 
 **Note:** Method 2 finds the pipeline by name. The pipeline name comes from the `pipeline.name` field in the YAML file. If `<PIPELINE_NAME>` is a separate repository, the system looks it up by name in the database.
 
-**Example Output Format:**
-```
-build:
-    status: Success
-    compile:
-        status: Success
-    package:
-        status: Success
-test:
-    status: Running
-    unittests:
-        status: Success
-    integration-tests:
-        status: Running
-    maven-test:
-        status: Success
-    security-scan:
-        status: Pending
-```
 
 ---
 
@@ -151,8 +142,6 @@ test:
 ### Terminal 2: Monitor Job Executor Logs
 
 ```bash
-# View recent logs
-kubectl -n cicd logs deploy/job-executor -c job-executor --tail=200
 
 # Monitor logs in real-time
 kubectl -n cicd logs deploy/job-executor -c job-executor -f --tail=200
@@ -305,11 +294,14 @@ cd <PROJECT_ROOT>
 make k8s-smoke
 ```
 
+**Note:** `make k8s-smoke` automatically runs `make k8s-up` to set up the environment before running the smoke test. You don't need to run `make k8s-up` separately.
+
 **To run smoke test only** (assuming environment is already set up with `make k8s-up`):
 ```bash
 cd <PROJECT_ROOT>
 make k8s-smoke-only
 ```
+
 ---
 
 ## Quick Cleanup
@@ -396,5 +388,5 @@ lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 | xargs kill -9 2>/dev/null |
 
 ## Related Documentation
 
-- **[README.md](README.md)** - Complete Minikube deployment runbook
+- **[Test-Guide.md](Test-Guide.md)** - Testing workflows and smoke tests
 - **[Di's Guide.md](Di's Guide.md)** - Personal deployment guide with specific configurations

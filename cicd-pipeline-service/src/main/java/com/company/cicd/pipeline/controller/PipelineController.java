@@ -325,10 +325,12 @@ public class PipelineController {
 
     /**
      * Get pipeline runs by repository URL.
-     * Returns all pipeline runs configured for this repository.
+     * For each pipeline in the repository:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
      * 
      * @param repo the git repository URL (query parameter)
-     * @return list of detailed pipeline status responses for all runs
+     * @return list of detailed pipeline status responses
      */
     @GetMapping("/status")
     public ResponseEntity<List<DetailedPipelineStatusResponse>> getPipelineRunsByRepository(
@@ -346,6 +348,35 @@ public class PipelineController {
 
         } catch (Exception e) {
             logger.error("Error getting pipeline runs for repository: {}", repo, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new java.util.ArrayList<>());
+        }
+    }
+
+    /**
+     * Get pipeline runs by pipeline name.
+     * For the specified pipeline:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
+     * 
+     * @param pipelineName the pipeline name (query parameter)
+     * @return list of detailed pipeline status responses
+     */
+    @GetMapping("/status/pipeline")
+    public ResponseEntity<List<DetailedPipelineStatusResponse>> getPipelineRunsByPipelineName(
+            @RequestParam("name") String pipelineName) {
+
+        logger.debug("Getting pipeline runs for pipeline: {}", pipelineName);
+
+        try {
+            if (pipelineName == null || pipelineName.trim().isEmpty()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new java.util.ArrayList<>());
+            }
+
+            List<DetailedPipelineStatusResponse> responses = pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName);
+            return ResponseEntity.ok(responses);
+
+        } catch (Exception e) {
+            logger.error("Error getting pipeline runs for pipeline: {}", pipelineName, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(new java.util.ArrayList<>());
         }
     }

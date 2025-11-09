@@ -141,17 +141,34 @@ public class StatusCommand implements Runnable {
                 return handleRepositoryQuery(client, repoUrl);
             }
 
+            // Validate run number if provided
+            if (runNumber != null && runNumber <= 0) {
+                System.err.println(colorize("Error: Run number must be a positive integer", Ansi.Color.RED));
+                System.err.println("Usage: cicd status <pipelineFile> --run <runNumber>");
+                System.err.println("   or: cicd status <pipelineName> --run <runNumber>");
+                System.err.println("Example: cicd status /path/to/project/.pipelines/ci.yaml --run 5");
+                return 1;
+            }
+
             // Handle specific run number query
             if (runNumber != null && runNumber > 0) {
                 return handleSpecificRunQuery(client, runNumber);
             }
 
+            // Handle pipeline file/name without --run: query all active runs or latest completed run
+            if (filePathOrPipelineName != null && !filePathOrPipelineName.trim().isEmpty()) {
+                return handlePipelineQuery(client, filePathOrPipelineName);
+            }
+
             // If no options provided, show usage
-            System.err.println(colorize("Error: Either --repo or --run option must be provided", Ansi.Color.RED));
+            System.err.println(colorize("Error: Either --repo, --run option, or pipeline file/name must be provided", Ansi.Color.RED));
             System.err.println("Usage: cicd status --repo <repositoryUrl>");
             System.err.println("   or: cicd status <pipelineFile> --run <runNumber>");
+            System.err.println("   or: cicd status <pipelineFile>");
+            System.err.println("   or: cicd status <pipelineName>");
             System.err.println("Example: cicd status --repo https://github.com/company/project");
             System.err.println("   or: cicd status .pipelines/ci.yaml --run 5");
+            System.err.println("   or: cicd status .pipelines/ci.yaml");
             return 1;
 
         } catch (IllegalArgumentException e) {
@@ -207,6 +224,73 @@ public class StatusCommand implements Runnable {
                 System.out.println(colorize("Pipeline: " + pipelineName + " (Run #" + runNumber + ")", Ansi.Color.CYAN));
             } else if (pipelineName != null) {
                 System.out.println(colorize("Pipeline: " + pipelineName, Ansi.Color.CYAN));
+            }
+            
+            displayDetailedStatus(response);
+            System.out.println(); // Add spacing between pipeline runs
+        }
+
+        return 0;
+    }
+
+    /**
+     * Handles querying pipeline runs by pipeline file or name (without --run option).
+     * For the specified pipeline:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
+     *
+     * @param client the pipeline service client
+     * @param filePathOrPipelineName the pipeline file path or pipeline name
+     * @return the exit code
+     */
+    private int handlePipelineQuery(PipelineServiceClient client, String filePathOrPipelineName) throws IOException {
+        String pipelineName = null;
+
+        // Try to get pipeline name from file path if provided
+        if (filePathOrPipelineName != null && !filePathOrPipelineName.trim().isEmpty()) {
+            try {
+                Path resolvedPath = resolveFilePath(filePathOrPipelineName);
+                ValidationResult<PipelineConfiguration> parseResult = yamlParser.parseFileWithLocation(resolvedPath.toString());
+                if (parseResult.isValid() && parseResult.getResult() != null) {
+                    pipelineName = parseResult.getResult().getName();
+                } else {
+                    // If file parsing fails, treat it as a pipeline name
+                    pipelineName = filePathOrPipelineName;
+                }
+            } catch (Exception e) {
+                // If file doesn't exist or can't be parsed, treat it as a pipeline name
+                pipelineName = filePathOrPipelineName;
+            }
+        }
+
+        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+            System.err.println(colorize("Error: Pipeline name or file path is required", Ansi.Color.RED));
+            System.err.println("Usage: cicd status <pipelineFile>");
+            System.err.println("   or: cicd status <pipelineName>");
+            System.err.println("Example: cicd status /path/to/project/.pipelines/ci.yaml");
+            return 1;
+        }
+
+        if (verbose) {
+            printVerboseInfo("Querying pipeline runs for pipeline: " + pipelineName);
+        }
+
+        List<DetailedPipelineStatusResponse> responses = client.getPipelineRunsByPipelineName(pipelineName);
+
+        if (responses == null || responses.isEmpty()) {
+            System.out.println(colorize("No pipeline runs found for pipeline: " + pipelineName, Ansi.Color.YELLOW));
+            return 0;
+        }
+
+        // Display status for each pipeline run
+        for (DetailedPipelineStatusResponse response : responses) {
+            // Display pipeline name and run number header
+            String responsePipelineName = response.getPipelineName();
+            Integer runNumber = response.getRunNumber();
+            if (responsePipelineName != null && runNumber != null) {
+                System.out.println(colorize("Pipeline: " + responsePipelineName + " (Run #" + runNumber + ")", Ansi.Color.CYAN));
+            } else if (responsePipelineName != null) {
+                System.out.println(colorize("Pipeline: " + responsePipelineName, Ansi.Color.CYAN));
             }
             
             displayDetailedStatus(response);

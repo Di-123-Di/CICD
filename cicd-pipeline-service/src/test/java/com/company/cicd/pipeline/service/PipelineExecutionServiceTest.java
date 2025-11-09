@@ -14,6 +14,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -977,7 +978,7 @@ class PipelineExecutionServiceTest {
 
         @Test
         void testGetPipelineRunsByRepository_WithActiveRuns() {
-                // Test Case 1: Has actively executing runs - return all runs
+                // Test Case 1: Pipeline has actively executing runs - return all active runs only
                 // Arrange
                 String gitRepo = "https://github.com/company/project";
                 
@@ -988,15 +989,21 @@ class PipelineExecutionServiceTest {
                 execution1.setEndTime(null); // Still running
 
                 PipelineExecution execution2 = new PipelineExecution("pipeline1", LocalDateTime.now(),
-                                ExecutionStatus.SUCCESS, 2);
+                                ExecutionStatus.RUNNING, 2);
                 execution2.setId(2L);
                 execution2.setGitRepo(gitRepo);
-                execution2.setEndTime(LocalDateTime.now()); // Completed
+                execution2.setEndTime(null); // Still running
+
+                PipelineExecution execution3 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 3);
+                execution3.setId(3L);
+                execution3.setGitRepo(gitRepo);
+                execution3.setEndTime(LocalDateTime.now()); // Completed
 
                 when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
-                                .thenReturn(Arrays.asList(execution1, execution2));
+                                .thenReturn(Arrays.asList(execution1, execution2, execution3));
 
-                // Mock getDetailedStatusByRunNumber calls using spy
+                // Mock getDetailedStatusByRunNumber calls using spy - should only be called for active runs
                 PipelineExecutionService spyService = spy(pipelineExecutionService);
                 com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed1 = 
                         new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
@@ -1008,7 +1015,7 @@ class PipelineExecutionServiceTest {
                         new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
                 detailed2.setPipelineName("pipeline1");
                 detailed2.setRunNumber(2);
-                detailed2.setStatus("Success");
+                detailed2.setStatus("Running");
 
                 doReturn(detailed1).when(spyService).getDetailedStatusByRunNumber("pipeline1", 1);
                 doReturn(detailed2).when(spyService).getDetailedStatusByRunNumber("pipeline1", 2);
@@ -1019,7 +1026,10 @@ class PipelineExecutionServiceTest {
 
                 // Assert
                 assertNotNull(responses);
-                assertEquals(2, responses.size()); // Should return all runs when there are active runs
+                assertEquals(2, responses.size()); // Should return only active runs (1 and 2), not completed run (3)
+                // Results are sorted by run number descending (newest first), so run 2 comes before run 1
+                assertEquals(2, responses.get(0).getRunNumber());
+                assertEquals(1, responses.get(1).getRunNumber());
         }
 
         @Test
@@ -1261,6 +1271,249 @@ class PipelineExecutionServiceTest {
                 // Assert
                 assertNotNull(responses);
                 assertEquals(2, responses.size()); // Should return latest for each pipeline
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_MultiplePipelines_MixedActiveAndCompleted() {
+                // Test: Multiple pipelines, some with active runs, some without
+                // Should return all active runs for pipelines with active runs,
+                // and latest completed run for pipelines without active runs
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                
+                // Pipeline1: Has active runs
+                PipelineExecution exec1Active = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, 5);
+                exec1Active.setId(1L);
+                exec1Active.setGitRepo(gitRepo);
+                exec1Active.setEndTime(null); // Still running
+
+                PipelineExecution exec1Active2 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, 6);
+                exec1Active2.setId(2L);
+                exec1Active2.setGitRepo(gitRepo);
+                exec1Active2.setEndTime(null); // Still running
+
+                PipelineExecution exec1Completed = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 4);
+                exec1Completed.setId(3L);
+                exec1Completed.setGitRepo(gitRepo);
+                exec1Completed.setEndTime(LocalDateTime.now()); // Completed
+
+                // Pipeline2: No active runs, has completed runs
+                PipelineExecution exec2Completed1 = new PipelineExecution("pipeline2", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                exec2Completed1.setId(4L);
+                exec2Completed1.setGitRepo(gitRepo);
+                exec2Completed1.setEndTime(LocalDateTime.now());
+
+                PipelineExecution exec2Completed2 = new PipelineExecution("pipeline2", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 3); // Latest for pipeline2
+                exec2Completed2.setId(5L);
+                exec2Completed2.setGitRepo(gitRepo);
+                exec2Completed2.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                        .thenReturn(Arrays.asList(exec1Active, exec1Active2, exec1Completed, 
+                                                  exec2Completed1, exec2Completed2));
+
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                
+                // Mock responses for pipeline1 active runs
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed1Active1 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed1Active1.setPipelineName("pipeline1");
+                detailed1Active1.setRunNumber(5);
+                detailed1Active1.setStatus("Running");
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed1Active2 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed1Active2.setPipelineName("pipeline1");
+                detailed1Active2.setRunNumber(6);
+                detailed1Active2.setStatus("Running");
+
+                // Mock response for pipeline2 latest completed run
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed2Latest = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed2Latest.setPipelineName("pipeline2");
+                detailed2Latest.setRunNumber(3);
+                detailed2Latest.setStatus("Success");
+
+                doReturn(detailed1Active1).when(spyService).getDetailedStatusByRunNumber("pipeline1", 5);
+                doReturn(detailed1Active2).when(spyService).getDetailedStatusByRunNumber("pipeline1", 6);
+                doReturn(detailed2Latest).when(spyService).getDetailedStatusByRunNumber("pipeline2", 3);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(3, responses.size()); // Should return 2 active runs for pipeline1 + 1 latest for pipeline2
+                
+                // Verify pipeline1 active runs are included
+                boolean hasPipeline1Run5 = responses.stream()
+                        .anyMatch(r -> "pipeline1".equals(r.getPipelineName()) && r.getRunNumber() == 5);
+                boolean hasPipeline1Run6 = responses.stream()
+                        .anyMatch(r -> "pipeline1".equals(r.getPipelineName()) && r.getRunNumber() == 6);
+                assertTrue(hasPipeline1Run5, "Should include pipeline1 run 5 (active)");
+                assertTrue(hasPipeline1Run6, "Should include pipeline1 run 6 (active)");
+                
+                // Verify pipeline2 latest completed run is included
+                boolean hasPipeline2Run3 = responses.stream()
+                        .anyMatch(r -> "pipeline2".equals(r.getPipelineName()) && r.getRunNumber() == 3);
+                assertTrue(hasPipeline2Run3, "Should include pipeline2 run 3 (latest completed)");
+                
+                // Verify pipeline1 completed run is NOT included
+                boolean hasPipeline1Run4 = responses.stream()
+                        .anyMatch(r -> "pipeline1".equals(r.getPipelineName()) && r.getRunNumber() == 4);
+                assertFalse(hasPipeline1Run4, "Should NOT include pipeline1 run 4 (completed, not latest)");
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_WithActiveRuns() {
+                // Test: Pipeline has actively running runs - return all active runs only
+                // Arrange
+                String pipelineName = "test-pipeline";
+                
+                PipelineExecution execution1 = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, 1);
+                execution1.setId(1L);
+                execution1.setEndTime(null); // Still running
+
+                PipelineExecution execution2 = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, 2);
+                execution2.setId(2L);
+                execution2.setEndTime(null); // Still running
+
+                PipelineExecution execution3 = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 3);
+                execution3.setId(3L);
+                execution3.setEndTime(LocalDateTime.now()); // Completed
+
+                when(mockExecutionTrackingService.getPipelineExecutions(pipelineName))
+                                .thenReturn(Arrays.asList(execution1, execution2, execution3));
+
+                // Mock getDetailedStatusByRunNumber calls using spy - should only be called for active runs
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed1 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed1.setPipelineName(pipelineName);
+                detailed1.setRunNumber(1);
+                detailed1.setStatus("Running");
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed2 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed2.setPipelineName(pipelineName);
+                detailed2.setRunNumber(2);
+                detailed2.setStatus("Running");
+
+                doReturn(detailed1).when(spyService).getDetailedStatusByRunNumber(pipelineName, 1);
+                doReturn(detailed2).when(spyService).getDetailedStatusByRunNumber(pipelineName, 2);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByPipelineName(pipelineName);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(2, responses.size()); // Should return only active runs (1 and 2), not completed run (3)
+                // Results are sorted by run number descending (newest first), so run 2 comes before run 1
+                assertEquals(2, responses.get(0).getRunNumber());
+                assertEquals(1, responses.get(1).getRunNumber());
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_NoActiveRuns_ReturnsLatestCompleted() {
+                // Test: Pipeline has no actively running runs - return latest completed run
+                // Arrange
+                String pipelineName = "test-pipeline";
+                
+                PipelineExecution execution1 = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                execution1.setId(1L);
+                execution1.setEndTime(LocalDateTime.now());
+
+                PipelineExecution execution2 = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 3); // Higher run number
+                execution2.setId(2L);
+                execution2.setEndTime(LocalDateTime.now());
+
+                PipelineExecution execution3 = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 2); // Lower run number
+                execution3.setId(3L);
+                execution3.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutions(pipelineName))
+                                .thenReturn(Arrays.asList(execution1, execution2, execution3));
+
+                // Mock getDetailedStatusByRunNumber call using spy - should only be called for run 3 (highest)
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed.setPipelineName(pipelineName);
+                detailed.setRunNumber(3);
+                detailed.setStatus("Success");
+
+                doReturn(detailed).when(spyService).getDetailedStatusByRunNumber(pipelineName, 3);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByPipelineName(pipelineName);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(1, responses.size()); // Should return only the latest completed run
+                assertEquals(3, responses.get(0).getRunNumber());
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_EmptyResult() {
+                // Test: No pipeline executions found
+                // Arrange
+                String pipelineName = "test-pipeline";
+                when(mockExecutionTrackingService.getPipelineExecutions(pipelineName))
+                                .thenReturn(new ArrayList<>());
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName);
+
+                // Assert
+                assertNotNull(responses);
+                assertTrue(responses.isEmpty());
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_EmptyPipelineName() {
+                // Test: Empty pipeline name
+                // Arrange
+                String pipelineName = "";
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName);
+
+                // Assert
+                assertNotNull(responses);
+                assertTrue(responses.isEmpty());
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_Exception() {
+                // Test: Exception handling
+                // Arrange
+                String pipelineName = "test-pipeline";
+                when(mockExecutionTrackingService.getPipelineExecutions(pipelineName))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName);
+
+                // Assert
+                assertNotNull(responses);
+                assertTrue(responses.isEmpty());
         }
 
         @Test

@@ -881,6 +881,39 @@ class PipelineServiceClientTest {
     }
 
     @Test
+    void testGetPipelineRunsByPipelineName_WithNullPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getPipelineRunsByPipelineName(null);
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByPipelineName_WithEmptyPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getPipelineRunsByPipelineName("");
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByPipelineName_WithValidParams_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.getPipelineRunsByPipelineName("test-pipeline");
+        });
+    }
+
+    @Test
     void testExecutePipeline_WithStringOverload_ThrowsIOException() {
         // Given
         PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");

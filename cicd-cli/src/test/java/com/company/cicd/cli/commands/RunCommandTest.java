@@ -1,6 +1,5 @@
 package com.company.cicd.cli.commands;
 
-import com.company.cicd.cli.dto.JobExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import com.company.cicd.cli.service.PipelineServiceClient;

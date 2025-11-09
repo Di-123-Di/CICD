@@ -4,6 +4,7 @@ import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.ReportResponse;
+import com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
 import com.company.cicd.pipeline.service.ReportService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -606,6 +607,71 @@ class PipelineControllerTest {
 
                 // Act & Assert
                 mockMvc.perform(get("/pipelines/status").param("repo", repoUrl))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$").isArray())
+                                .andExpect(jsonPath("$").isEmpty());
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                DetailedPipelineStatusResponse response1 = new DetailedPipelineStatusResponse();
+                response1.setPipelineName(pipelineName);
+                response1.setRunNumber(1);
+                response1.setStatus("Running");
+                
+                DetailedPipelineStatusResponse response2 = new DetailedPipelineStatusResponse();
+                response2.setPipelineName(pipelineName);
+                response2.setRunNumber(2);
+                response2.setStatus("Running");
+                
+                List<DetailedPipelineStatusResponse> responses = Arrays.asList(response1, response2);
+                
+                when(pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName))
+                                .thenReturn(responses);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status/pipeline").param("name", pipelineName))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$").isArray())
+                                .andExpect(jsonPath("$").isNotEmpty())
+                                .andExpect(jsonPath("$[0].pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$[0].runNumber").value(1))
+                                .andExpect(jsonPath("$[1].pipelineName").value(pipelineName))
+                                .andExpect(jsonPath("$[1].runNumber").value(2));
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_EmptyResult() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                when(pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName))
+                                .thenReturn(new java.util.ArrayList<>());
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status/pipeline").param("name", pipelineName))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$").isArray())
+                                .andExpect(jsonPath("$").isEmpty());
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_EmptyNameParam() throws Exception {
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status/pipeline").param("name", ""))
+                                .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        void testGetPipelineRunsByPipelineName_Exception() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                when(pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName))
+                                .thenThrow(new RuntimeException("Database error"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/status/pipeline").param("name", pipelineName))
                                 .andExpect(status().isInternalServerError())
                                 .andExpect(jsonPath("$").isArray())
                                 .andExpect(jsonPath("$").isEmpty());

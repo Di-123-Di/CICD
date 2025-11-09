@@ -262,10 +262,62 @@ class StatusCommandTest {
     }
 
     @Test
+    void testExecute_WithPipelineName_WithoutRunOption_Success() throws IOException {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+        statusCommand.runNumber = null;
+        statusCommand.repoUrl = null;
+
+        DetailedPipelineStatusResponse response1 = new DetailedPipelineStatusResponse();
+        response1.setPipelineName("test-pipeline");
+        response1.setRunNumber(1);
+        response1.setStatus("Running");
+
+        DetailedPipelineStatusResponse response2 = new DetailedPipelineStatusResponse();
+        response2.setPipelineName("test-pipeline");
+        response2.setRunNumber(2);
+        response2.setStatus("Running");
+
+        List<DetailedPipelineStatusResponse> responses = List.of(response1, response2);
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.getPipelineRunsByPipelineName("test-pipeline"))
+                .thenReturn(responses);
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(0, exitCode);
+        verify(mockServiceClient).isHealthy();
+        verify(mockServiceClient).getPipelineRunsByPipelineName("test-pipeline");
+    }
+
+    @Test
+    void testExecute_WithPipelineName_WithoutRunOption_EmptyResults() throws IOException {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+        statusCommand.runNumber = null;
+        statusCommand.repoUrl = null;
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.getPipelineRunsByPipelineName("test-pipeline"))
+                .thenReturn(new ArrayList<>());
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(0, exitCode);
+        verify(mockServiceClient).getPipelineRunsByPipelineName("test-pipeline");
+    }
+
+    @Test
     void testExecute_NoOptionsProvided_ReturnsError() {
         // Arrange
         statusCommand.repoUrl = null;
         statusCommand.runNumber = null;
+        statusCommand.filePathOrPipelineName = null;
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
 
@@ -277,6 +329,7 @@ class StatusCommandTest {
         try {
             verify(mockServiceClient, never()).getPipelineRunsByRepository(anyString());
             verify(mockServiceClient, never()).getDetailedStatusByRunNumber(anyString(), anyInt());
+            verify(mockServiceClient, never()).getPipelineRunsByPipelineName(anyString());
         } catch (IOException e) {
             fail("Unexpected IOException during verification: " + e.getMessage());
         }
@@ -1000,6 +1053,202 @@ class StatusCommandTest {
             when(mockServiceClient.isHealthy()).thenReturn(true);
             when(mockServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1))
                     .thenThrow(new IOException("Connection failed"));
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(1, exitCode);
+    }
+
+    @Test
+    void testExecute_WithRepositoryQuery_PipelineNameNullButRunNumberNotNull() {
+        // Arrange
+        statusCommand.repoUrl = "https://github.com/company/project";
+
+        DetailedPipelineStatusResponse response = new DetailedPipelineStatusResponse();
+        response.setPipelineName(null);
+        response.setRunNumber(1);
+        response.setStatus("Success");
+
+        List<DetailedPipelineStatusResponse> responses = List.of(response);
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getPipelineRunsByRepository("https://github.com/company/project"))
+                    .thenReturn(responses);
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(0, exitCode);
+    }
+
+    @Test
+    void testExecute_WithRepositoryQuery_PipelineNameNotNullButRunNumberNull() {
+        // Arrange
+        statusCommand.repoUrl = "https://github.com/company/project";
+
+        DetailedPipelineStatusResponse response = new DetailedPipelineStatusResponse();
+        response.setPipelineName("test-pipeline");
+        response.setRunNumber(null);
+        response.setStatus("Success");
+
+        List<DetailedPipelineStatusResponse> responses = List.of(response);
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getPipelineRunsByRepository("https://github.com/company/project"))
+                    .thenReturn(responses);
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(0, exitCode);
+    }
+
+    @Test
+    void testExecute_WithPipelineQuery_PipelineNameNullButRunNumberNotNull() {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+
+        DetailedPipelineStatusResponse response = new DetailedPipelineStatusResponse();
+        response.setPipelineName(null);
+        response.setRunNumber(1);
+        response.setStatus("Success");
+
+        List<DetailedPipelineStatusResponse> responses = List.of(response);
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getPipelineRunsByPipelineName("test-pipeline"))
+                    .thenReturn(responses);
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(0, exitCode);
+    }
+
+    @Test
+    void testExecute_WithPipelineQuery_PipelineNameNotNullButRunNumberNull() {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+
+        DetailedPipelineStatusResponse response = new DetailedPipelineStatusResponse();
+        response.setPipelineName("test-pipeline");
+        response.setRunNumber(null);
+        response.setStatus("Success");
+
+        List<DetailedPipelineStatusResponse> responses = List.of(response);
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getPipelineRunsByPipelineName("test-pipeline"))
+                    .thenReturn(responses);
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(0, exitCode);
+    }
+
+    @Test
+    void testExecute_WithUnexpectedException_HandlesGracefully() {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+        statusCommand.runNumber = 1;
+        statusCommand.verbose = true;
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1))
+                    .thenThrow(new RuntimeException("Unexpected error"));
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(1, exitCode);
+    }
+
+    @Test
+    void testExecute_WithUnexpectedExceptionWithoutVerbose_HandlesGracefully() {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+        statusCommand.runNumber = 1;
+        statusCommand.verbose = false;
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1))
+                    .thenThrow(new RuntimeException("Unexpected error"));
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(1, exitCode);
+    }
+
+    @Test
+    void testExecute_WithIllegalArgumentExceptionAndVerbose_PrintsStackTrace() {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+        statusCommand.runNumber = 1;
+        statusCommand.verbose = true;
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1))
+                    .thenThrow(new IllegalArgumentException("Invalid argument"));
+        } catch (IOException e) {
+            fail("Unexpected IOException during setup: " + e.getMessage());
+        }
+
+        // Act
+        int exitCode = statusCommand.execute();
+
+        // Assert
+        assertEquals(1, exitCode);
+    }
+
+    @Test
+    void testExecute_WithIllegalArgumentExceptionWithoutVerbose_HandlesGracefully() {
+        // Arrange
+        statusCommand.filePathOrPipelineName = "test-pipeline";
+        statusCommand.runNumber = 1;
+        statusCommand.verbose = false;
+
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        try {
+            when(mockServiceClient.getDetailedStatusByRunNumber("test-pipeline", 1))
+                    .thenThrow(new IllegalArgumentException("Invalid argument"));
         } catch (IOException e) {
             fail("Unexpected IOException during setup: " + e.getMessage());
         }

@@ -418,6 +418,74 @@ public class PipelineServiceClient {
     }
 
     /**
+     * Get pipeline runs by pipeline name.
+     * For the specified pipeline:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
+     * 
+     * @param pipelineName the pipeline name
+     * @return list of detailed pipeline status responses
+     * @throws IOException if there's an error communicating with the service
+     */
+    public List<DetailedPipelineStatusResponse> getPipelineRunsByPipelineName(String pipelineName) throws IOException {
+        if (pipelineName == null || pipelineName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Pipeline name cannot be null or empty");
+        }
+        
+        logger.debug("Getting pipeline runs for pipeline: {}", pipelineName);
+
+        try {
+            // URL encode the pipeline name
+            String encodedName = java.net.URLEncoder.encode(pipelineName, "UTF-8");
+            URL url = URI.create(baseUrl + "/api/pipelines/status/pipeline?name=" + encodedName).toURL();
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestMethod("GET");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            connection.setReadTimeout(READ_TIMEOUT_SHORT_MS);
+
+            int responseCode = connection.getResponseCode();
+
+            // Read response
+            String responseBody;
+            if (responseCode >= HTTP_SUCCESS_MIN && responseCode < HTTP_SUCCESS_MAX) {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getInputStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            } else {
+                try (BufferedReader br = new BufferedReader(
+                        new InputStreamReader(connection.getErrorStream(), "utf-8"))) {
+                    StringBuilder response = new StringBuilder();
+                    String responseLine;
+                    while ((responseLine = br.readLine()) != null) {
+                        response.append(responseLine.trim());
+                    }
+                    responseBody = response.toString();
+                }
+            }
+
+            if (responseCode == HTTP_OK) {
+                return objectMapper.readValue(responseBody, 
+                        objectMapper.getTypeFactory().constructCollectionType(List.class, DetailedPipelineStatusResponse.class));
+            } else {
+                logger.error("Pipeline service returned error status: {}", responseCode);
+                throw new IOException("Pipeline service returned error status: " + responseCode +
+                        " - " + responseBody);
+            }
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Request failed", e);
+        }
+    }
+
+    /**
      * Check if the Pipeline Service is healthy.
      * 
      * @return true if the service is healthy, false otherwise
