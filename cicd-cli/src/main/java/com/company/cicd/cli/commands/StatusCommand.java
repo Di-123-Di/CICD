@@ -198,10 +198,19 @@ public class StatusCommand implements Runnable {
             return 0;
         }
 
-        // Display status for each pipeline
+        // Display status for each pipeline run
         for (DetailedPipelineStatusResponse response : responses) {
+            // Display pipeline name and run number header
+            String pipelineName = response.getPipelineName();
+            Integer runNumber = response.getRunNumber();
+            if (pipelineName != null && runNumber != null) {
+                System.out.println(colorize("Pipeline: " + pipelineName + " (Run #" + runNumber + ")", Ansi.Color.CYAN));
+            } else if (pipelineName != null) {
+                System.out.println(colorize("Pipeline: " + pipelineName, Ansi.Color.CYAN));
+            }
+            
             displayDetailedStatus(response);
-            System.out.println(); // Add spacing between pipelines
+            System.out.println(); // Add spacing between pipeline runs
         }
 
         return 0;

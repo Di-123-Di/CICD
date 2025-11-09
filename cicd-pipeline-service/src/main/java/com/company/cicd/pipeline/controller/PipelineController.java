@@ -325,10 +325,10 @@ public class PipelineController {
 
     /**
      * Get pipeline runs by repository URL.
-     * Returns the most recently completed run for each pipeline, or the currently running run if available.
+     * Returns all pipeline runs configured for this repository.
      * 
      * @param repo the git repository URL (query parameter)
-     * @return list of detailed pipeline status responses
+     * @return list of detailed pipeline status responses for all runs
      */
     @GetMapping("/status")
     public ResponseEntity<List<DetailedPipelineStatusResponse>> getPipelineRunsByRepository(

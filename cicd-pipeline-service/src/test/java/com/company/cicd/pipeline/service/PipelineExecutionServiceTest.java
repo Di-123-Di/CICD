@@ -976,6 +976,294 @@ class PipelineExecutionServiceTest {
         }
 
         @Test
+        void testGetPipelineRunsByRepository_WithActiveRuns() {
+                // Test Case 1: Has actively executing runs - return all runs
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                
+                PipelineExecution execution1 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.RUNNING, 1);
+                execution1.setId(1L);
+                execution1.setGitRepo(gitRepo);
+                execution1.setEndTime(null); // Still running
+
+                PipelineExecution execution2 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 2);
+                execution2.setId(2L);
+                execution2.setGitRepo(gitRepo);
+                execution2.setEndTime(LocalDateTime.now()); // Completed
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                                .thenReturn(Arrays.asList(execution1, execution2));
+
+                // Mock getDetailedStatusByRunNumber calls using spy
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed1 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed1.setPipelineName("pipeline1");
+                detailed1.setRunNumber(1);
+                detailed1.setStatus("Running");
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed2 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed2.setPipelineName("pipeline1");
+                detailed2.setRunNumber(2);
+                detailed2.setStatus("Success");
+
+                doReturn(detailed1).when(spyService).getDetailedStatusByRunNumber("pipeline1", 1);
+                doReturn(detailed2).when(spyService).getDetailedStatusByRunNumber("pipeline1", 2);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(2, responses.size()); // Should return all runs when there are active runs
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_NoActiveRuns_ReturnsLatestCompleted() {
+                // Test Case 2: No actively executing runs - return only most recently completed run for each pipeline
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                
+                PipelineExecution execution1 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                execution1.setId(1L);
+                execution1.setGitRepo(gitRepo);
+                execution1.setEndTime(LocalDateTime.now());
+
+                PipelineExecution execution2 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 3); // Higher run number
+                execution2.setId(2L);
+                execution2.setGitRepo(gitRepo);
+                execution2.setEndTime(LocalDateTime.now());
+
+                PipelineExecution execution3 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 2); // Lower run number
+                execution3.setId(3L);
+                execution3.setGitRepo(gitRepo);
+                execution3.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                                .thenReturn(Arrays.asList(execution1, execution2, execution3));
+
+                // Mock getDetailedStatusByRunNumber call using spy - should only be called for run 3 (highest)
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed.setPipelineName("pipeline1");
+                detailed.setRunNumber(3);
+                detailed.setStatus("Success");
+
+                doReturn(detailed).when(spyService).getDetailedStatusByRunNumber("pipeline1", 3);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(1, responses.size()); // Should return only the latest completed run
+                assertEquals(3, responses.get(0).getRunNumber());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_WithGitSuffix() {
+                // Test: URL without .git suffix, but database has .git suffix
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                String gitRepoWithSuffix = "https://github.com/company/project.git";
+                
+                PipelineExecution execution = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                execution.setId(1L);
+                execution.setGitRepo(gitRepoWithSuffix);
+                execution.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                        .thenReturn(new java.util.ArrayList<>());
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepoWithSuffix))
+                        .thenReturn(Arrays.asList(execution));
+
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed.setPipelineName("pipeline1");
+                detailed.setRunNumber(1);
+                detailed.setStatus("Success");
+
+                doReturn(detailed).when(spyService).getDetailedStatusByRunNumber("pipeline1", 1);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(1, responses.size());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_WithoutGitSuffix() {
+                // Test: URL with .git suffix, but database has no .git suffix
+                // Arrange
+                String gitRepo = "https://github.com/company/project.git";
+                String gitRepoWithoutSuffix = "https://github.com/company/project";
+                
+                PipelineExecution execution = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                execution.setId(1L);
+                execution.setGitRepo(gitRepoWithoutSuffix);
+                execution.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                        .thenReturn(new java.util.ArrayList<>());
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepoWithoutSuffix))
+                        .thenReturn(Arrays.asList(execution));
+
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed.setPipelineName("pipeline1");
+                detailed.setRunNumber(1);
+                detailed.setStatus("Success");
+
+                doReturn(detailed).when(spyService).getDetailedStatusByRunNumber("pipeline1", 1);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(1, responses.size());
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_NullDetailedStatus() {
+                // Test: getDetailedStatusByRunNumber returns null
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                
+                PipelineExecution execution = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                execution.setId(1L);
+                execution.setGitRepo(gitRepo);
+                execution.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                        .thenReturn(Arrays.asList(execution));
+
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                doReturn(null).when(spyService).getDetailedStatusByRunNumber("pipeline1", 1); // Returns null
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertTrue(responses.isEmpty()); // Should skip null responses
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_SortWithNullRunNumbers() {
+                // Test: Sorting with null run numbers
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                
+                PipelineExecution execution1 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, null); // null run number
+                execution1.setId(1L);
+                execution1.setGitRepo(gitRepo);
+                execution1.setEndTime(LocalDateTime.now());
+
+                PipelineExecution execution2 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 2);
+                execution2.setId(2L);
+                execution2.setGitRepo(gitRepo);
+                execution2.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                        .thenReturn(Arrays.asList(execution1, execution2));
+
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed2 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed2.setPipelineName("pipeline1");
+                detailed2.setRunNumber(2);
+
+                // Only mock for run 2, as null run number execution will be filtered out
+                doReturn(detailed2).when(spyService).getDetailedStatusByRunNumber("pipeline1", 2);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(1, responses.size()); // Should return only latest completed (run 2)
+        }
+
+        @Test
+        void testGetPipelineRunsByRepository_MultiplePipelines_NoActiveRuns() {
+                // Test: Multiple pipelines, no active runs, should return latest for each
+                // Arrange
+                String gitRepo = "https://github.com/company/project";
+                
+                PipelineExecution exec1 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                exec1.setId(1L);
+                exec1.setGitRepo(gitRepo);
+                exec1.setEndTime(LocalDateTime.now());
+
+                PipelineExecution exec2 = new PipelineExecution("pipeline1", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 3); // Latest for pipeline1
+                exec2.setId(2L);
+                exec2.setGitRepo(gitRepo);
+                exec2.setEndTime(LocalDateTime.now());
+
+                PipelineExecution exec3 = new PipelineExecution("pipeline2", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 1);
+                exec3.setId(3L);
+                exec3.setGitRepo(gitRepo);
+                exec3.setEndTime(LocalDateTime.now());
+
+                PipelineExecution exec4 = new PipelineExecution("pipeline2", LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, 5); // Latest for pipeline2
+                exec4.setId(4L);
+                exec4.setGitRepo(gitRepo);
+                exec4.setEndTime(LocalDateTime.now());
+
+                when(mockExecutionTrackingService.getPipelineExecutionsByGitRepo(gitRepo))
+                        .thenReturn(Arrays.asList(exec1, exec2, exec3, exec4));
+
+                PipelineExecutionService spyService = spy(pipelineExecutionService);
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed1 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed1.setPipelineName("pipeline1");
+                detailed1.setRunNumber(3);
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse detailed2 = 
+                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                detailed2.setPipelineName("pipeline2");
+                detailed2.setRunNumber(5);
+
+                doReturn(detailed1).when(spyService).getDetailedStatusByRunNumber("pipeline1", 3);
+                doReturn(detailed2).when(spyService).getDetailedStatusByRunNumber("pipeline2", 5);
+
+                // Act
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
+                        spyService.getPipelineRunsByRepository(gitRepo);
+
+                // Assert
+                assertNotNull(responses);
+                assertEquals(2, responses.size()); // Should return latest for each pipeline
+        }
+
+        @Test
         void testExecutePipeline_PartialJobPublishFailure() throws Exception {
                 // Test branch: publishedJobIds.size() < levelJobIds.size()
                 // Arrange

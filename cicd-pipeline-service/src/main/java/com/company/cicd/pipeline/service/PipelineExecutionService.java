@@ -566,10 +566,10 @@ public class PipelineExecutionService implements JobStatusUpdateService {
 
     /**
      * Get pipeline runs by repository URL.
-     * Returns the most recently completed run for each pipeline, or the currently running run if available.
+     * Returns all pipeline runs configured for this repository.
      * 
      * @param gitRepo the git repository URL
-     * @return list of detailed pipeline status responses
+     * @return list of detailed pipeline status responses for all runs
      */
     public List<DetailedPipelineStatusResponse> getPipelineRunsByRepository(String gitRepo) {
         logger.debug("Retrieving pipeline runs for repository: {}", gitRepo);
@@ -604,30 +604,65 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 return new ArrayList<>();
             }
 
-            // Group executions by pipeline name and get the most recent run for each pipeline
-            // If there's a running execution, prefer that; otherwise get the most recent completed one
-            Map<String, PipelineExecution> latestExecutions = new java.util.HashMap<>();
-            for (PipelineExecution execution : executions) {
-                String pipelineName = execution.getPipelineName();
-                PipelineExecution existing = latestExecutions.get(pipelineName);
+            // Check if there are any actively executing runs (endTime == null means still running)
+            boolean hasActiveRuns = executions.stream().anyMatch(e -> e.getEndTime() == null);
+            
+            List<PipelineExecution> executionsToReturn;
+            
+            if (hasActiveRuns) {
+                // Case 1: There are actively executing runs - return all runs
+                logger.debug("Found actively executing runs, returning all {} runs", executions.size());
+                executionsToReturn = new ArrayList<>(executions);
+            } else {
+                // Case 2: No actively executing runs - return only the most recently completed run for each pipeline
+                logger.debug("No actively executing runs found, returning most recently completed run for each pipeline");
+                Map<String, PipelineExecution> latestCompletedByPipeline = new java.util.HashMap<>();
                 
-                if (existing == null) {
-                    latestExecutions.put(pipelineName, execution);
-                } else {
-                    // Prefer running executions, otherwise prefer higher run number
-                    if (execution.getEndTime() == null) {
-                        // This execution is still running
-                        latestExecutions.put(pipelineName, execution);
-                    } else if (existing.getEndTime() != null && execution.getRunNo() > existing.getRunNo()) {
-                        // Both completed, prefer higher run number
-                        latestExecutions.put(pipelineName, execution);
+                for (PipelineExecution execution : executions) {
+                    String pipelineName = execution.getPipelineName();
+                    PipelineExecution existing = latestCompletedByPipeline.get(pipelineName);
+                    
+                    if (existing == null) {
+                        latestCompletedByPipeline.put(pipelineName, execution);
+                    } else {
+                        // Prefer higher run number (newer run)
+                        Integer runNo1 = execution.getRunNo();
+                        Integer runNo2 = existing.getRunNo();
+                        if (runNo1 != null && runNo2 != null && runNo1 > runNo2) {
+                            latestCompletedByPipeline.put(pipelineName, execution);
+                        } else if (runNo1 != null && runNo2 == null) {
+                            latestCompletedByPipeline.put(pipelineName, execution);
+                        }
                     }
                 }
+                
+                executionsToReturn = new ArrayList<>(latestCompletedByPipeline.values());
             }
+            
+            // Sort executions by pipeline name, then by run number (descending) for better display order
+            executionsToReturn.sort((e1, e2) -> {
+                int nameCompare = e1.getPipelineName().compareTo(e2.getPipelineName());
+                if (nameCompare != 0) {
+                    return nameCompare;
+                }
+                // Within same pipeline, sort by run number descending (newest first)
+                Integer runNo1 = e1.getRunNo();
+                Integer runNo2 = e2.getRunNo();
+                if (runNo1 == null && runNo2 == null) {
+                    return 0;
+                }
+                if (runNo1 == null) {
+                    return 1;
+                }
+                if (runNo2 == null) {
+                    return -1;
+                }
+                return runNo2.compareTo(runNo1);
+            });
 
-            // Convert to detailed status responses
+            // Convert executions to detailed status responses
             List<DetailedPipelineStatusResponse> responses = new ArrayList<>();
-            for (PipelineExecution execution : latestExecutions.values()) {
+            for (PipelineExecution execution : executionsToReturn) {
                 DetailedPipelineStatusResponse detailedStatus = getDetailedStatusByRunNumber(
                         execution.getPipelineName(), execution.getRunNo());
                 if (detailedStatus != null) {
@@ -635,6 +670,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 }
             }
 
+            logger.debug("Returning {} pipeline runs for repository: {}", responses.size(), gitRepo);
             return responses;
 
         } catch (Exception e) {
