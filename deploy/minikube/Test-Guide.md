@@ -112,13 +112,9 @@ There are two methods to query a specific pipeline run:
 ```bash
 # Use absolute path
 ./cicd status <TEST_PROJECT_PATH>/.pipelines/test-pipeline.yaml --run <RUN_NUMBER>
-
-# Relative paths also work - the system automatically resolves the path and identifies Git info
-./cicd status ../<PROJECT_NAME>/.pipelines/test-pipeline.yaml --run <RUN_NUMBER>
-./cicd status .pipelines/test-pipeline.yaml --run <RUN_NUMBER>  # If running from the project root
 ```
 
-**Note:** The system automatically detects Git information from the pipeline file's location, regardless of whether you use an absolute or relative path. The Git repository is found by searching upward from the pipeline file's directory.
+**Note:** The system automatically detects Git information from the pipeline file's location. The Git repository is found by searching upward from the pipeline file's directory.
 
 **Method 2: Using pipeline name**
 
@@ -272,14 +268,42 @@ kubectl -n cicd port-forward svc/job-executor 8082:8082 &
 
 **Terminal 3: Run Smoke Test**
 
+**Prerequisites:**
+
+Before running the smoke test, ensure the following services are running:
+
+1. **PostgreSQL:**
+   ```bash
+   # Start PostgreSQL (adjust path if needed)
+   echo '<SUDO_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRES_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
+   ```
+
+2. **RabbitMQ:**
+   ```bash
+   rabbitmq-server -detached
+   ```
+
+3. **Minikube:**
+   ```bash
+   # Check if Minikube is running
+   minikube status
+   
+   # If not running, start Minikube
+   minikube start
+   ```
+
+4. **Docker Desktop:**
+   ```bash
+   open -a Docker
+   ```
+   ⚠️ **Important:** Minikube uses the `docker` driver, which requires Docker daemon to be running. Please ensure Docker Desktop is started and fully ready (Docker icon in status bar shows Docker is running).
+
+**Run the smoke test:**
+
 ```bash
 cd <PROJECT_ROOT>
 make k8s-smoke
 ```
-
-**Prerequisites:**
-- PostgreSQL and RabbitMQ must be running locally
-- Minikube must be started
 
 **To run smoke test only** (assuming environment is already set up with `make k8s-up`):
 ```bash

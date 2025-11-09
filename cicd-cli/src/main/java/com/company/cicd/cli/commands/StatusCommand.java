@@ -26,7 +26,7 @@ public class StatusCommand implements Runnable {
 
     @Parameters(
             index = "0",
-            description = "Pipeline configuration file path (e.g., .pipelines/ci.yaml) or pipeline name",
+            description = "Pipeline configuration file path (absolute path, e.g., /path/to/project/.pipelines/ci.yaml) or pipeline name",
             arity = "0..1"
     )
     String filePathOrPipelineName;
@@ -247,7 +247,7 @@ public class StatusCommand implements Runnable {
             System.err.println(colorize("Error: Pipeline name or file path is required when using --run option", Ansi.Color.RED));
             System.err.println("Usage: cicd status <pipelineFile> --run <runNumber>");
             System.err.println("   or: cicd status <pipelineName> --run <runNumber>");
-            System.err.println("Example: cicd status .pipelines/ci.yaml --run 5");
+            System.err.println("Example: cicd status /path/to/project/.pipelines/ci.yaml --run 5");
             return 1;
         }
 
@@ -278,10 +278,12 @@ public class StatusCommand implements Runnable {
     }
 
     /**
-     * Resolves the file path relative to the current working directory.
+     * Resolves the file path to an absolute path.
+     * If a relative path is provided, it is resolved relative to the current working directory.
+     * Absolute paths are used as-is.
      *
-     * @param path the file path to resolve
-     * @return the resolved path
+     * @param path the file path to resolve (absolute or relative)
+     * @return the resolved absolute path
      */
     private Path resolveFilePath(String path) {
         Path currentDir = Paths.get(System.getProperty("user.dir"));
