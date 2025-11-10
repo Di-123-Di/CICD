@@ -61,7 +61,7 @@ class EarlyTerminationTest {
         JobExecutionRequest jobRequest = createJobRequest("job-1", "Test Job", stage, pipelineName);
         
         // Mark stage as failed
-        rabbitMQJobProcessor.markStageAsFailed(stage);
+        rabbitMQJobProcessor.markStageAsFailed(pipelineName, stage);
         
         // When
         boolean result = rabbitMQJobProcessor.processJobRequest(jobRequest);
@@ -112,7 +112,7 @@ class EarlyTerminationTest {
         
         // Then
         assertThat(result).isFalse();
-        assertThat(rabbitMQJobProcessor.isStageFailed(stage)).isTrue();
+        assertThat(rabbitMQJobProcessor.isStageFailed(pipelineName, stage)).isTrue();
         assertThat(rabbitMQJobProcessor.isPipelineFailed(pipelineName)).isTrue();
     }
 
@@ -123,14 +123,14 @@ class EarlyTerminationTest {
         String stage = "build";
         
         rabbitMQJobProcessor.markPipelineAsFailed(pipelineName);
-        rabbitMQJobProcessor.markStageAsFailed(stage);
+        rabbitMQJobProcessor.markStageAsFailed(pipelineName, stage);
         
         // When
         rabbitMQJobProcessor.clearPipelineFailureTracking(pipelineName);
         
         // Then
         assertThat(rabbitMQJobProcessor.isPipelineFailed(pipelineName)).isFalse();
-        assertThat(rabbitMQJobProcessor.isStageFailed(stage)).isFalse();
+        assertThat(rabbitMQJobProcessor.isStageFailed(pipelineName, stage)).isFalse();
     }
 
     @Test
@@ -149,7 +149,7 @@ class EarlyTerminationTest {
         
         // Then
         assertThat(result).isFalse();
-        assertThat(rabbitMQJobProcessor.isStageFailed(stage)).isTrue();
+        assertThat(rabbitMQJobProcessor.isStageFailed(pipelineName, stage)).isTrue();
         assertThat(rabbitMQJobProcessor.isPipelineFailed(pipelineName)).isTrue();
     }
 

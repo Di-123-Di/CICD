@@ -88,7 +88,7 @@ class RabbitMQIntegrationAdvancedTest {
     void processJobMessage_EarlyTermination_ShouldRejectMessage() throws IOException {
         // Given
         // Mark stage as failed first
-        rabbitMQJobProcessor.markStageAsFailed("build");
+        rabbitMQJobProcessor.markStageAsFailed("test-pipeline", "build");
 
         // When
         rabbitMQJobProcessor.processJobMessage(testJobRequest);

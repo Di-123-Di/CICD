@@ -94,7 +94,7 @@ class SystemFlowTest {
         JobExecutionRequest request = createTestJobRequest("test-job-3", "build", "alpine:latest");
         
         // Mark stage as failed first
-        rabbitMQJobProcessor.markStageAsFailed("build");
+        rabbitMQJobProcessor.markStageAsFailed("test-pipeline", "build");
 
         // When
         rabbitMQJobProcessor.processJobMessage(request);
