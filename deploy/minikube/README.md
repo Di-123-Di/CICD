@@ -7,21 +7,37 @@ This runbook provides step-by-step instructions for deploying the Job Executor i
 ## Architecture (Mermaid)
 
 ```mermaid
-flowchart LR
+flowchart TB
   %% === Local Mac ===
   subgraph Local_Mac[Local Mac]
     CLI[cicd CLI]
     PS[Pipeline Service :8080]
     PG[(PostgreSQL :5432)]
-    RMQ[(RabbitMQ :5672)]
+    RMQ[(RabbitMQ :5672<br/>cicd.job.queue)]
   end
 
   %% === Minikube Cluster ===
   subgraph Minikube[Minikube Cluster]
     subgraph NS[cicd namespace]
       subgraph JE_Pod["Pod: job-executor"]
-        JE[job-executor container :8082]
+        subgraph JE_Container["job-executor container :8082"]
+          direction TB
+          JE_App[Job Executor Application]
+          subgraph Consumers["Concurrent Consumers<br/>(6-10 threads)"]
+            C1[Consumer 1]
+            C2[Consumer 2]
+            C3[Consumer 3]
+            C4[Consumer ...]
+            C5[Consumer N]
+          end
+        end
         DIND["dind sidecar :2375<br/>(Docker daemon)"]
+        subgraph Job_Containers["Job Containers<br/>(Parallel Execution)"]
+          JC1[Job Container 1]
+          JC2[Job Container 2]
+          JC3[Job Container ...]
+          JCN[Job Container N]
+        end
       end
       SVC_PG["Service: postgresql-external<br/>(ClusterIP)"]
       SVC_RMQ["Service: rabbitmq-external<br/>(ClusterIP)"]
@@ -32,28 +48,43 @@ flowchart LR
   SVC_PG ---|Endpoints → Host IP| PG
   SVC_RMQ ---|Endpoints → Host IP| RMQ
 
+  %% === RabbitMQ Queue to Consumers ===
+  RMQ -->|AMQP Messages| SVC_RMQ
+  SVC_RMQ -->|Concurrent Consumption| Consumers
+  C1 -->|Process Job| JE_App
+  C2 -->|Process Job| JE_App
+  C3 -->|Process Job| JE_App
+  C4 -->|Process Job| JE_App
+  C5 -->|Process Job| JE_App
+
   %% === Job Executor uses sidecar Docker ===
-  JE <-->|DOCKER_HOST=tcp://localhost:2375| DIND
+  JE_App <-->|DOCKER_HOST=tcp://localhost:2375| DIND
+  DIND -->|Create & Run| Job_Containers
 
   %% === In-cluster Access ===
-  JE -->|JDBC| SVC_PG
-  JE -->|AMQP| SVC_RMQ
+  JE_App -->|JDBC| SVC_PG
+  JE_App -->|Status Updates| SVC_PG
 
   %% === Local Components ===
   CLI -->|HTTP| PS
   PS -->|JDBC| PG
-  PS -->|AMQP| RMQ
+  PS -->|Publish Jobs| RMQ
 
   %% === Optional Port Forward for Debug ===
-  PS -.->|optional port-forward :8082 → svc/job-executor| JE
+  PS -.->|optional port-forward :8082 → svc/job-executor| JE_App
 ```
 
 Key points:
-- Job Executor runs in Minikube with a DinD sidecar; it launches job containers via `DOCKER_HOST=tcp://localhost:2375`.
-- PostgreSQL/RabbitMQ run on the host (Mac). They are exposed to the cluster via Services `postgresql-external`/`rabbitmq-external` with Endpoints pointing to the host IP (configured by `setup-external-services.sh`).
-- Pipeline Service and CLI run locally, talking to local DB/RabbitMQ. Pipeline Service can optionally port-forward to reach Job Executor for health/debug.
+- **Job Executor runs in Minikube with a DinD sidecar**; it launches job containers via `DOCKER_HOST=tcp://localhost:2375`.
+- **Concurrent execution**: Job Executor has 6-10 concurrent RabbitMQ consumers (configurable), enabling parallel job execution within a single pod.
+- **Multiple pipelines support**: Multiple pipelines can push jobs to RabbitMQ simultaneously, and jobs from different pipelines can execute in parallel.
+- **Dependency handling**: Jobs within the same pipeline are submitted level by level, with Pipeline Service waiting for each level to complete before submitting the next level.
+- **PostgreSQL/RabbitMQ run on the host (Mac)**. They are exposed to the cluster via Services `postgresql-external`/`rabbitmq-external` with Endpoints pointing to the host IP (configured by `setup-external-services.sh`).
+- **Pipeline Service and CLI run locally**, talking to local DB/RabbitMQ. Pipeline Service can optionally port-forward to reach Job Executor for health/debug.
 
-**Note**: DinD runs as a sidecar alongside job-executor in the same Pod, using `DOCKER_HOST=tcp://localhost:2375` for low-latency communication.
+**Note**: 
+- DinD runs as a sidecar alongside job-executor in the same Pod, using `DOCKER_HOST=tcp://localhost:2375` for low-latency communication.
+- The concurrent consumer configuration (6-10 consumers) allows multiple jobs to execute simultaneously, improving throughput for pipelines with parallel jobs.
 
 **This guide works from a clean Minikube installation.** All steps are designed to be executed sequentially from scratch.
 
