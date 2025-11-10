@@ -26,6 +26,7 @@ class PipelineExecutionResponseTest {
         assertEquals(0, response.getCompletedJobs());
         assertEquals(0, response.getFailedJobs());
         assertNull(response.getOrderedJobs());
+        assertNull(response.getRunNumber());
     }
 
     @Test
@@ -45,6 +46,7 @@ class PipelineExecutionResponseTest {
         response.setCompletedJobs(5);
         response.setFailedJobs(0);
         response.setOrderedJobs(jobs);
+        response.setRunNumber(1);
 
         // Assert
         assertEquals("exec-123", response.getExecutionId());
@@ -54,6 +56,7 @@ class PipelineExecutionResponseTest {
         assertEquals(5, response.getTotalJobs());
         assertEquals(5, response.getCompletedJobs());
         assertEquals(0, response.getFailedJobs());
+        assertEquals(1, response.getRunNumber());
         assertEquals(jobs, response.getOrderedJobs());
     }
 
@@ -89,6 +92,7 @@ class PipelineExecutionResponseTest {
         response1.setTotalJobs(3);
         response1.setCompletedJobs(3);
         response1.setFailedJobs(0);
+        response1.setRunNumber(1);
 
         PipelineExecutionResponse response2 = new PipelineExecutionResponse();
         response2.setExecutionId("exec-123");
@@ -97,6 +101,7 @@ class PipelineExecutionResponseTest {
         response2.setTotalJobs(3);
         response2.setCompletedJobs(3);
         response2.setFailedJobs(0);
+        response2.setRunNumber(1);
 
         // Assert
         assertEquals(response1, response2);
@@ -278,6 +283,7 @@ class PipelineExecutionResponseTest {
         response.setCompletedJobs(5);
         response.setFailedJobs(0);
         response.setOrderedJobs(jobs);
+        response.setRunNumber(1);
 
         // Act
         String result = response.toString();
@@ -290,6 +296,7 @@ class PipelineExecutionResponseTest {
         assertTrue(result.contains("totalJobs=5"));
         assertTrue(result.contains("completedJobs=5"));
         assertTrue(result.contains("failedJobs=0"));
+        assertTrue(result.contains("runNumber=1"));
         assertTrue(result.contains("orderedJobs="));
     }
 
@@ -343,6 +350,33 @@ class PipelineExecutionResponseTest {
 
         // Assert
         assertNull(response.getOrderedJobs());
+    }
+
+    @Test
+    void testRunNumber_GetterAndSetter() {
+        // Arrange
+        PipelineExecutionResponse response = new PipelineExecutionResponse();
+
+        // Act
+        response.setRunNumber(5);
+
+        // Assert
+        assertEquals(5, response.getRunNumber());
+    }
+
+    @Test
+    void testEquals_WithDifferentRunNumber() {
+        // Arrange
+        PipelineExecutionResponse response1 = new PipelineExecutionResponse();
+        response1.setExecutionId("exec-1");
+        response1.setRunNumber(1);
+
+        PipelineExecutionResponse response2 = new PipelineExecutionResponse();
+        response2.setExecutionId("exec-1");
+        response2.setRunNumber(2);
+
+        // Assert
+        assertNotEquals(response1, response2);
     }
 }
 

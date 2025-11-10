@@ -103,6 +103,8 @@ class EndToEndTest {
                 Arrays.asList("unit-test-job"));
 
         request.setJobs(Arrays.asList(compileJob, packageJob, unitTestJob, integrationTestJob));
+        // Set stages order for sequential execution
+        request.setStages(Arrays.asList("build", "test"));
         return request;
     }
 
@@ -116,24 +118,87 @@ class EndToEndTest {
                 .thenReturn(Optional.of(mockPipeline));
 
         // Mock stage executions
+        StageExecution buildStage = createMockStageExecution(1L, "build");
+        StageExecution testStage = createMockStageExecution(2L, "test");
         when(executionTrackingService.createStageExecution(any(), eq("build")))
-                .thenReturn(createMockStageExecution(1L, "build"));
+            .thenReturn(buildStage);
         when(executionTrackingService.createStageExecution(any(), eq("test")))
-                .thenReturn(createMockStageExecution(2L, "test"));
+            .thenReturn(testStage);
+        
+        // Mock stage execution lookup for waitForStageCompletion
+        // Note: findStageExecutionById may be called multiple times during polling
+        when(executionTrackingService.findStageExecutionById(1L))
+            .thenReturn(Optional.of(buildStage))
+            .thenReturn(Optional.of(buildStage)); // Allow multiple calls
+        when(executionTrackingService.findStageExecutionById(2L))
+            .thenReturn(Optional.of(testStage))
+            .thenReturn(Optional.of(testStage)); // Allow multiple calls
+        
+        // Mock job executions for waitForStageCompletion
+        // Build stage jobs - all completed successfully
+        when(executionTrackingService.getJobExecutions(1L))
+            .thenReturn(Arrays.asList(
+                createMockJobExecution(1L, "compile-job", ExecutionStatus.SUCCESS),
+                createMockJobExecution(2L, "package-job", ExecutionStatus.SUCCESS)
+            ));
+        // Test stage jobs - all completed successfully
+        when(executionTrackingService.getJobExecutions(2L))
+            .thenReturn(Arrays.asList(
+                createMockJobExecution(3L, "unit-test-job", ExecutionStatus.SUCCESS),
+                createMockJobExecution(4L, "integration-test-job", ExecutionStatus.SUCCESS)
+            ));
+        
+        // Mock stage status update for waitForStageCompletion
+        // When all jobs are completed, stage should be marked as SUCCESS
+        buildStage.setStatus(ExecutionStatus.SUCCESS);
+        testStage.setStatus(ExecutionStatus.SUCCESS);
 
         // Mock job executions - parameters: stageExecutionId, jobId, jobName
+        JobExecution compileJobExecution = createMockJobExecution(1L, "compile-job");
+        JobExecution packageJobExecution = createMockJobExecution(2L, "package-job");
+        JobExecution unitTestJobExecution = createMockJobExecution(3L, "unit-test-job");
+        JobExecution integrationTestJobExecution = createMockJobExecution(4L, "integration-test-job");
+        
         when(executionTrackingService.createJobExecution(any(), any(), eq("compile-job")))
-                .thenReturn(createMockJobExecution(1L, "compile-job"));
+            .thenReturn(compileJobExecution);
         when(executionTrackingService.createJobExecution(any(), any(), eq("package-job")))
-                .thenReturn(createMockJobExecution(2L, "package-job"));
+            .thenReturn(packageJobExecution);
         when(executionTrackingService.createJobExecution(any(), any(), eq("unit-test-job")))
-                .thenReturn(createMockJobExecution(3L, "unit-test-job"));
+            .thenReturn(unitTestJobExecution);
         when(executionTrackingService.createJobExecution(any(), any(), eq("integration-test-job")))
-                .thenReturn(createMockJobExecution(4L, "integration-test-job"));
+            .thenReturn(integrationTestJobExecution);
+        
+        // Mock findJobExecutionByJobId for waitForLevelCompletion polling
+        // When waitForLevelCompletion polls for job status, return jobs with SUCCESS status
+        // This simulates jobs completing quickly
+        lenient().when(executionTrackingService.findJobExecutionByJobId(anyString()))
+            .thenAnswer(invocation -> {
+                String jobId = invocation.getArgument(0);
+                // Return appropriate job execution based on jobId
+                // In real scenario, jobId would be UUID, but for testing we can match by job name pattern
+                if (jobId != null) {
+                    // For simplicity, return SUCCESS status immediately to avoid blocking in tests
+                    // In real scenario, this would poll until job completes
+                    JobExecution job = new JobExecution();
+                    job.setJobId(jobId);
+                    job.setStatus(ExecutionStatus.SUCCESS);
+                    job.setEndTime(LocalDateTime.now());
+                    return Optional.of(job);
+                }
+                return Optional.empty();
+            });
 
         // Mock RabbitMQ operations
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-                .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
+        // With sequential stage execution, only the first stage (build) is submitted synchronously
+        // Build stage has 2 jobs with dependencies, creating 2 execution levels:
+        // Level 1: compile-job (no dependencies)
+        // Level 2: package-job (depends on compile-job)
+        // Test stage jobs will be submitted asynchronously after build stage completes
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -145,13 +210,20 @@ class EndToEndTest {
         assertEquals(4, response.getTotalJobs());
         assertNotNull(response.getExecutionId());
 
-        // Verify RabbitMQ was called for job publishing
+        // Verify RabbitMQ was called for the first stage's first execution level only
+        // Build stage has 2 levels, but only the first level is submitted synchronously
+        // The second level (package-job) will be submitted asynchronously after first level completes
+        // Remaining stages are also submitted asynchronously, so we only verify synchronous calls
         verify(rabbitMQJobPublisher, times(1)).publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any());
 
         // Verify database operations
         verify(executionTrackingService, times(1)).createPipelineExecution(any(), any(), any(), any());
         verify(executionTrackingService, times(2)).createStageExecution(any(), any());
-        verify(executionTrackingService, times(4)).createJobExecution(any(), any(), any());
+        // The first stage's first level (compile-job) is created synchronously
+        // The second level (package-job) may be created asynchronously if waitForLevelCompletion completes quickly
+        // (In tests, mock returns SUCCESS immediately, so async task may execute before test completes)
+        // Use atLeast(1) to allow for both synchronous and asynchronous job creation
+        verify(executionTrackingService, atLeast(1)).createJobExecution(any(), any(), any());
     }
 
     @Test
@@ -178,8 +250,12 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
                 .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-                .thenReturn(Arrays.asList("job-1", "job-2", "job-3", "job-4"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -218,8 +294,20 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
                 .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-                .thenReturn(Arrays.asList("job-1", "job-2"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels per execution
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When - Execute pipeline 3 times
         var response1 = pipelineExecutionService.executePipeline(testRequest);
@@ -251,8 +339,9 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
                 .thenReturn(createMockJobExecution(1L, "failing-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-                .thenReturn(Arrays.asList("job-1"));
+        // Mock RabbitMQ operations - 1 job with no dependencies = 1 execution level
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -275,8 +364,12 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
                 .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-                .thenReturn(Arrays.asList("job-1"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var response = pipelineExecutionService.executePipeline(testRequest);
@@ -307,8 +400,12 @@ class EndToEndTest {
         when(executionTrackingService.createJobExecution(any(), any(), any()))
                 .thenReturn(createMockJobExecution(1L, "test-job"));
 
-        when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
-                .thenReturn(Arrays.asList("job-1"));
+        // Mock RabbitMQ operations - 4 jobs with sequential dependencies = 4 execution levels
+        when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
+            .thenReturn(Arrays.asList("job-1"))
+            .thenReturn(Arrays.asList("job-2"))
+            .thenReturn(Arrays.asList("job-3"))
+            .thenReturn(Arrays.asList("job-4"));
 
         // When
         var startTime = LocalDateTime.now();
@@ -327,6 +424,7 @@ class EndToEndTest {
         execution.setPipelineName(pipelineName);
         execution.setStatus(ExecutionStatus.PENDING);
         execution.setStartTime(LocalDateTime.now());
+        execution.setRunNo(1); // Set runNo to avoid null
         execution.setGitHash("abc123def456");
         execution.setGitBranch("main");
         execution.setGitRepo("https://github.com/test/e2e-repo.git");
@@ -343,12 +441,19 @@ class EndToEndTest {
     }
 
     private JobExecution createMockJobExecution(Long id, String jobName) {
+        return createMockJobExecution(id, jobName, ExecutionStatus.PENDING);
+    }
+
+    private JobExecution createMockJobExecution(Long id, String jobName, ExecutionStatus status) {
         JobExecution execution = new JobExecution();
         execution.setId(id);
         execution.setJobName(jobName);
         execution.setJobId(jobName);
-        execution.setStatus(ExecutionStatus.PENDING);
+        execution.setStatus(status);
         execution.setStartTime(LocalDateTime.now());
+        if (status == ExecutionStatus.SUCCESS || status == ExecutionStatus.FAILED) {
+            execution.setEndTime(LocalDateTime.now());
+        }
         return execution;
     }
 }

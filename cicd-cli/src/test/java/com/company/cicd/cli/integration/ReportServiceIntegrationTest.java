@@ -294,5 +294,303 @@ class ReportServiceIntegrationTest {
         assertNotNull(result);
         // Note: Unicode may not be preserved in all cases due to JSON encoding
     }
+
+    @Test
+    void testGetRunReport_With404Response_PipelineDoesNotExistMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Pipeline doesn't exist"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getRunReport("nonexistent-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetRunReport_With404Response_RunNumberDoesNotExistMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Run number doesn't exist"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getRunReport("test-pipeline", 999);
+        });
+    }
+
+    @Test
+    void testGetStageReport_With404Response_NoStageFoundMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): No stage found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getStageReport("test-pipeline", 1, "nonexistent-stage");
+        });
+    }
+
+    @Test
+    void testGetStageReport_With404Response_StageKeyword_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): stage not found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getStageReport("test-pipeline", 1, "nonexistent-stage");
+        });
+    }
+
+    @Test
+    void testGetStageReport_With404Response_RunNumberDoesNotExistMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Run number doesn't exist"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getStageReport("test-pipeline", 999, "build");
+        });
+    }
+
+    @Test
+    void testGetJobReport_With404Response_NoJobFoundMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): No job found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getJobReport("test-pipeline", 1, "build", "nonexistent-job");
+        });
+    }
+
+    @Test
+    void testGetJobReport_With404Response_JobKeyword_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): job not found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getJobReport("test-pipeline", 1, "build", "nonexistent-job");
+        });
+    }
+
+    @Test
+    void testGetJobReport_With404Response_NoStageFoundMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): No stage found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getJobReport("test-pipeline", 1, "nonexistent-stage", "compile");
+        });
+    }
+
+    @Test
+    void testGetJobReport_With404Response_RunNumberDoesNotExistMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Run number doesn't exist"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getJobReport("test-pipeline", 999, "build", "compile");
+        });
+    }
+
+    @Test
+    void testGetPipelineReport_With404Response_PipelineDoesNotExistMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Pipeline doesn't exist"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getPipelineReport("nonexistent-pipeline");
+        });
+    }
+
+    @Test
+    void testGetPipelineReport_With404Response_PipelineDoesNotExistLowerCase_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): pipeline doesn't exist"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getPipelineReport("nonexistent-pipeline");
+        });
+    }
+
+    @Test
+    void testGetRunReport_With404Response_DefaultMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Resource not found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getRunReport("test-pipeline", 999);
+        });
+    }
+
+    @Test
+    void testGetStageReport_With404Response_DefaultMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Resource not found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getStageReport("test-pipeline", 1, "nonexistent-stage");
+        });
+    }
+
+    @Test
+    void testGetJobReport_With404Response_DefaultMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Resource not found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getJobReport("test-pipeline", 1, "build", "nonexistent-job");
+        });
+    }
+
+    @Test
+    void testGetPipelineReport_With404Response_DefaultMessage_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(404)
+                .setBody("Not found (404): Resource not found"));
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getPipelineReport("nonexistent-pipeline");
+        });
+    }
+
+    @Test
+    void testGetRunReport_With500Response_ThrowsIllegalStateException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(IllegalStateException.class, () -> {
+            reportService.getRunReport("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetStageReport_With500Response_ThrowsIllegalStateException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(IllegalStateException.class, () -> {
+            reportService.getStageReport("test-pipeline", 1, "build");
+        });
+    }
+
+    @Test
+    void testGetJobReport_With500Response_ThrowsIllegalStateException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(IllegalStateException.class, () -> {
+            reportService.getJobReport("test-pipeline", 1, "build", "compile");
+        });
+    }
+
+    @Test
+    void testGetPipelineReport_With500Response_ThrowsIllegalStateException() throws Exception {
+        // Given
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(500)
+                .setBody("Internal Server Error"));
+
+        // When & Then
+        assertThrows(IllegalStateException.class, () -> {
+            reportService.getPipelineReport("test-pipeline");
+        });
+    }
+
+    @Test
+    void testGetRunReport_WithErrorInResponse_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        String mockErrorResponse = "{\"error\": \"Run not found\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockErrorResponse)
+                .addHeader("Content-Type", "application/json"));
+
+        // When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getRunReport("test-pipeline", 999);
+        });
+        
+        assertEquals("Run not found", exception.getMessage());
+    }
+
+    @Test
+    void testGetStageReport_WithErrorInResponse_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        String mockErrorResponse = "{\"error\": \"Stage not found\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockErrorResponse)
+                .addHeader("Content-Type", "application/json"));
+
+        // When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getStageReport("test-pipeline", 1, "nonexistent-stage");
+        });
+        
+        assertEquals("Stage not found", exception.getMessage());
+    }
+
+    @Test
+    void testGetJobReport_WithErrorInResponse_ThrowsIllegalArgumentException() throws Exception {
+        // Given
+        String mockErrorResponse = "{\"error\": \"Job not found\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockErrorResponse)
+                .addHeader("Content-Type", "application/json"));
+
+        // When & Then
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
+            reportService.getJobReport("test-pipeline", 1, "build", "nonexistent-job");
+        });
+        
+        assertEquals("Job not found", exception.getMessage());
+    }
 }
 

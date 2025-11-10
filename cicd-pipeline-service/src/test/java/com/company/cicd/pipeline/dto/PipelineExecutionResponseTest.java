@@ -26,6 +26,7 @@ class PipelineExecutionResponseTest {
         assertThat(response.getStartedAt()).isNotNull();
         assertThat(response.getCompletedAt()).isNull();
         assertThat(response.getOrderedJobs()).isNull();
+        assertThat(response.getRunNumber()).isNull();
     }
 
     @Test
@@ -81,6 +82,7 @@ class PipelineExecutionResponseTest {
         assertThat(copy.getFailedJobs()).isEqualTo(original.getFailedJobs());
         assertThat(copy.getStartedAt()).isEqualTo(original.getStartedAt());
         assertThat(copy.getCompletedAt()).isEqualTo(original.getCompletedAt());
+        assertThat(copy.getRunNumber()).isEqualTo(original.getRunNumber());
         assertThat(copy.getOrderedJobs()).isNotSameAs(original.getOrderedJobs());
         assertThat(copy.getOrderedJobs()).hasSameSizeAs(original.getOrderedJobs());
         assertThat(copy).isNotSameAs(original);
@@ -131,6 +133,7 @@ class PipelineExecutionResponseTest {
                 .startedAt(now)
                 .completedAt(completedAt)
                 .orderedJobs(orderedJobs)
+                .runNumber(1)
                 .build();
 
         // Then
@@ -184,6 +187,7 @@ class PipelineExecutionResponseTest {
         response.setStartedAt(now);
         response.setCompletedAt(now.plusMinutes(5));
         response.setOrderedJobs(orderedJobs);
+        response.setRunNumber(1);
 
         // Then
         assertThat(response.getExecutionId()).isEqualTo("exec-1");
@@ -195,6 +199,7 @@ class PipelineExecutionResponseTest {
         assertThat(response.getFailedJobs()).isEqualTo(0);
         assertThat(response.getStartedAt()).isEqualTo(now);
         assertThat(response.getCompletedAt()).isEqualTo(now.plusMinutes(5));
+        assertThat(response.getRunNumber()).isEqualTo(1);
         assertThat(response.getOrderedJobs()).isNotSameAs(orderedJobs);
         assertThat(response.getOrderedJobs()).hasSameSizeAs(orderedJobs);
     }
@@ -282,6 +287,7 @@ class PipelineExecutionResponseTest {
         response1.setFailedJobs(0);
         response1.setStartedAt(now);
         response1.setCompletedAt(now.plusMinutes(5));
+        response1.setRunNumber(1);
 
         PipelineExecutionResponse response2 = new PipelineExecutionResponse("exec-1", "SUCCESS", "Completed");
         response2.setPipelineName("Test Pipeline");
@@ -290,6 +296,7 @@ class PipelineExecutionResponseTest {
         response2.setFailedJobs(0);
         response2.setStartedAt(now);
         response2.setCompletedAt(now.plusMinutes(5));
+        response2.setRunNumber(1);
 
         // When & Then
         assertThat(response1.equals(response2)).isTrue();
@@ -329,6 +336,7 @@ class PipelineExecutionResponseTest {
         response1.setFailedJobs(0);
         response1.setStartedAt(now);
         response1.setCompletedAt(now.plusMinutes(5));
+        response1.setRunNumber(1);
 
         PipelineExecutionResponse response2 = new PipelineExecutionResponse();
         response2.setExecutionId("exec-1");
@@ -340,6 +348,7 @@ class PipelineExecutionResponseTest {
         response2.setFailedJobs(0);
         response2.setStartedAt(now);
         response2.setCompletedAt(now.plusMinutes(5));
+        response2.setRunNumber(1);
 
         // When & Then
         assertThat(response1.hashCode()).isEqualTo(response2.hashCode());
@@ -366,6 +375,7 @@ class PipelineExecutionResponseTest {
         response.setFailedJobs(0);
         response.setStartedAt(now);
         response.setCompletedAt(now.plusMinutes(5));
+        response.setRunNumber(1);
 
         // When
         String result = response.toString();
@@ -377,5 +387,29 @@ class PipelineExecutionResponseTest {
         assertThat(result).contains("Test Pipeline");
         assertThat(result).contains("1");
         assertThat(result).contains("0");
+        assertThat(result).contains("runNumber=1");
+    }
+
+    @Test
+    void runNumber_GetterAndSetter_ShouldWorkCorrectly() {
+        // Given
+        PipelineExecutionResponse response = new PipelineExecutionResponse();
+
+        // When
+        response.setRunNumber(5);
+
+        // Then
+        assertThat(response.getRunNumber()).isEqualTo(5);
+    }
+
+    @Test
+    void runNumber_Builder_ShouldSetCorrectly() {
+        // When
+        PipelineExecutionResponse response = PipelineExecutionResponse.builder()
+                .runNumber(10)
+                .build();
+
+        // Then
+        assertThat(response.getRunNumber()).isEqualTo(10);
     }
 }

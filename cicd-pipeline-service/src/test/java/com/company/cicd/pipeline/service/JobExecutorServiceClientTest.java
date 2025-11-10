@@ -355,6 +355,51 @@ class JobExecutorServiceClientTest {
         verify(restTemplate).getForEntity(anyString(), eq(String.class));
     }
 
+    @Test
+    void testSubmitJob_WithNullResponseStatus() throws IOException {
+        // Test branch: jobResponse.getStatus() == null
+        // Given
+        JobExecutionRequest job = createTestJobRequest();
+        String workingDirectory = "/workspace";
+        String jobId = "test-job-123";
+
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId(jobId);
+        mockResponse.setStatus(null); // Null status
+
+        ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
+
+        when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
+            .thenReturn(responseEntity);
+
+        // When
+        String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
+
+        // Then
+        assertEquals(jobId, result);
+        verify(restTemplate).postForEntity(anyString(), any(), eq(JobExecutionResponse.class));
+    }
+
+    @Test
+    void testSubmitJob_WithNullResponseBodyAfterCheck() {
+        // Test branch: response.getBody() == null after is2xxSuccessful check
+        // This is a bit tricky to test, but we can test the case where body is null
+        // Given
+        JobExecutionRequest job = createTestJobRequest();
+        String workingDirectory = "/workspace";
+        String jobId = "test-job-123";
+
+        ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(null, HttpStatus.OK);
+
+        when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
+            .thenReturn(responseEntity);
+
+        // When & Then
+        assertThrows(IOException.class, () -> {
+            jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
+        });
+    }
+
     // Helper method
     private JobExecutionRequest createTestJobRequest() {
         JobExecutionRequest job = new JobExecutionRequest();

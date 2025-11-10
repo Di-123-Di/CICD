@@ -22,7 +22,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Command for running pipeline configurations locally.
@@ -31,12 +33,6 @@ import java.util.List;
  */
 @Command(name = "run", description = "Run a pipeline configuration locally", mixinStandardHelpOptions = true)
 public class RunCommand implements Runnable {
-
-    private static final int POLL_INTERVAL_MS = 2000; // Poll every 2 seconds
-    private static final int TIMEOUT_MINUTES = 10;
-    private static final int SECONDS_PER_MINUTE = 60;
-    private static final int MILLIS_PER_SECOND = 1000;
-    private static final long TIMEOUT_MS = TIMEOUT_MINUTES * SECONDS_PER_MINUTE * MILLIS_PER_SECOND;
 
     @Option(names = {
             "--name" }, description = "Name of the pipeline to run (must be defined in .pipelines/ directory)")
@@ -170,9 +166,20 @@ public class RunCommand implements Runnable {
             // directory
             Path workingDirectory = Paths.get(System.getProperty("user.dir"));
 
+            // Determine the Git repository directory for Git metadata
+            // Start from the pipeline file's directory and search upward for .git
+            // This ensures we get the correct Git info for the project being tested,
+            // not the CLI project itself
+            Path pipelineFileDir = resolvedPath.getParent();
+            Path gitRepositoryDir = findGitRepositoryRoot(pipelineFileDir);
+            if (gitRepositoryDir == null) {
+                // Fallback to pipeline file directory if no Git repo found
+                gitRepositoryDir = pipelineFileDir;
+            }
+
             // Validate Git state first - always check for uncommitted changes
-            // Check the directory where the pipeline file is located
-            if (!validateGitState(workingDirectory)) {
+            // Check the Git repository directory where the pipeline file is located
+            if (!validateGitState(gitRepositoryDir)) {
                 return 1;
             }
 
@@ -212,7 +219,8 @@ public class RunCommand implements Runnable {
             }
 
             // Execute the pipeline via Pipeline Service
-            return executePipelineViaService(parseResult.getResult(), jobRequests, workingDirectory);
+            // Pass gitRepositoryDir for Git metadata, but workingDirectory for volume mounts
+            return executePipelineViaService(parseResult.getResult(), jobRequests, workingDirectory, gitRepositoryDir);
 
         } catch (IllegalArgumentException e) {
             System.err.println(colorize("Error: " + e.getMessage(), Ansi.Color.RED));
@@ -294,11 +302,12 @@ public class RunCommand implements Runnable {
      *
      * @param pipelineConfig   the pipeline configuration
      * @param jobRequests      the list of job execution requests
-     * @param workingDirectory the working directory where the pipeline is executed
+     * @param workingDirectory the working directory where the pipeline is executed (for volume mounts)
+     * @param gitRepositoryDir the Git repository directory for Git metadata
      * @return the exit code (0 for success, 1 for failure)
      */
     private int executePipelineViaService(PipelineConfiguration pipelineConfig, List<JobExecutionRequest> jobRequests,
-            Path workingDirectory) {
+            Path workingDirectory, Path gitRepositoryDir) {
         System.out.println(colorize("Starting pipeline execution via Pipeline Service...", Ansi.Color.CYAN));
 
         // Initialize service client if not already set
@@ -322,16 +331,18 @@ public class RunCommand implements Runnable {
             }
 
             // Capture Git metadata
-            // Use working directory (project root) for Git operations
+            // Use gitRepositoryDir (the Git repo where the pipeline file is located) for Git operations
+            // This ensures we get the correct Git info for the project being tested,
+            // not the CLI project itself
             // Git metadata is already displayed in validateGitState, so we only capture it here
             // without redundant verbose output
             String gitHash = null;
             String gitBranch = null;
             String gitRepo = null;
             try {
-                gitHash = GitUtil.getCurrentCommit(workingDirectory);
-                gitBranch = GitUtil.getCurrentBranch(workingDirectory);
-                gitRepo = GitUtil.getRepositoryUrl(workingDirectory);
+                gitHash = GitUtil.getCurrentCommit(gitRepositoryDir);
+                gitBranch = GitUtil.getCurrentBranch(gitRepositoryDir);
+                gitRepo = GitUtil.getRepositoryUrl(gitRepositoryDir);
             } catch (IOException e) {
                 System.err.println(
                         colorize("Warning: Failed to capture Git metadata: " + e.getMessage(), Ansi.Color.YELLOW));
@@ -339,6 +350,15 @@ public class RunCommand implements Runnable {
                     e.printStackTrace();
                 }
             }
+
+            // Automatically inject git clone for jobs without volumeMounts
+            // This is especially useful for minikube environments where volume mounts don't work
+            if (gitRepo != null && !gitRepo.trim().isEmpty()) {
+                injectGitCloneIfNeeded(jobRequests, gitRepo, gitBranch, gitHash, verbose);
+            }
+
+            // Extract stages order from pipeline configuration
+            List<String> stagesOrder = extractStagesOrder(pipelineConfig);
 
             // Send pipeline execution request to service with Git metadata
             // Use pipeline file's directory as the base working directory, but let jobs
@@ -351,6 +371,7 @@ public class RunCommand implements Runnable {
             request.setGitHash(gitHash);
             request.setGitBranch(gitBranch);
             request.setGitRepo(gitRepo);
+            request.setStages(stagesOrder);
 
             System.out.println(colorize("Sending pipeline to Pipeline Service for job ordering...", Ansi.Color.YELLOW));
             PipelineExecutionResponse response = client.executePipeline(request);
@@ -360,119 +381,32 @@ public class RunCommand implements Runnable {
                 return 1;
             }
 
-            String executionId = response.getExecutionId();
             String status = response.getStatus();
+            Integer runNumber = response.getRunNumber();
+            String pipelineName = response.getPipelineName();
 
-            System.out.println(colorize("✓ Jobs ordered and ready for execution", Ansi.Color.GREEN));
-            System.out.println(colorize("Execution ID: " + executionId, Ansi.Color.CYAN));
-            System.out.println(colorize("Status: " + status, Ansi.Color.CYAN));
-            if (response.getMessage() != null) {
-                System.out.println(colorize("Message: " + response.getMessage(), Ansi.Color.CYAN));
-            }
-
-            // Polling until terminal state (SUCCESS/FAILED/ERROR/NOT_FOUND)
-            int pollIntervalMs = POLL_INTERVAL_MS; // 2s per high-level design
-            long timeoutMs = TIMEOUT_MS; // 10 minutes for job execution
-            long deadline = System.currentTimeMillis() + timeoutMs;
-
-            // Track previous values to only show updates when they change
-            String previousStatus = status;
-            int previousCompleted = -1;
-            int previousFailed = -1;
-            int previousTotal = -1;
-
-            while (status != null && !("SUCCESS".equals(status)
-                    || "FAILED".equals(status)
-                    || "ERROR".equals(status)
-                    || "NOT_FOUND".equals(status))) {
-                if (System.currentTimeMillis() > deadline) {
-                    System.err.println(colorize("Error: Status polling timed out", Ansi.Color.RED));
-                    return 1;
-                }
-
-                try {
-                    Thread.sleep(pollIntervalMs);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    System.err.println(colorize("Error: Polling interrupted", Ansi.Color.RED));
-                    return 1;
-                }
-
-                PipelineExecutionResponse polled = client.getExecutionStatus(executionId);
-                if (polled == null) {
-                    System.err.println(colorize("Error: Execution not found (" + executionId + ")", Ansi.Color.RED));
-                    return 1;
-                }
-                status = polled.getStatus();
-
-                // Show progress for job execution only when values change
-                if ("EXECUTING".equals(status) || "RUNNING".equals(status)) {
-                    int completed;
-                    if (polled.getCompletedJobs() != null) {
-                        completed = polled.getCompletedJobs();
-                    } else {
-                        completed = 0;
-                    }
-                    int failed;
-                    if (polled.getFailedJobs() != null) {
-                        failed = polled.getFailedJobs();
-                    } else {
-                        failed = 0;
-                    }
-                    int total;
-                    if (polled.getTotalJobs() != null) {
-                        total = polled.getTotalJobs();
-                    } else {
-                        total = 0;
-                    }
-
-                    // Only print if progress has changed
-                    if (completed != previousCompleted || failed != previousFailed || total != previousTotal) {
-                        System.out.println(colorize(
-                                String.format("Progress: %d/%d stages completed, %d failed", completed, total, failed),
-                                Ansi.Color.BLUE));
-                        previousCompleted = completed;
-                        previousFailed = failed;
-                        previousTotal = total;
-                    }
-                }
-
-                // Show status changes
-                if (!status.equals(previousStatus)) {
-                    System.out.println(colorize("Status: " + status, Ansi.Color.CYAN));
-                    if (verbose) {
-                        printVerboseInfo("Status changed: " + previousStatus + " → " + status);
-                    }
-                    previousStatus = status;
-                }
-
-                response = polled;
-            }
-
-            if ("SUCCESS".equals(status)) {
-                System.out.println(colorize("\n✓ Pipeline execution completed successfully", Ansi.Color.GREEN));
-                if (response.getCompletedJobs() != null && response.getTotalJobs() != null) {
-                    System.out.println(colorize(
-                            String.format("Completed %d/%d stages", response.getCompletedJobs(), response.getTotalJobs()),
-                            Ansi.Color.GREEN));
-                }
-                return 0;
-            } else if ("FAILED".equals(status)) {
-                System.err.println(colorize("Pipeline execution failed", Ansi.Color.RED));
-                if (response.getMessage() != null) {
-                    System.err.println(colorize("Error message: " + response.getMessage(), Ansi.Color.RED));
-                }
-                if (response.getFailedJobs() != null && response.getTotalJobs() != null) {
-                    System.err.println(colorize(
-                            String.format("Failed %d/%d stages", response.getFailedJobs(), response.getTotalJobs()),
-                            Ansi.Color.RED));
+            // Check if the request was successful
+            if ("FAILED".equals(status) || "ERROR".equals(status)) {
+                // Request error - report the error and exit
+                System.err.println(colorize("Error: " + (response.getMessage() != null ? response.getMessage() : "Pipeline execution failed"), Ansi.Color.RED));
+                if (verbose && response.getMessage() != null) {
+                    System.err.println(colorize("Details: " + response.getMessage(), Ansi.Color.RED));
                 }
                 return 1;
+            }
+
+            // For successful requests, output the run number in the required format
+            // Format: "<PipelineName> run: <runNumber>"
+            if (runNumber != null && pipelineName != null) {
+                System.out.println(pipelineName + " run: " + runNumber);
+                return 0;
             } else {
-                System.err.println(
-                        colorize("Pipeline execution ended with unexpected status: " + status, Ansi.Color.RED));
-                if (response.getMessage() != null) {
-                    System.err.println(colorize("Message: " + response.getMessage(), Ansi.Color.RED));
+                // Internal error - request was valid but system error occurred
+                System.err.println(colorize("Error: Internal system error occurred", Ansi.Color.RED));
+                System.err.println(colorize("The request was valid but the system encountered an internal error.", Ansi.Color.RED));
+                System.err.println(colorize("Please create an issue against the developers of the system.", Ansi.Color.YELLOW));
+                if (verbose && response.getMessage() != null) {
+                    System.err.println(colorize("Details: " + response.getMessage(), Ansi.Color.RED));
                 }
                 return 1;
             }
@@ -629,6 +563,158 @@ public class RunCommand implements Runnable {
                 e.printStackTrace();
             }
             return false;
+        }
+    }
+
+    /**
+     * Finds the Git repository root by searching upward from the given directory.
+     * This method looks for a .git directory and returns the parent directory containing it.
+     *
+     * @param startDir the directory to start searching from
+     * @return the path to the Git repository root, or null if not found
+     */
+    private Path findGitRepositoryRoot(Path startDir) {
+        if (startDir == null) {
+            return null;
+        }
+        Path current = startDir.toAbsolutePath();
+        while (current != null && current.getParent() != null) {
+            Path gitDir = current.resolve(".git");
+            if (java.nio.file.Files.exists(gitDir)) {
+                return current;
+            }
+            current = current.getParent();
+        }
+        return null;
+    }
+
+    /**
+     * Extracts the stages order from pipeline configuration.
+     * Stages are returned in the order they appear in the YAML file.
+     * 
+     * @param pipelineConfig the pipeline configuration
+     * @return list of stage names in order
+     */
+    private List<String> extractStagesOrder(PipelineConfiguration pipelineConfig) {
+        List<String> stagesOrder = new ArrayList<>();
+        
+        // Try to get stages from getStagesRaw() first (may be List<String>)
+        Object stagesRaw = pipelineConfig.getStagesRaw();
+        if (stagesRaw instanceof List) {
+            List<?> stagesList = (List<?>) stagesRaw;
+            if (!stagesList.isEmpty()) {
+                // Check if it's a list of strings
+                if (stagesList.get(0) instanceof String) {
+                    @SuppressWarnings("unchecked")
+                    List<String> stringStages = (List<String>) stagesList;
+                    return new ArrayList<>(stringStages);
+                }
+                // If it's a list of Stage objects, extract names in order
+                if (stagesList.get(0) instanceof com.company.cicd.common.model.Stage) {
+                    @SuppressWarnings("unchecked")
+                    List<com.company.cicd.common.model.Stage> stageObjects = (List<com.company.cicd.common.model.Stage>) stagesList;
+                    for (com.company.cicd.common.model.Stage stage : stageObjects) {
+                        if (stage != null && stage.getName() != null) {
+                            stagesOrder.add(stage.getName());
+                        }
+                    }
+                    return stagesOrder;
+                }
+            }
+        }
+        
+        // Fallback: extract from getStages() if available
+        List<com.company.cicd.common.model.Stage> stages = pipelineConfig.getStages();
+        if (stages != null && !stages.isEmpty()) {
+            for (com.company.cicd.common.model.Stage stage : stages) {
+                if (stage != null && stage.getName() != null) {
+                    stagesOrder.add(stage.getName());
+                }
+            }
+        }
+        
+        return stagesOrder;
+    }
+
+    /**
+     * Automatically injects git clone commands for jobs that don't have volumeMounts.
+     * This is especially useful for minikube environments where volume mounts don't work.
+     * 
+     * @param jobRequests the list of job execution requests
+     * @param gitRepo the Git repository URL
+     * @param gitBranch the Git branch name (optional)
+     * @param gitHash the Git commit hash (optional)
+     * @param verbose whether to print verbose information
+     */
+    private void injectGitCloneIfNeeded(List<JobExecutionRequest> jobRequests, String gitRepo, String gitBranch,
+            String gitHash, boolean verbose) {
+        if (jobRequests == null || jobRequests.isEmpty()) {
+            return;
+        }
+
+        for (JobExecutionRequest job : jobRequests) {
+            // Skip if job has volumeMounts configured
+            Map<String, String> volumeMounts = job.getVolumeMounts();
+            if (volumeMounts != null && !volumeMounts.isEmpty()) {
+                if (verbose) {
+                    printVerboseInfo("Job '" + job.getJobName() + "' has volumeMounts, skipping git clone injection");
+                }
+                continue;
+            }
+
+            // Check if script already contains git clone
+            List<String> script = job.getScript();
+            if (script != null && !script.isEmpty()) {
+                boolean hasGitClone = script.stream()
+                        .anyMatch(line -> line != null && (line.contains("git clone") || line.contains("git-clone")));
+                if (hasGitClone) {
+                    if (verbose) {
+                        printVerboseInfo("Job '" + job.getJobName() + "' already has git clone, skipping injection");
+                    }
+                    continue;
+                }
+            }
+
+            // Determine working directory for git clone
+            String workingDir = job.getWorkingDirectory();
+            if (workingDir == null || workingDir.trim().isEmpty()) {
+                workingDir = "/workspace";
+            }
+
+            // Build git clone command
+            List<String> gitCloneCommands = new ArrayList<>();
+            
+            // Clean up any existing source directory
+            gitCloneCommands.add("rm -rf " + workingDir + "/source 2>/dev/null || true");
+            
+            // Build git clone command with branch/commit if specified
+            StringBuilder gitCloneCmd = new StringBuilder("git clone");
+            if (gitBranch != null && !gitBranch.trim().isEmpty()) {
+                gitCloneCmd.append(" -b ").append(gitBranch);
+            }
+            gitCloneCmd.append(" ").append(gitRepo).append(" ").append(workingDir).append("/source");
+            
+            gitCloneCommands.add(gitCloneCmd.toString());
+            
+            // If specific commit hash is provided, checkout that commit
+            if (gitHash != null && !gitHash.trim().isEmpty()) {
+                gitCloneCommands.add("cd " + workingDir + "/source && git checkout " + gitHash);
+            }
+            
+            // Change to source directory for subsequent commands
+            gitCloneCommands.add("cd " + workingDir + "/source");
+
+            // Prepend git clone commands to existing script
+            List<String> newScript = new ArrayList<>(gitCloneCommands);
+            if (script != null && !script.isEmpty()) {
+                newScript.addAll(script);
+            }
+            
+            job.setScript(newScript);
+            
+            if (verbose) {
+                printVerboseInfo("Injected git clone for job '" + job.getJobName() + "'");
+            }
         }
     }
 

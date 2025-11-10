@@ -175,17 +175,16 @@ public class RabbitMQJobPublisher {
             logger.debug("Using pre-generated jobId: {} for job: {} in stage: {}", 
                         jobId, jobRequest.getJobName(), jobRequest.getStage());
             
-            // Use volume mounts from job request if available, otherwise fallback to workingDirectory
+            // Use volume mounts from job request if explicitly specified in YAML
+            // Note: In minikube/DinD environments, volume mounts don't work, so we rely on git clone instead
+            // Removed automatic volume mount from workingDirectory - not compatible with minikube/DinD
             Map<String, String> volumeMounts = new HashMap<>();
             if (jobRequest.getVolumeMounts() != null && !jobRequest.getVolumeMounts().isEmpty()) {
-                // Use volume mounts from pipeline YAML configuration
+                // Use volume mounts from pipeline YAML configuration (if user explicitly specified)
                 volumeMounts.putAll(jobRequest.getVolumeMounts());
                 logger.debug("Using volume mounts from job configuration: {}", volumeMounts);
-            } else if (workingDirectory != null && !workingDirectory.isEmpty()) {
-                // Fallback to workingDirectory from CLI
-                volumeMounts.put(workingDirectory, "/workspace");
-                logger.debug("Using fallback volume mount from workingDirectory: {} -> /workspace", workingDirectory);
             }
+            // Jobs should use git clone instead (automatically injected by CLI if no volumeMounts)
             
             // Create job message for RabbitMQ
             JobMessage jobMessage = new JobMessage(

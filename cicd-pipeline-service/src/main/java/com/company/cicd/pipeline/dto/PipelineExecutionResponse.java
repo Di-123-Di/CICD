@@ -42,6 +42,9 @@ public class PipelineExecutionResponse {
     @JsonProperty("orderedJobs")
     private List<JobExecutionRequest> orderedJobs;
 
+    @JsonProperty("runNumber")
+    private Integer runNumber;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -78,6 +81,7 @@ public class PipelineExecutionResponse {
         this.failedJobs = other.failedJobs;
         this.startedAt = other.startedAt;
         this.completedAt = other.completedAt;
+        this.runNumber = other.runNumber;
         if (other.orderedJobs != null) {
             this.orderedJobs = new ArrayList<>(other.orderedJobs);
         } else {
@@ -142,6 +146,11 @@ public class PipelineExecutionResponse {
 
         public Builder orderedJobs(List<JobExecutionRequest> orderedJobs) {
             response.orderedJobs = orderedJobs;
+            return this;
+        }
+
+        public Builder runNumber(Integer runNumber) {
+            response.runNumber = runNumber;
             return this;
         }
 
@@ -239,6 +248,14 @@ public class PipelineExecutionResponse {
         }
     }
 
+    public Integer getRunNumber() {
+        return runNumber;
+    }
+
+    public void setRunNumber(Integer runNumber) {
+        this.runNumber = runNumber;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -256,12 +273,13 @@ public class PipelineExecutionResponse {
                Objects.equals(completedJobs, that.completedJobs) &&
                Objects.equals(failedJobs, that.failedJobs) &&
                Objects.equals(startedAt, that.startedAt) &&
-               Objects.equals(completedAt, that.completedAt);
+               Objects.equals(completedAt, that.completedAt) &&
+               Objects.equals(runNumber, that.runNumber);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(executionId, status, message, pipelineName, totalJobs, completedJobs, failedJobs, startedAt, completedAt);
+        return Objects.hash(executionId, status, message, pipelineName, totalJobs, completedJobs, failedJobs, startedAt, completedAt, runNumber);
     }
 
     @Override
@@ -276,6 +294,7 @@ public class PipelineExecutionResponse {
                 ", failedJobs=" + failedJobs +
                 ", startedAt=" + startedAt +
                 ", completedAt=" + completedAt +
+                ", runNumber=" + runNumber +
                 '}';
     }
 }

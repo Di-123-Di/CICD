@@ -1,6 +1,6 @@
-# CI/CD Pipeline Testing Guide
+# Minikube Deployment Guide
 
-This guide walks you through testing the complete CI/CD project flow using the Makefile for automation, including Pipeline Service, Job Executor, RabbitMQ, and PostgreSQL.
+This guide provides instructions for deploying and testing the CI/CD system in Minikube.
 
 ## Prerequisites
 
@@ -15,31 +15,14 @@ open -a Docker
 
 **Start PostgreSQL:**
 ```bash
-# Replace <POSTGRESQL_PASSWORD> with your PostgreSQL sudo password
-# Replace <POSTGRESQL_LAUNCHD_PATH> with your PostgreSQL LaunchDaemon path
-echo '<POSTGRESQL_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRESQL_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
+# Start PostgreSQL (adjust path if needed)
+echo '<SUDO_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRES_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
 ```
 
 **Start RabbitMQ:**
 ```bash
 rabbitmq-server -detached
 ```
-
----
-
-## Quick Start: Automated Setup and Test
-
-The easiest way to set up the environment is using the Makefile:
-
-```bash
-cd <PROJECT_ROOT>
-
-# Set up the entire K8s environment
-make k8s-up
-```
-
-
-For detailed testing workflows and smoke test instructions, continue reading below.
 
 ---
 
@@ -60,53 +43,36 @@ This single command will:
 5. Set up external services (PostgreSQL/RabbitMQ endpoints)
 6. Wait for Job Executor pod to be ready
 
-**Verify deployment:**
-```bash
-kubectl -n cicd get pods -l app=job-executor
-```
-
-For detailed deployment instructions, see [README.md](README.md).
 
 ---
 
-## Step 2: Build CLI
 
-Build the CLI (only needed when CLI code changes):
+## Step 2: Start Pipeline Service
 
-```bash
-cd <PROJECT_ROOT>
-mvn clean package -DskipTests -pl cicd-cli -am
-```
-
----
-
-## Step 3: Start Pipeline Service
-
-### 3.1 Set Up Job Executor Port-Forward
-
-Pipeline Service needs to access Job Executor, so map the K8s service to local via port-forward:
-
-```bash
-kubectl -n cicd port-forward svc/job-executor 8082:8082 &
-```
-
-**Note:** The port-forward runs continuously in the background and won't exit automatically. This is normal behavior. It needs to stay running so Pipeline Service can access Job Executor.
-
-### 3.2 Start Pipeline Service
+### Terminal 1: Start Pipeline Service
 
 ```bash
 cd <PROJECT_ROOT>/cicd-pipeline-service
 mvn spring-boot:run
 ```
 
-**Note:** The Pipeline Service runs continuously and will not exit automatically. This is normal behavior. The terminal will remain active as long as the service is running.
+---
 
-Pipeline Service runs by default on `http://localhost:8080` (check startup logs to confirm the port).
+## Step 3: Set Up Job Executor Port-Forward
 
-**Note:** Pipeline Service needs to connect to:
-- PostgreSQL: `localhost:5432/cicd_db`
-- RabbitMQ: `localhost:5672`
-- Job Executor: `http://localhost:8082/job-executor` (via port-forward)
+Pipeline Service needs to access Job Executor, so map the K8s service to local via port-forward:
+
+```bash
+# First, check if port-forward is already running
+lsof -i:8082 || jobs
+
+# If not running, start port-forward
+kubectl -n cicd port-forward svc/job-executor 8082:8082 &
+```
+
+The port-forward runs continuously in the background and won't exit automatically. It needs to stay running so Pipeline Service can access Job Executor.
+
+
 
 ---
 
@@ -114,48 +80,101 @@ Pipeline Service runs by default on `http://localhost:8080` (check startup logs 
 
 ### Terminal 1: Execute Pipeline
 
+You can run the pipeline from any directory. The system automatically detects the Git repository from the pipeline file's location.
+
 ```bash
-cd <PROJECT_ROOT>
-./cicd run --file <PIPELINE_FILE_PATH>
+# Run multiple pipelines in parallel (replace with your own pipeline file names)
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline-1.yaml & \
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline-2.yaml & \
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline-3.yaml & \
+wait
 ```
 
-**Note:** CLI connects to Pipeline Service at `http://localhost:8080` by default. Make sure Pipeline Service is running.
+Or run them separately:
+
+```bash
+./cicd run --file <TEST_PROJECT_PATH>/.pipelines/your-pipeline.yaml
+```
+
+**Note:** You should use `workingDirectory: "/workspace"` (not `/workspace/source`) in your pipeline YAML.
+
 
 ---
 
-## Terminal 2: Monitor Logs
+## Step 5: Check Pipeline Status
 
-### Monitor Job Executor Service Logs
+### Query by Repository
+
+Query status for all pipelines configured for a repository:
 
 ```bash
+./cicd status --repo <REPO_URL>
+```
+
+**Note:** If a repository has multiple YAML files, this returns results for all pipelines in that repository.
+
+### Query Specific Pipeline Run
+
+There are two methods to query a specific pipeline run:
+
+**Method 1: Using pipeline file path**
+
+```bash
+# Use absolute path (replace with your own pipeline file name)
+./cicd status <TEST_PROJECT_PATH>/.pipelines/your-pipeline.yaml --run <RUN_NUMBER>
+```
+
+**Note:** The system automatically detects Git information from the pipeline file's location. The Git repository is found by searching upward from the pipeline file's directory.
+
+**Method 2: Using pipeline name**
+
+```bash
+./cicd status <PIPELINE_NAME> --run <RUN_NUMBER>
+```
+
+**Note:** Method 2 finds the pipeline by name. The pipeline name comes from the `pipeline.name` field in the YAML file. If `<PIPELINE_NAME>` is a separate repository, the system looks it up by name in the database.
+
+
+---
+
+## Step 6: Monitor Job Execution
+
+### Terminal 2: Monitor Job Executor Logs
+
+```bash
+
+# Monitor logs in real-time
 kubectl -n cicd logs deploy/job-executor -c job-executor -f --tail=200
 ```
 
-### Optional: Monitor Docker (DinD) Container Logs
 
-If you need to view DinD (Docker-in-Docker) container logs:
+### Terminal 3: Check Running Containers
 
 ```bash
-kubectl -n cicd logs deploy/job-executor -c dind -f --tail=200
+# View running job containers (only visible during job execution)
+kubectl -n cicd exec deploy/job-executor -c dind -- docker ps
 ```
 
-**Notes:**
-- Job Executor contains two containers: `job-executor` (main service) and `dind` (Docker daemon)
-- Usually, you only need to check the `job-executor` container logs, as they contain the main job execution information
+**Expected behavior:**
+- During parallel execution, you should see multiple containers running simultaneously
+- Each job runs in its own Docker container
+- Containers are created in parallel (limited by `concurrentConsumers` configuration, default: 6)
 
 ---
 
-## Terminal 3: Verify Results
+## Step 7: Verify Results
+
+### Terminal 3: Verify Results
 
 ```bash
 # 1. Extract job execution status and exit codes from logs
 kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i "exit code\|completed\|status"
 
 # 2. Query execution records in database (verify complete flow)
-PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT job_id, job_name, status, start_time, end_time FROM job_executions WHERE pipeline_name = '<PIPELINE_NAME>' ORDER BY created_at DESC LIMIT 10;"
+PGPASSWORD=<DB_PASSWORD> PAGER=cat psql -h localhost -U <DB_USER> -d <DB_NAME> -c "SELECT job_id, job_name, status, start_time, end_time FROM job_executions WHERE pipeline_name = '<PIPELINE_NAME>' ORDER BY created_at DESC LIMIT 10;"
 
 # 3. View Pipeline execution records
-PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT id, pipeline_name, status, run_no, created_at FROM pipeline_executions WHERE pipeline_name = '<PIPELINE_NAME>' ORDER BY created_at DESC LIMIT 5;"
+PGPASSWORD=<DB_PASSWORD> PAGER=cat psql -h localhost -U <DB_USER> -d <DB_NAME> -c "SELECT id, pipeline_name, status, run_no, created_at FROM pipeline_executions WHERE pipeline_name = '<PIPELINE_NAME>' ORDER BY created_at DESC LIMIT 5;"
 
 # 4. Check RabbitMQ queue status (verify messages have been consumed)
 rabbitmqadmin list queues
@@ -163,7 +182,7 @@ rabbitmqadmin list queues
 
 ---
 
-## Terminal 4: Check Kubernetes Running Status
+## Step 8: Check Kubernetes Running Status
 
 ### Method 1: Using Kubernetes Dashboard (Web UI)
 
@@ -191,8 +210,8 @@ kubectl -n cicd get pods
 # View all resources status
 kubectl -n cicd get all
 
-# View detailed pod information (replace <pod-name> with actual pod name)
-kubectl -n cicd describe pod <pod-name>
+# View detailed pod information
+kubectl -n cicd describe pod -l app=job-executor
 
 # View job-executor logs
 kubectl -n cicd logs deploy/job-executor -c job-executor --tail=100
@@ -204,18 +223,12 @@ kubectl -n cicd get pods -w
 kubectl -n cicd get events --sort-by='.lastTimestamp'
 ```
 
-**View job containers during job execution:**
-
-```bash
-# View running job containers (only visible during job execution)
-kubectl -n cicd exec deploy/job-executor -c dind -- docker ps
-```
 
 ---
 
-## Quick Smoke Test with Makefile
+## Step 9: Quick Smoke Test with Makefile
 
-For a complete automated smoke test that sets up the environment and runs a sample git-clone pipeline:
+For a complete automated smoke test that sets up the environment and runs a sample pipeline:
 
 ### Complete Process:
 
@@ -228,11 +241,15 @@ mvn spring-boot:run
 
 **Note:** The Pipeline Service runs continuously and will not exit automatically. This is normal behavior. The terminal will remain active as long as the service is running.
 
-**Terminal 2: (Optional) Set Up Job Executor Port-Forward**
+**Terminal 2: Set Up Job Executor Port-Forward**
 
 Pipeline Service needs to access Job Executor. If required by Pipeline Service configuration, map the K8s service to local via port-forward:
 
 ```bash
+# First, check if port-forward is already running
+lsof -i:8082 || jobs
+
+# If not running, start port-forward
 kubectl -n cicd port-forward svc/job-executor 8082:8082 &
 ```
 
@@ -240,77 +257,50 @@ kubectl -n cicd port-forward svc/job-executor 8082:8082 &
 
 **Terminal 3: Run Smoke Test**
 
+**Prerequisites:**
+
+Before running the smoke test, ensure the following services are running:
+
+1. **PostgreSQL:**
+   ```bash
+   # Start PostgreSQL (adjust path if needed)
+   echo '<SUDO_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRES_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
+   ```
+
+2. **RabbitMQ:**
+   ```bash
+   rabbitmq-server -detached
+   ```
+
+3. **Minikube:**
+   ```bash
+   # Check if Minikube is running
+   minikube status
+   
+   # If not running, start Minikube
+   minikube start
+   ```
+
+4. **Docker Desktop:**
+   ```bash
+   open -a Docker
+   ```
+   ⚠️ **Important:** Minikube uses the `docker` driver, which requires Docker daemon to be running. Please ensure Docker Desktop is started and fully ready (Docker icon in status bar shows Docker is running).
+
+**Run the smoke test:**
+
 ```bash
 cd <PROJECT_ROOT>
 make k8s-smoke
 ```
 
-This command will:
-1. Run `make k8s-up` to set up the environment (if not already done)
-2. Check if Pipeline Service is running
-3. Create and execute a sample git-clone pipeline
-4. Monitor pipeline execution
-5. Tail Job Executor logs
-6. Clean up the sample pipeline file
-
-**Prerequisites:**
-- PostgreSQL and RabbitMQ must be running locally
-- Minikube must be started
+**Note:** `make k8s-smoke` automatically runs `make k8s-up` to set up the environment before running the smoke test. You don't need to run `make k8s-up` separately.
 
 **To run smoke test only** (assuming environment is already set up with `make k8s-up`):
 ```bash
+cd <PROJECT_ROOT>
 make k8s-smoke-only
 ```
-
-### Customizing the Test Repository
-
-By default, `make k8s-smoke` uses a predefined repository for testing. To use your own repository or a different test repository, set the `SMOKE_TEST_REPO` environment variable:
-
-```bash
-# Use your own repository
-SMOKE_TEST_REPO=https://github.com/your-username/your-repo.git make k8s-smoke
-
-```
-
-**Note:** The repository must:
-- Be publicly accessible (or use authentication in the clone URL)
-- Contain a buildable project (e.g., Maven, Gradle, or simple scripts)
-- Be compatible with the Docker image specified in the smoke test (default: `maven:3.9-eclipse-temurin-17`)
-
-The default repository is configured in the Makefile and can be viewed by checking the `SMOKE_TEST_REPO` variable definition.
-
----
-
-## Step Execution Instructions: Which Steps Need to Be Executed Each Time?
-
-### Initial Complete Setup
-
-**Recommended approach:**
-```bash
-make k8s-up
-```
-
-This sets up everything needed for Job Executor deployment.
-
-### Daily Testing (No Code/Configuration Changes)
-
-**Steps that must be executed each time:**
-- **Step 3.1**: Set up Job Executor port-forward (if not running)
-- **Step 3.2**: Start Pipeline Service (if not running)
-- **Step 4**: Execute Pipeline (this is the actual test)
-
-**Steps that don't need to be executed each time:**
-- **Step 1** (Build and Deploy): Only needed when Job Executor code changes. Use `make k8s-up` to rebuild and redeploy.
-- **Step 2** (Build CLI): Only needed when CLI code changes
-
-### After Minikube Restart
-
-**Recommended approach:**
-```bash
-make k8s-up  # This will automatically update external services endpoints
-```
-
-This will rebuild and redeploy everything, ensuring external services are properly configured after Minikube restart.
 
 ---
 
@@ -363,13 +353,6 @@ If you need to delete the Minikube cluster (complete cleanup):
 minikube delete
 ```
 
-### Stop PostgreSQL
-
-If PostgreSQL was started via launchctl:
-```bash
-sudo launchctl bootout system <POSTGRESQL_LAUNCHD_PATH>
-```
-
 ### Stop RabbitMQ
 
 Find and stop RabbitMQ gracefully:
@@ -405,6 +388,5 @@ lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 | xargs kill -9 2>/dev/null |
 
 ## Related Documentation
 
-- **[README.md](README.md)** - Complete Minikube deployment runbook with detailed configuration, troubleshooting, and verification steps
-- **[GETTING_STARTED.md](../../GETTING_STARTED.md)** - Quick start guide for local development
-- **[TROUBLESHOOTING.md](../../TROUBLESHOOTING.md)** - Common issues and solutions
+- **[Test-Guide.md](Test-Guide.md)** - Testing workflows and smoke tests
+- **[Di's Guide.md](Di's Guide.md)** - Personal deployment guide with specific configurations

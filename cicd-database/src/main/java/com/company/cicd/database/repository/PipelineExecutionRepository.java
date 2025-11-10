@@ -110,4 +110,13 @@ public interface PipelineExecutionRepository extends JpaRepository<PipelineExecu
      */
     @Query("SELECT p FROM PipelineExecution p WHERE p.pipelineName = :pipelineName ORDER BY p.runNo DESC")
     List<PipelineExecution> findLatestExecutionsByPipelineName(@Param("pipelineName") String pipelineName);
+    
+    /**
+     * Find all pipeline executions by git repository URL.
+     *
+     * @param gitRepo the git repository URL
+     * @return list of pipeline executions ordered by run number descending
+     */
+    @Query("SELECT p FROM PipelineExecution p WHERE p.gitRepo = :gitRepo ORDER BY p.pipelineName, p.runNo DESC")
+    List<PipelineExecution> findByGitRepoOrderByPipelineNameAndRunNoDesc(@Param("gitRepo") String gitRepo);
 }
