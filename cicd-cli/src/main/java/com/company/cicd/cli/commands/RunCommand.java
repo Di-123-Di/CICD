@@ -392,8 +392,8 @@ public class RunCommand implements Runnable {
                 if (verbose && response.getMessage() != null) {
                     System.err.println(colorize("Details: " + response.getMessage(), Ansi.Color.RED));
                 }
-                return 1;
-            }
+                    return 1;
+                }
 
             // For successful requests, output the run number in the required format
             // Format: "<PipelineName> run: <runNumber>"

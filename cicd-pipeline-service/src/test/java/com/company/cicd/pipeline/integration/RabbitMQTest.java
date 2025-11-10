@@ -124,7 +124,8 @@ class RabbitMQTest {
         // Mock stage execution lookup for waitForStageCompletion
         com.company.cicd.database.entity.StageExecution buildStage = createMockStageExecution("build");
         com.company.cicd.database.entity.StageExecution testStage = createMockStageExecution("test");
-        when(executionTrackingService.findStageExecutionById(any()))
+        // Use lenient() since this may not be called due to asynchronous execution or stage already being SUCCESS
+        lenient().when(executionTrackingService.findStageExecutionById(any()))
             .thenReturn(java.util.Optional.of(buildStage))
             .thenReturn(java.util.Optional.of(buildStage))
             .thenReturn(java.util.Optional.of(testStage))

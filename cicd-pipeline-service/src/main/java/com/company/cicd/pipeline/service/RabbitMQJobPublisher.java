@@ -412,24 +412,48 @@ public class RabbitMQJobPublisher {
             return true;
         }
         
-        // Skip if stage has failed
-        if (stage != null && failedStages.containsKey(stage)) {
-            logger.debug("Skipping job due to failed stage: {}", stage);
-            return true;
+        // Skip if stage has failed (check using pipeline-specific stage key)
+        if (stage != null && pipelineName != null) {
+            String stageKey = getStageKey(pipelineName, stage);
+            if (failedStages.containsKey(stageKey)) {
+                logger.debug("Skipping job due to failed stage: {} in pipeline: {}", stage, pipelineName);
+                return true;
+            }
         }
         
         return false;
+    }
+    
+    /**
+     * Generates a unique key for a stage within a pipeline.
+     * Format: "pipelineName:stageName"
+     *
+     * @param pipelineName the pipeline name
+     * @param stageName the stage name
+     * @return the stage key
+     */
+    private String getStageKey(String pipelineName, String stageName) {
+        if (pipelineName == null || stageName == null) {
+            return stageName; // Fallback to stage name only if pipeline name is null
+        }
+        return pipelineName + ":" + stageName;
     }
 
     /**
      * Marks a stage as failed to trigger early termination for subsequent jobs.
      *
+     * @param pipelineName the pipeline name
      * @param stage the stage name
      */
-    public void markStageAsFailed(String stage) {
-        if (stage != null) {
+    public void markStageAsFailed(String pipelineName, String stage) {
+        if (stage != null && pipelineName != null) {
+            String stageKey = getStageKey(pipelineName, stage);
+            failedStages.put(stageKey, true);
+            logger.info("Marked stage as failed: {} in pipeline: {}", stage, pipelineName);
+        } else if (stage != null) {
+            // Fallback for backward compatibility (should not happen in normal operation)
             failedStages.put(stage, true);
-            logger.info("Marked stage as failed: {}", stage);
+            logger.warn("Marked stage as failed without pipeline name: {} (this may affect other pipelines)", stage);
         }
     }
 
@@ -453,9 +477,9 @@ public class RabbitMQJobPublisher {
     public void clearPipelineFailureTracking(String pipelineName) {
         if (pipelineName != null) {
             failedPipelines.remove(pipelineName);
-            // Also clear stage failures for this pipeline
-            failedStages.entrySet().removeIf(entry -> 
-                entry.getKey().startsWith(pipelineName + "_"));
+            // Clear only stages for this pipeline (using pipeline-specific keys)
+            String prefix = pipelineName + ":";
+            failedStages.entrySet().removeIf(entry -> entry.getKey().startsWith(prefix));
             logger.info("Cleared failure tracking for pipeline: {}", pipelineName);
             
             // Also clear failure tracking in Job Executor Service
@@ -503,8 +527,8 @@ public class RabbitMQJobPublisher {
         
         // Handle failure cases for early termination
         if (status == JobStatus.Status.FAILED) {
-            if (stage != null) {
-                markStageAsFailed(stage);
+            if (stage != null && pipelineName != null) {
+                markStageAsFailed(pipelineName, stage);
             }
             if (pipelineName != null) {
                 markPipelineAsFailed(pipelineName);

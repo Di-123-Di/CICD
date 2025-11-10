@@ -151,19 +151,19 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 // Fallback: create stage executions in the order they appear in jobsByStage
                 // (This should not happen if YAML parsing is correct, but provides a fallback)
                 logger.warn("No stage order provided in request, creating stage executions in arbitrary order");
-                for (Map.Entry<String, List<JobExecutionRequest>> entry : jobsByStage.entrySet()) {
-                    String stageName = entry.getKey();
-                    List<JobExecutionRequest> stageJobs = entry.getValue();
-                    
-                    logger.debug("Creating stage execution for stage: {} with {} jobs", stageName, stageJobs.size());
+            for (Map.Entry<String, List<JobExecutionRequest>> entry : jobsByStage.entrySet()) {
+                String stageName = entry.getKey();
+                List<JobExecutionRequest> stageJobs = entry.getValue();
+                
+                logger.debug("Creating stage execution for stage: {} with {} jobs", stageName, stageJobs.size());
 
-                    // Create stage execution
-                    StageExecution stageExecution = executionTrackingService.createStageExecution(
-                            pipelineExecution.getId(), stageName);
-                    stageExecutions.add(stageExecution);
+                // Create stage execution
+                StageExecution stageExecution = executionTrackingService.createStageExecution(
+                        pipelineExecution.getId(), stageName);
+                stageExecutions.add(stageExecution);
 
-                    // Job executions will be created in submitJobsForExecution method
-                }
+                // Job executions will be created in submitJobsForExecution method
+            }
             }
 
             // Create execution plan by ordering jobs based on dependencies and stage order
@@ -1141,29 +1141,29 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                     // Create job executions in database for all jobs in first level
                     List<String> firstLevelJobIds = new ArrayList<>();
                     for (JobExecutionRequest job : firstLevelJobs) {
-                        // Generate job ID first
-                        String jobId = java.util.UUID.randomUUID().toString();
-                        logger.debug("Generated jobId: {} for job: {} in stage: {}", 
-                                   jobId, job.getJobName(), job.getStage());
+                // Generate job ID first
+                String jobId = java.util.UUID.randomUUID().toString();
+                logger.debug("Generated jobId: {} for job: {} in stage: {}", 
+                           jobId, job.getJobName(), job.getStage());
 
-                        // Create job execution in database with the jobId
-                        JobExecution jobExecution = executionTrackingService.createJobExecution(
-                                stageExecution.getId(), jobId, job.getJobName());
+                // Create job execution in database with the jobId
+                JobExecution jobExecution = executionTrackingService.createJobExecution(
+                        stageExecution.getId(), jobId, job.getJobName());
 
-                        // Check if job execution was created successfully
-                        if (jobExecution != null) {
-                            // Map jobId to jobExecutionId for status updates
-                            jobIdToJobExecutionId.put(jobId, jobExecution.getId());
+                // Check if job execution was created successfully
+                if (jobExecution != null) {
+                    // Map jobId to jobExecutionId for status updates
+                    jobIdToJobExecutionId.put(jobId, jobExecution.getId());
                             firstLevelJobIds.add(jobId);
                             stageJobIds.add(jobId);
                             allDatabaseJobIds.add(jobId);
-                            logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
-                                       jobExecution.getId(), job.getJobName(), jobId);
-                        } else {
-                            logger.error("Failed to create job execution for job: {} in stage: {}", 
-                                       job.getJobName(), job.getStage());
-                        }
-                    }
+                    logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
+                               jobExecution.getId(), job.getJobName(), jobId);
+                } else {
+                    logger.error("Failed to create job execution for job: {} in stage: {}", 
+                               job.getJobName(), job.getStage());
+                }
+            }
 
                     // Publish first level jobs to RabbitMQ
                     if (!firstLevelJobIds.isEmpty()) {
@@ -1174,38 +1174,38 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                                 runNumber = 1;
                             }
                             
-                            List<String> publishedJobIds = rabbitMQJobPublisher.publishJobsWithIds(
-                                pipelineExecutionId.toString(),
-                                pipelineExecution.getPipelineName(),
+                List<String> publishedJobIds = rabbitMQJobPublisher.publishJobsWithIds(
+                    pipelineExecutionId.toString(),
+                    pipelineExecution.getPipelineName(),
                                 runNumber,
                                 firstLevelJobs,
                                 firstLevelJobIds,
-                                workingDirectory,
-                                gitMetadata
-                            );
-                            
+                    workingDirectory,
+                    gitMetadata
+                );
+                
                             logger.info("Published {} jobs from execution level 1 of stage '{}' to RabbitMQ for parallel execution", 
                                        publishedJobIds.size(), stageName);
-                            
-                            // Mark any jobs that failed to publish as FAILED in database
+                
+                // Mark any jobs that failed to publish as FAILED in database
                             if (publishedJobIds.size() < firstLevelJobIds.size()) {
-                                Set<String> publishedSet = new HashSet<>(publishedJobIds);
+                    Set<String> publishedSet = new HashSet<>(publishedJobIds);
                                 for (String jobId : firstLevelJobIds) {
-                                    if (!publishedSet.contains(jobId)) {
-                                        logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
-                                        try {
-                                            Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
-                                            if (jobExecutionId != null) {
-                                                executionTrackingService.updateJobExecution(jobExecutionId, 
-                                                        ExecutionStatus.FAILED, TimeUtil.now());
-                                                logger.info("Marked unpublished job {} as FAILED in database", jobId);
-                                            }
-                                        } catch (Exception updateException) {
-                                            logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
-                                        }
-                                    }
+                        if (!publishedSet.contains(jobId)) {
+                            logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                            try {
+                                Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                if (jobExecutionId != null) {
+                                    executionTrackingService.updateJobExecution(jobExecutionId, 
+                                            ExecutionStatus.FAILED, TimeUtil.now());
+                                    logger.info("Marked unpublished job {} as FAILED in database", jobId);
                                 }
+                            } catch (Exception updateException) {
+                                logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
                             }
+                        }
+                    }
+                }
                             
                             // Submit remaining levels asynchronously after first level completes
                             if (stageLevels.size() > 1) {
@@ -1233,18 +1233,18 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                                     );
                                 });
                             }
-                        } catch (Exception e) {
+            } catch (Exception e) {
                             logger.error("Failed to publish jobs from execution level 1 of stage '{}' to RabbitMQ", stageName, e);
-                            
+                
                             // Mark all jobs in first level as FAILED if publishing failed
                             for (String jobId : firstLevelJobIds) {
-                                try {
-                                    Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
-                                    if (jobExecutionId != null) {
-                                        executionTrackingService.updateJobExecution(jobExecutionId, 
-                                                ExecutionStatus.FAILED, TimeUtil.now());
-                                    }
-                                } catch (Exception updateException) {
+                    try {
+                        Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                        if (jobExecutionId != null) {
+                            executionTrackingService.updateJobExecution(jobExecutionId, 
+                                    ExecutionStatus.FAILED, TimeUtil.now());
+                        }
+                    } catch (Exception updateException) {
                                     logger.error("Failed to mark job {} as FAILED after publishing error", jobId, updateException);
                                 }
                             }

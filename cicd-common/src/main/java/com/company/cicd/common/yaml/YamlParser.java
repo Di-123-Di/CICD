@@ -334,11 +334,11 @@ public class YamlParser {
         } else {
             // Fallback: create stages in the order they appear in stageJobs
             // (This should not happen if YAML parsing is correct, but provides a fallback)
-            for (Map.Entry<String, List<Job>> entry : stageJobs.entrySet()) {
-                String stageName = entry.getKey();
-                List<Job> stageJobList = entry.getValue();
-                Stage stage = new Stage(stageName, stageJobList);
-                stages.add(stage);
+        for (Map.Entry<String, List<Job>> entry : stageJobs.entrySet()) {
+            String stageName = entry.getKey();
+            List<Job> stageJobList = entry.getValue();
+            Stage stage = new Stage(stageName, stageJobList);
+            stages.add(stage);
             }
         }
 

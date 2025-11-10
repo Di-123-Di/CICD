@@ -330,14 +330,15 @@ class RabbitMQJobPublisherTest {
     @Test
     void testMarkStageAsFailed() {
         // Given
+        String pipelineName = "test-pipeline";
         String stage = "build";
 
         // When
-        rabbitMQJobPublisher.markStageAsFailed(stage);
+        rabbitMQJobPublisher.markStageAsFailed(pipelineName, stage);
 
         // Then
         // The method should not throw exceptions
-        assertDoesNotThrow(() -> rabbitMQJobPublisher.markStageAsFailed(stage));
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.markStageAsFailed(pipelineName, stage));
     }
 
     @Test
@@ -482,7 +483,7 @@ class RabbitMQJobPublisherTest {
         RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
 
         // Mark stage as failed
-        rabbitMQJobPublisher.markStageAsFailed(jobRequest.getStage());
+        rabbitMQJobPublisher.markStageAsFailed(pipelineName, jobRequest.getStage());
 
         // When
         String result = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber,
@@ -644,7 +645,7 @@ class RabbitMQJobPublisherTest {
     @Test
     void testMarkStageAsFailed_WithNullStage() {
         // When/Then - should not throw exception
-        assertDoesNotThrow(() -> rabbitMQJobPublisher.markStageAsFailed(null));
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.markStageAsFailed("test-pipeline", null));
     }
 
     @Test
@@ -820,5 +821,77 @@ class RabbitMQJobPublisherTest {
         assertNull(gitMetadata.getCommit());
         assertNull(gitMetadata.getRepositoryType());
         assertNull(gitMetadata.getGitHubUrl());
+    }
+
+    @Test
+    void testPipelineSpecificStageFailure_DoesNotAffectOtherPipelines() {
+        // Given - two different pipelines with the same stage name
+        String pipeline1 = "pipeline-1";
+        String pipeline2 = "pipeline-2";
+        String stageName = "build"; // Same stage name for both pipelines
+        
+        String executionId = "exec-123";
+        Integer runNumber = 1;
+        String workingDirectory = "/workspace";
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+        
+        // Mark stage as failed for pipeline1
+        rabbitMQJobPublisher.markStageAsFailed(pipeline1, stageName);
+        
+        // When - try to publish a job for pipeline2 with the same stage name
+        JobExecutionRequest jobRequest = createTestJobRequest();
+        jobRequest.setStage(stageName);
+        
+        String result = rabbitMQJobPublisher.publishJob(executionId, pipeline2, runNumber,
+                jobRequest, workingDirectory, gitMetadata);
+        
+        // Then - pipeline2's job should NOT be blocked (should be PENDING, not FAILED)
+        // because the stage failure is pipeline-specific
+        assertNotNull(result);
+        assertEquals(JobStatus.Status.PENDING, rabbitMQJobPublisher.getJobStatus(result));
+    }
+
+    @Test
+    void testMarkStageAsFailed_WithNullPipelineName() {
+        // When/Then - should not throw exception, but may affect other pipelines
+        assertDoesNotThrow(() -> rabbitMQJobPublisher.markStageAsFailed(null, "build"));
+    }
+
+    @Test
+    void testClearPipelineFailureTracking_RemovesOnlySpecificPipelineStages() {
+        // Given - two pipelines with stages
+        String pipeline1 = "pipeline-1";
+        String pipeline2 = "pipeline-2";
+        String stageName = "build";
+        
+        // Mark stages as failed for both pipelines
+        rabbitMQJobPublisher.markStageAsFailed(pipeline1, stageName);
+        rabbitMQJobPublisher.markStageAsFailed(pipeline2, stageName);
+        
+        // Clear failure tracking for pipeline1 only
+        rabbitMQJobPublisher.clearPipelineFailureTracking(pipeline1);
+        
+        // When - try to publish jobs for both pipelines
+        String executionId = "exec-123";
+        Integer runNumber = 1;
+        String workingDirectory = "/workspace";
+        RabbitMQJobPublisher.GitMetadata gitMetadata = new RabbitMQJobPublisher.GitMetadata("main", "abc123", null, null);
+        
+        JobExecutionRequest jobRequest1 = createTestJobRequest();
+        jobRequest1.setStage(stageName);
+        JobExecutionRequest jobRequest2 = createTestJobRequest();
+        jobRequest2.setStage(stageName);
+        
+        String result1 = rabbitMQJobPublisher.publishJob(executionId, pipeline1, runNumber,
+                jobRequest1, workingDirectory, gitMetadata);
+        String result2 = rabbitMQJobPublisher.publishJob(executionId, pipeline2, runNumber,
+                jobRequest2, workingDirectory, gitMetadata);
+        
+        // Then - pipeline1 should be able to publish (PENDING), pipeline2 should still be blocked (FAILED)
+        assertNotNull(result1);
+        assertEquals(JobStatus.Status.PENDING, rabbitMQJobPublisher.getJobStatus(result1));
+        
+        assertNotNull(result2);
+        assertEquals(JobStatus.Status.FAILED, rabbitMQJobPublisher.getJobStatus(result2));
     }
 }
