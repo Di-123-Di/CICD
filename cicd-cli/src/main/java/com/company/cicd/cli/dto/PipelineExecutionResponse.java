@@ -36,6 +36,9 @@ public class PipelineExecutionResponse {
     @JsonProperty("orderedJobs")
     private List<JobExecutionRequest> orderedJobs;
 
+    @JsonProperty("runNumber")
+    private Integer runNumber;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -117,6 +120,14 @@ public class PipelineExecutionResponse {
         }
     }
 
+    public Integer getRunNumber() {
+        return runNumber;
+    }
+
+    public void setRunNumber(Integer runNumber) {
+        this.runNumber = runNumber;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -133,13 +144,14 @@ public class PipelineExecutionResponse {
                 Objects.equals(totalJobs, that.totalJobs) &&
                 Objects.equals(completedJobs, that.completedJobs) &&
                 Objects.equals(failedJobs, that.failedJobs) &&
-                Objects.equals(orderedJobs, that.orderedJobs);
+                Objects.equals(orderedJobs, that.orderedJobs) &&
+                Objects.equals(runNumber, that.runNumber);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(executionId, status, message, pipelineName, totalJobs, completedJobs, failedJobs,
-                orderedJobs);
+                orderedJobs, runNumber);
     }
 
     @Override
@@ -153,6 +165,7 @@ public class PipelineExecutionResponse {
                 ", completedJobs=" + completedJobs +
                 ", failedJobs=" + failedJobs +
                 ", orderedJobs=" + orderedJobs +
+                ", runNumber=" + runNumber +
                 '}';
     }
 }

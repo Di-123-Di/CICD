@@ -46,6 +46,9 @@ public class PipelineExecutionRequest {
     @JsonProperty("gitRepo")
     private String gitRepo;
 
+    @JsonProperty("stages")
+    private List<String> stages;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -231,6 +234,31 @@ public class PipelineExecutionRequest {
         this.gitRepo = gitRepo;
     }
 
+    /**
+     * Gets the list of stages in execution order.
+     *
+     * @return the stages list
+     */
+    public List<String> getStages() {
+        if (stages != null) {
+            return new ArrayList<>(stages);
+        }
+        return null;
+    }
+
+    /**
+     * Sets the list of stages in execution order.
+     *
+     * @param stages the stages list
+     */
+    public void setStages(List<String> stages) {
+        if (stages != null) {
+            this.stages = new ArrayList<>(stages);
+        } else {
+            this.stages = null;
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -248,13 +276,14 @@ public class PipelineExecutionRequest {
                 Objects.equals(repositoryType, that.repositoryType) &&
                 Objects.equals(gitHash, that.gitHash) &&
                 Objects.equals(gitBranch, that.gitBranch) &&
-                Objects.equals(gitRepo, that.gitRepo);
+                Objects.equals(gitRepo, that.gitRepo) &&
+                Objects.equals(stages, that.stages);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(pipelineName, pipelineDescription, jobs, requestedAt, workingDirectory, repositoryType, gitHash, gitBranch,
-                gitRepo);
+                gitRepo, stages);
     }
 
     @Override
@@ -269,6 +298,7 @@ public class PipelineExecutionRequest {
                 ", gitHash='" + gitHash + '\'' +
                 ", gitBranch='" + gitBranch + '\'' +
                 ", gitRepo='" + gitRepo + '\'' +
+                ", stages=" + stages +
                 '}';
     }
 

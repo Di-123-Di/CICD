@@ -105,6 +105,12 @@ public class YamlParser {
                        // Get the pipeline configuration
                        PipelineConfiguration config = wrapper.getPipeline();
                        
+                       // Preserve the original stages order from YAML (as string list) in stagesRaw
+                       // This is critical for maintaining the correct stage execution order
+                       if (wrapper.getStages() != null && !wrapper.getStages().isEmpty()) {
+                           config.setStagesRaw(wrapper.getStages());
+                       }
+                       
                        // Check if this is the teacher's format (stages as string list, jobs at root level)
                        if (wrapper.getStages() != null && !wrapper.getStages().isEmpty() && 
                            wrapper.getJobs() != null && !wrapper.getJobs().isEmpty()) {
@@ -313,13 +319,27 @@ public class YamlParser {
             }
         }
 
-        // Create Stage objects
+        // Create Stage objects in the order specified in stageNames (YAML-defined order)
+        // This ensures stages are created in the correct order, which is important for sequential execution
         List<Stage> stages = new ArrayList<>();
-        for (Map.Entry<String, List<Job>> entry : stageJobs.entrySet()) {
-            String stageName = entry.getKey();
-            List<Job> stageJobList = entry.getValue();
-            Stage stage = new Stage(stageName, stageJobList);
-            stages.add(stage);
+        if (stageNames != null && !stageNames.isEmpty()) {
+            // Create stages in YAML-defined order
+            for (String stageName : stageNames) {
+                List<Job> stageJobList = stageJobs.get(stageName);
+                if (stageJobList != null && !stageJobList.isEmpty()) {
+                    Stage stage = new Stage(stageName, stageJobList);
+                    stages.add(stage);
+                }
+            }
+        } else {
+            // Fallback: create stages in the order they appear in stageJobs
+            // (This should not happen if YAML parsing is correct, but provides a fallback)
+            for (Map.Entry<String, List<Job>> entry : stageJobs.entrySet()) {
+                String stageName = entry.getKey();
+                List<Job> stageJobList = entry.getValue();
+                Stage stage = new Stage(stageName, stageJobList);
+                stages.add(stage);
+            }
         }
 
         return stages;

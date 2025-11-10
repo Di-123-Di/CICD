@@ -78,19 +78,15 @@ public class JobExecutorServiceClient {
             logger.info("DEBUG: Job {} has script: {}", job.getJobName(), job.getScript());
             logger.info("DEBUG: Full job object: {}", job.toString());
 
-            // Add volume mounts to mount the user's project directory
+            // Use volume mounts from job if explicitly specified in YAML
+            // Note: In minikube/DinD environments, volume mounts don't work, so we rely on git clone instead
+            // Removed automatic volume mount - not compatible with minikube/DinD
             Map<String, String> volumeMounts = new HashMap<>();
-            // Use the working directory passed from CLI (where user executed the command)
-            // This ensures we mount the user's project directory, not the CICD system
-            // directory
-            String mountPath;
-            if (workingDirectory != null && !workingDirectory.isEmpty()) {
-                mountPath = workingDirectory;
-            } else {
-                mountPath = System.getProperty("user.dir");
+            if (job.getVolumeMounts() != null && !job.getVolumeMounts().isEmpty()) {
+                volumeMounts.putAll(job.getVolumeMounts());
+                logger.info("Using volume mounts from job configuration: {}", volumeMounts);
             }
-            volumeMounts.put(mountPath, "/workspace");
-            logger.info("Mounting volume: {} -> /workspace", mountPath);
+            // Jobs should use git clone instead (automatically injected by CLI if no volumeMounts)
             jobExecutorRequest.put("volumeMounts", volumeMounts);
 
             // Prepare HTTP request

@@ -720,4 +720,245 @@ class PipelineServiceClientTest {
             client.getExecutionStatus("exec-123");
         });
     }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithNullPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getExecutionStatusByRunNumber(null, 1);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithEmptyPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getExecutionStatusByRunNumber("", 1);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithNullRunNumber_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getExecutionStatusByRunNumber("test-pipeline", null);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithZeroRunNumber_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getExecutionStatusByRunNumber("test-pipeline", 0);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithNegativeRunNumber_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getExecutionStatusByRunNumber("test-pipeline", -1);
+        });
+    }
+
+    @Test
+    void testGetExecutionStatusByRunNumber_WithValidParams_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.getExecutionStatusByRunNumber("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithNullPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException (actual implementation checks null and throws IllegalArgumentException)
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getDetailedStatusByRunNumber(null, 1);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithEmptyPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getDetailedStatusByRunNumber("", 1);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithNullRunNumber_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException (actual implementation checks null and throws IllegalArgumentException)
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getDetailedStatusByRunNumber("test-pipeline", null);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithInvalidRunNumber_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException for zero
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getDetailedStatusByRunNumber("test-pipeline", 0);
+        });
+
+        // When & Then - should throw IllegalArgumentException for negative
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getDetailedStatusByRunNumber("test-pipeline", -1);
+        });
+    }
+
+    @Test
+    void testGetDetailedStatusByRunNumber_WithValidParams_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.getDetailedStatusByRunNumber("test-pipeline", 1);
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByRepository_WithNullRepoUrl_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException (actual implementation checks null and throws IllegalArgumentException)
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getPipelineRunsByRepository(null);
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByRepository_WithEmptyRepoUrl_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getPipelineRunsByRepository("");
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByRepository_WithValidParams_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.getPipelineRunsByRepository("https://github.com/company/project");
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByPipelineName_WithNullPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getPipelineRunsByPipelineName(null);
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByPipelineName_WithEmptyPipelineName_ThrowsException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+
+        // When & Then - should throw IllegalArgumentException
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.getPipelineRunsByPipelineName("");
+        });
+    }
+
+    @Test
+    void testGetPipelineRunsByPipelineName_WithValidParams_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.getPipelineRunsByPipelineName("test-pipeline");
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithStringOverload_ThrowsIOException() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:9999");
+        java.util.List<com.company.cicd.cli.dto.JobExecutionRequest> jobs = new java.util.ArrayList<>();
+
+        // When & Then - should throw IOException when service is unreachable
+        assertThrows(java.io.IOException.class, () -> {
+            client.executePipeline("test-pipeline", "test description", jobs, "/tmp");
+        });
+    }
+
+    @Test
+    void testExecutePipeline_WithStringOverload_ValidatesParameters() {
+        // Given
+        PipelineServiceClient client = new PipelineServiceClient("http://localhost:8080");
+        java.util.List<com.company.cicd.cli.dto.JobExecutionRequest> jobs = new java.util.ArrayList<>();
+
+        // Test null pipeline name
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline(null, "test", jobs, "/tmp");
+        });
+
+        // Test empty pipeline name
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline("", "test", jobs, "/tmp");
+        });
+
+        // Test null description
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline("test", null, jobs, "/tmp");
+        });
+
+        // Test null jobs
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline("test", "test", null, "/tmp");
+        });
+
+        // Test null working directory
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline("test", "test", jobs, null);
+        });
+
+        // Test empty working directory
+        assertThrows(IllegalArgumentException.class, () -> {
+            client.executePipeline("test", "test", jobs, "");
+        });
+    }
 }

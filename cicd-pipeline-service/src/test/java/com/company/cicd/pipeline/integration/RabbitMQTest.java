@@ -16,6 +16,7 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 
 /**
  * Unit tests for RabbitMQ integration with Pipeline Service.
@@ -60,6 +61,8 @@ class RabbitMQTest {
                 Arrays.asList("echo 'Testing...'"), Arrays.asList("build-job"));
 
         testRequest.setJobs(Arrays.asList(job1, job2));
+        // Set stages order for sequential execution
+        testRequest.setStages(Arrays.asList("build", "test"));
         
         // Mock database operations - only mock what's needed for each test
         // Individual tests will add their own specific mocks as needed
@@ -70,6 +73,7 @@ class RabbitMQTest {
         execution.setId(1L);
         execution.setPipelineName("test-pipeline");
         execution.setStatus(com.company.cicd.database.entity.ExecutionStatus.PENDING);
+        execution.setRunNo(1); // Set runNo to avoid null
         return execution;
     }
     
@@ -82,11 +86,19 @@ class RabbitMQTest {
     }
     
     private com.company.cicd.database.entity.JobExecution createMockJobExecution(String jobId) {
+        return createMockJobExecution(jobId, com.company.cicd.database.entity.ExecutionStatus.PENDING);
+    }
+    
+    private com.company.cicd.database.entity.JobExecution createMockJobExecution(String jobId, com.company.cicd.database.entity.ExecutionStatus status) {
         com.company.cicd.database.entity.JobExecution execution = new com.company.cicd.database.entity.JobExecution();
         execution.setId((long) System.identityHashCode(jobId)); // Use different IDs for different jobs
         execution.setJobId(jobId);
         execution.setJobName("Test Job " + jobId);
-        execution.setStatus(com.company.cicd.database.entity.ExecutionStatus.PENDING);
+        execution.setStatus(status);
+        if (status == com.company.cicd.database.entity.ExecutionStatus.SUCCESS || 
+            status == com.company.cicd.database.entity.ExecutionStatus.FAILED) {
+            execution.setEndTime(java.time.LocalDateTime.now());
+        }
         return execution;
     }
 
@@ -108,6 +120,27 @@ class RabbitMQTest {
                 String jobId = invocation.getArgument(1);
                 return createMockJobExecution(jobId);
             });
+        
+        // Mock stage execution lookup for waitForStageCompletion
+        com.company.cicd.database.entity.StageExecution buildStage = createMockStageExecution("build");
+        com.company.cicd.database.entity.StageExecution testStage = createMockStageExecution("test");
+        when(executionTrackingService.findStageExecutionById(any()))
+            .thenReturn(java.util.Optional.of(buildStage))
+            .thenReturn(java.util.Optional.of(buildStage))
+            .thenReturn(java.util.Optional.of(testStage))
+            .thenReturn(java.util.Optional.of(testStage));
+        
+        // Mock stage status update - stages are already marked as SUCCESS
+        buildStage.setStatus(com.company.cicd.database.entity.ExecutionStatus.SUCCESS);
+        testStage.setStatus(com.company.cicd.database.entity.ExecutionStatus.SUCCESS);
+        
+        // Mock job executions for waitForStageCompletion - all completed successfully
+        // Use lenient() since this may not be called if stage is already SUCCESS
+        lenient().when(executionTrackingService.getJobExecutions(any()))
+            .thenReturn(Arrays.asList(
+                createMockJobExecution("build-job", com.company.cicd.database.entity.ExecutionStatus.SUCCESS),
+                createMockJobExecution("test-job", com.company.cicd.database.entity.ExecutionStatus.SUCCESS)
+            ));
         
         // Mock RabbitMQ operations
         when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
@@ -145,6 +178,28 @@ class RabbitMQTest {
                 String jobId = invocation.getArgument(1);
                 return createMockJobExecution(jobId);
             });
+        
+        // Mock stage execution lookup for waitForStageCompletion
+        com.company.cicd.database.entity.StageExecution buildStage = createMockStageExecution("build");
+        com.company.cicd.database.entity.StageExecution testStage = createMockStageExecution("test");
+        // Use lenient() since findStageExecutionById may not be called due to asynchronous execution
+        lenient().when(executionTrackingService.findStageExecutionById(any()))
+            .thenReturn(java.util.Optional.of(buildStage))
+            .thenReturn(java.util.Optional.of(buildStage))
+            .thenReturn(java.util.Optional.of(testStage))
+            .thenReturn(java.util.Optional.of(testStage));
+        
+        // Mock stage status update - stages are already marked as SUCCESS
+        buildStage.setStatus(com.company.cicd.database.entity.ExecutionStatus.SUCCESS);
+        testStage.setStatus(com.company.cicd.database.entity.ExecutionStatus.SUCCESS);
+        
+        // Mock job executions for waitForStageCompletion - all completed successfully
+        // Use lenient() since this may not be called if stage is already SUCCESS or due to asynchronous execution
+        lenient().when(executionTrackingService.getJobExecutions(any()))
+            .thenReturn(Arrays.asList(
+                createMockJobExecution("build-job", com.company.cicd.database.entity.ExecutionStatus.SUCCESS),
+                createMockJobExecution("test-job", com.company.cicd.database.entity.ExecutionStatus.SUCCESS)
+            ));
         
         // Mock RabbitMQ operations
         when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))
@@ -190,6 +245,8 @@ class RabbitMQTest {
                 Arrays.asList("echo 'Deploying...'"), Arrays.asList("test-job"));
 
         testRequest.setJobs(Arrays.asList(job3, job1, job2)); // Out of order
+        // Set stages order for sequential execution
+        testRequest.setStages(Arrays.asList("build", "test", "deploy"));
 
         // Mock database operations for this test
         when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
@@ -206,6 +263,36 @@ class RabbitMQTest {
                 String jobId = invocation.getArgument(1);
                 return createMockJobExecution(jobId);
             });
+        
+        // Mock stage execution lookup for waitForStageCompletion
+        com.company.cicd.database.entity.StageExecution buildStage = createMockStageExecution("build");
+        com.company.cicd.database.entity.StageExecution testStage = createMockStageExecution("test");
+        com.company.cicd.database.entity.StageExecution deployStage = createMockStageExecution("deploy");
+        // Use lenient() since findStageExecutionById may not be called if stages are already SUCCESS
+        lenient().when(executionTrackingService.findStageExecutionById(any()))
+            .thenReturn(java.util.Optional.of(buildStage))
+            .thenReturn(java.util.Optional.of(buildStage))
+            .thenReturn(java.util.Optional.of(testStage))
+            .thenReturn(java.util.Optional.of(testStage))
+            .thenReturn(java.util.Optional.of(deployStage))
+            .thenReturn(java.util.Optional.of(deployStage));
+        
+        // Mock stage status update - stages are already marked as SUCCESS
+        buildStage.setStatus(com.company.cicd.database.entity.ExecutionStatus.SUCCESS);
+        testStage.setStatus(com.company.cicd.database.entity.ExecutionStatus.SUCCESS);
+        deployStage.setStatus(com.company.cicd.database.entity.ExecutionStatus.SUCCESS);
+        
+        // Mock getStageExecutions for submitRemainingStages method
+        lenient().when(executionTrackingService.getStageExecutions(any()))
+            .thenReturn(Arrays.asList(buildStage, testStage, deployStage));
+        
+        // Mock job executions for waitForStageCompletion - all completed successfully
+        lenient().when(executionTrackingService.getJobExecutions(any()))
+            .thenReturn(Arrays.asList(
+                createMockJobExecution("build-job", com.company.cicd.database.entity.ExecutionStatus.SUCCESS),
+                createMockJobExecution("test-job", com.company.cicd.database.entity.ExecutionStatus.SUCCESS),
+                createMockJobExecution("deploy-job", com.company.cicd.database.entity.ExecutionStatus.SUCCESS)
+            ));
 
         // Mock RabbitMQ operations
         when(rabbitMQJobPublisher.publishJobsWithIds(any(), any(), anyInt(), any(), any(), any(), any()))

@@ -1,6 +1,5 @@
 package com.company.cicd.cli.commands;
 
-import com.company.cicd.cli.dto.JobExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionRequest;
 import com.company.cicd.cli.dto.PipelineExecutionResponse;
 import com.company.cicd.cli.service.PipelineServiceClient;
@@ -156,25 +155,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response
+        // Mock Pipeline Service async response - returns immediately with run number
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("SUCCESS");
-        mockResponse.setMessage("Pipeline completed successfully");
+        mockResponse.setStatus("READY_FOR_DOCKER");
         mockResponse.setPipelineName("test");
-        mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(1);
-        mockResponse.setFailedJobs(0);
-
-        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
-        JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
-        orderedJobs.add(job);
-        mockResponse.setOrderedJobs(orderedJobs);
+        mockResponse.setRunNumber(1);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -335,24 +324,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response
+        // Mock Pipeline Service response - async execution returns immediately with run number
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("SUCCESS");
-        mockResponse.setMessage("Pipeline completed successfully");
+        mockResponse.setStatus("READY_FOR_DOCKER"); // Initial status for async execution
         mockResponse.setPipelineName("test-pipeline");
-        mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(1);
-        mockResponse.setFailedJobs(0);
-
-        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
-        JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
-        orderedJobs.add(job);
-        mockResponse.setOrderedJobs(orderedJobs);
+        mockResponse.setRunNumber(1); // Run number is returned immediately
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         try {
             RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator,
@@ -365,6 +345,8 @@ class RunCommandTest {
 
             // Assert
             assertEquals(0, result);
+            // Verify that getExecutionStatus is NOT called (async execution doesn't poll)
+            verify(mockServiceClient, never()).getExecutionStatus(anyString());
         } finally {
             // Restore original working directory
             System.setProperty("user.dir", originalDir);
@@ -461,24 +443,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response
+        // Mock Pipeline Service async response - returns immediately with run number
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("SUCCESS");
-        mockResponse.setMessage("Pipeline completed successfully");
+        mockResponse.setStatus("READY_FOR_DOCKER");
         mockResponse.setPipelineName("test");
-        mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(1);
-        mockResponse.setFailedJobs(0);
-
-        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
-        JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
-        orderedJobs.add(job);
-        mockResponse.setOrderedJobs(orderedJobs);
+        mockResponse.setRunNumber(1);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -530,24 +503,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response
+        // Mock Pipeline Service async response - returns immediately with run number
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("SUCCESS");
-        mockResponse.setMessage("Pipeline completed successfully");
+        mockResponse.setStatus("READY_FOR_DOCKER");
         mockResponse.setPipelineName("test");
-        mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(1);
-        mockResponse.setFailedJobs(0);
-
-        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
-        JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
-        orderedJobs.add(job);
-        mockResponse.setOrderedJobs(orderedJobs);
+        mockResponse.setRunNumber(1);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -797,24 +761,16 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response with message
+        // Mock Pipeline Service async response - returns immediately with run number
         PipelineExecutionResponse mockResponse = new PipelineExecutionResponse();
         mockResponse.setExecutionId("test-execution-id");
-        mockResponse.setStatus("SUCCESS");
+        mockResponse.setStatus("READY_FOR_DOCKER");
         mockResponse.setMessage("Pipeline completed with custom message");
         mockResponse.setPipelineName("test");
-        mockResponse.setTotalJobs(1);
-        mockResponse.setCompletedJobs(1);
-        mockResponse.setFailedJobs(0);
-
-        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
-        JobExecutionRequest job = new JobExecutionRequest("build", "build", "alpine", List.of("echo 'test'"), null);
-        orderedJobs.add(job);
-        mockResponse.setOrderedJobs(orderedJobs);
+        mockResponse.setRunNumber(1);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
         when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(mockResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(mockResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -828,7 +784,7 @@ class RunCommandTest {
     }
 
     @Test
-    void testExecute_WithExecutingStatus_ShowsProgress(@TempDir Path tempDir) throws IOException {
+    void testExecute_AsyncExecution_ReturnsImmediately(@TempDir Path tempDir) throws IOException {
         // Arrange
         Path testFile = tempDir.resolve("test-pipeline.yaml");
         Files.write(testFile,
@@ -860,33 +816,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response with EXECUTING status
-        PipelineExecutionResponse initialResponse = new PipelineExecutionResponse();
-        initialResponse.setExecutionId("test-execution-id");
-        initialResponse.setStatus("QUEUED");
-        initialResponse.setTotalJobs(2);
-        initialResponse.setCompletedJobs(0);
-        initialResponse.setFailedJobs(0);
-
-        PipelineExecutionResponse executingResponse = new PipelineExecutionResponse();
-        executingResponse.setExecutionId("test-execution-id");
-        executingResponse.setStatus("EXECUTING");
-        executingResponse.setTotalJobs(2);
-        executingResponse.setCompletedJobs(1);
-        executingResponse.setFailedJobs(0);
-
-        PipelineExecutionResponse successResponse = new PipelineExecutionResponse();
-        successResponse.setExecutionId("test-execution-id");
-        successResponse.setStatus("SUCCESS");
-        successResponse.setTotalJobs(2);
-        successResponse.setCompletedJobs(2);
-        successResponse.setFailedJobs(0);
+        // Mock Pipeline Service async response - returns immediately with run number
+        PipelineExecutionResponse response = new PipelineExecutionResponse();
+        response.setExecutionId("test-execution-id");
+        response.setStatus("READY_FOR_DOCKER");
+        response.setPipelineName("test");
+        response.setRunNumber(2);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(initialResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id"))
-                .thenReturn(executingResponse)
-                .thenReturn(successResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(response);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -897,10 +835,12 @@ class RunCommandTest {
 
         // Assert
         assertEquals(0, result);
+        // Verify that getExecutionStatus is NOT called (async execution doesn't poll)
+        verify(mockServiceClient, never()).getExecutionStatus(anyString());
     }
 
     @Test
-    void testExecute_WithRunningStatus_ShowsProgress(@TempDir Path tempDir) throws IOException {
+    void testExecute_AsyncExecutionWithRunNumber_ReturnsSuccess(@TempDir Path tempDir) throws IOException {
         // Arrange
         Path testFile = tempDir.resolve("test-pipeline.yaml");
         Files.write(testFile,
@@ -932,33 +872,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response with RUNNING status
-        PipelineExecutionResponse initialResponse = new PipelineExecutionResponse();
-        initialResponse.setExecutionId("test-execution-id");
-        initialResponse.setStatus("QUEUED");
-        initialResponse.setTotalJobs(2);
-        initialResponse.setCompletedJobs(0);
-        initialResponse.setFailedJobs(0);
-
-        PipelineExecutionResponse runningResponse = new PipelineExecutionResponse();
-        runningResponse.setExecutionId("test-execution-id");
-        runningResponse.setStatus("RUNNING");
-        runningResponse.setTotalJobs(2);
-        runningResponse.setCompletedJobs(1);
-        runningResponse.setFailedJobs(0);
-
-        PipelineExecutionResponse successResponse = new PipelineExecutionResponse();
-        successResponse.setExecutionId("test-execution-id");
-        successResponse.setStatus("SUCCESS");
-        successResponse.setTotalJobs(2);
-        successResponse.setCompletedJobs(2);
-        successResponse.setFailedJobs(0);
+        // Mock Pipeline Service async response - returns immediately with run number
+        PipelineExecutionResponse response = new PipelineExecutionResponse();
+        response.setExecutionId("test-execution-id");
+        response.setStatus("READY_FOR_DOCKER");
+        response.setPipelineName("test");
+        response.setRunNumber(3);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(initialResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id"))
-                .thenReturn(runningResponse)
-                .thenReturn(successResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(response);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -1004,22 +926,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response with FAILED status
-        PipelineExecutionResponse initialResponse = new PipelineExecutionResponse();
-        initialResponse.setExecutionId("test-execution-id");
-        initialResponse.setStatus("EXECUTING");
-
+        // Mock Pipeline Service response with FAILED status (request error)
         PipelineExecutionResponse failedResponse = new PipelineExecutionResponse();
         failedResponse.setExecutionId("test-execution-id");
         failedResponse.setStatus("FAILED");
-        failedResponse.setMessage("Job execution failed");
-        failedResponse.setTotalJobs(2);
-        failedResponse.setCompletedJobs(1);
-        failedResponse.setFailedJobs(1);
+        failedResponse.setPipelineName("test");
+        failedResponse.setMessage("Invalid request");
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(initialResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(failedResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(failedResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -1065,19 +980,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service response with ERROR status
-        PipelineExecutionResponse initialResponse = new PipelineExecutionResponse();
-        initialResponse.setExecutionId("test-execution-id");
-        initialResponse.setStatus("QUEUED");
-
+        // Mock Pipeline Service response with ERROR status (request error)
         PipelineExecutionResponse errorResponse = new PipelineExecutionResponse();
         errorResponse.setExecutionId("test-execution-id");
         errorResponse.setStatus("ERROR");
+        errorResponse.setPipelineName("test");
         errorResponse.setMessage("Internal server error");
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(initialResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(errorResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(errorResponse);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -1091,7 +1002,7 @@ class RunCommandTest {
     }
 
     @Test
-    void testExecute_WithStatusPollingReturnsNull_ReturnsErrorCode(@TempDir Path tempDir) throws IOException {
+    void testExecute_AsyncExecution_ReturnsRunNumber(@TempDir Path tempDir) throws IOException {
         // Arrange
         Path testFile = tempDir.resolve("test-pipeline.yaml");
         Files.write(testFile,
@@ -1123,14 +1034,15 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock Pipeline Service initial response, then status polling returns null
-        PipelineExecutionResponse initialResponse = new PipelineExecutionResponse();
-        initialResponse.setExecutionId("test-execution-id");
-        initialResponse.setStatus("QUEUED");
+        // Mock Pipeline Service async response - returns immediately with run number
+        PipelineExecutionResponse response = new PipelineExecutionResponse();
+        response.setExecutionId("test-execution-id");
+        response.setStatus("READY_FOR_DOCKER");
+        response.setPipelineName("test");
+        response.setRunNumber(5);
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(initialResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id")).thenReturn(null);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(response);
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -1140,7 +1052,9 @@ class RunCommandTest {
         int result = testCommand.execute();
 
         // Assert
-        assertEquals(1, result);
+        assertEquals(0, result);
+        // Verify that getExecutionStatus is NOT called (async execution doesn't poll)
+        verify(mockServiceClient, never()).getExecutionStatus(anyString());
     }
 
     @Test
@@ -1294,7 +1208,7 @@ class RunCommandTest {
     }
 
     @Test
-    void testExecute_WithStatusChangeInPolling_PrintsStatusChange(@TempDir Path tempDir) throws IOException {
+    void testExecute_WithInternalError_ReturnsErrorCode(@TempDir Path tempDir) throws IOException {
         // Arrange
         Path testFile = tempDir.resolve("test-pipeline.yaml");
         Files.write(testFile,
@@ -1326,39 +1240,66 @@ class RunCommandTest {
         ValidationResult<Void> validationResult = new ValidationResult<>();
         when(mockValidator.validate(any())).thenReturn(validationResult);
 
-        // Mock status changes
-        PipelineExecutionResponse initialResponse = new PipelineExecutionResponse();
-        initialResponse.setExecutionId("test-execution-id");
-        initialResponse.setStatus("QUEUED");
-        initialResponse.setTotalJobs(2);
-
-        PipelineExecutionResponse executingResponse = new PipelineExecutionResponse();
-        executingResponse.setExecutionId("test-execution-id");
-        executingResponse.setStatus("EXECUTING");
-        executingResponse.setTotalJobs(2);
-        executingResponse.setCompletedJobs(1);
-        executingResponse.setFailedJobs(0);
-
-        PipelineExecutionResponse runningResponse = new PipelineExecutionResponse();
-        runningResponse.setExecutionId("test-execution-id");
-        runningResponse.setStatus("RUNNING");
-        runningResponse.setTotalJobs(2);
-        runningResponse.setCompletedJobs(1);
-        runningResponse.setFailedJobs(0);
-
-        PipelineExecutionResponse successResponse = new PipelineExecutionResponse();
-        successResponse.setExecutionId("test-execution-id");
-        successResponse.setStatus("SUCCESS");
-        successResponse.setTotalJobs(2);
-        successResponse.setCompletedJobs(2);
-        successResponse.setFailedJobs(0);
+        // Mock Pipeline Service response with missing run number (internal error)
+        PipelineExecutionResponse errorResponse = new PipelineExecutionResponse();
+        errorResponse.setExecutionId("test-execution-id");
+        errorResponse.setStatus("READY_FOR_DOCKER");
+        errorResponse.setPipelineName("test");
+        // runNumber is null - indicates internal error
 
         when(mockServiceClient.isHealthy()).thenReturn(true);
-        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(initialResponse);
-        when(mockServiceClient.getExecutionStatus("test-execution-id"))
-                .thenReturn(executingResponse)
-                .thenReturn(runningResponse)
-                .thenReturn(successResponse);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class))).thenReturn(errorResponse);
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+        // Verify that getExecutionStatus is NOT called (async execution doesn't poll)
+        verify(mockServiceClient, never()).getExecutionStatus(anyString());
+    }
+
+    @Test
+    void testExecute_WithVerboseModeAndException_PrintsStackTrace(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing and validation
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
+        com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
+        buildStage.setName("build");
+
+        List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
+        com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
+        buildJob.setName("build");
+        buildJob.setImage("alpine");
+        buildJob.setScript(List.of("echo 'test'"));
+        buildJobs.add(buildJob);
+        buildStage.setJobs(buildJobs);
+        stages.add(buildStage);
+
+        config.setStages(stages);
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        ValidationResult<Void> validationResult = new ValidationResult<>();
+        when(mockValidator.validate(any())).thenReturn(validationResult);
+
+        // Mock IOException when calling Pipeline Service
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenThrow(new IOException("Network error"));
 
         RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
         testCommand.filePath = testFile.toString();
@@ -1369,6 +1310,105 @@ class RunCommandTest {
         int result = testCommand.execute();
 
         // Assert
-        assertEquals(0, result);
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithException_HandlesException(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing and validation
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
+        com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
+        buildStage.setName("build");
+
+        List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
+        com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
+        buildJob.setName("build");
+        buildJob.setImage("alpine");
+        buildJob.setScript(List.of("echo 'test'"));
+        buildJobs.add(buildJob);
+        buildStage.setJobs(buildJobs);
+        stages.add(buildStage);
+
+        config.setStages(stages);
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        ValidationResult<Void> validationResult = new ValidationResult<>();
+        when(mockValidator.validate(any())).thenReturn(validationResult);
+
+        // Mock RuntimeException when calling Pipeline Service
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenThrow(new RuntimeException("Unexpected error"));
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
+    }
+
+    @Test
+    void testExecute_WithVerboseModeAndGenericException_PrintsStackTrace(@TempDir Path tempDir) throws IOException {
+        // Arrange
+        Path testFile = tempDir.resolve("test-pipeline.yaml");
+        Files.write(testFile,
+                "pipeline:\n  name: test\nstages:\n  - build\njobs:\n  build:\n    - stage: build\n      image: alpine\n      script:\n        - echo 'test'"
+                        .getBytes());
+
+        // Mock successful parsing and validation
+        PipelineConfiguration config = new PipelineConfiguration();
+        config.setName("test");
+
+        List<com.company.cicd.common.model.Stage> stages = new ArrayList<>();
+        com.company.cicd.common.model.Stage buildStage = new com.company.cicd.common.model.Stage();
+        buildStage.setName("build");
+
+        List<com.company.cicd.common.model.Job> buildJobs = new ArrayList<>();
+        com.company.cicd.common.model.Job buildJob = new com.company.cicd.common.model.Job();
+        buildJob.setName("build");
+        buildJob.setImage("alpine");
+        buildJob.setScript(List.of("echo 'test'"));
+        buildJobs.add(buildJob);
+        buildStage.setJobs(buildJobs);
+        stages.add(buildStage);
+
+        config.setStages(stages);
+
+        ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
+        when(mockYamlParser.parseFileWithLocation(anyString())).thenReturn(parseResult);
+
+        ValidationResult<Void> validationResult = new ValidationResult<>();
+        when(mockValidator.validate(any())).thenReturn(validationResult);
+
+        // Mock RuntimeException when calling Pipeline Service
+        when(mockServiceClient.isHealthy()).thenReturn(true);
+        when(mockServiceClient.executePipeline(any(PipelineExecutionRequest.class)))
+                .thenThrow(new RuntimeException("Unexpected error"));
+
+        RunCommand testCommand = new RunCommand(mockYamlParser, mockValidator, mockPlanGenerator, mockServiceClient);
+        testCommand.filePath = testFile.toString();
+        testCommand.pipelineName = null;
+        testCommand.verbose = true;
+
+        // Act
+        int result = testCommand.execute();
+
+        // Assert
+        assertEquals(1, result);
     }
 }

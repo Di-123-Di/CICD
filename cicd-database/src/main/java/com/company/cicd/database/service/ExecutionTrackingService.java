@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import com.company.cicd.common.util.TimeUtil;
@@ -345,6 +346,20 @@ public class ExecutionTrackingService {
     @Transactional(readOnly = true)
     public List<PipelineExecution> getPipelineExecutions(String pipelineName) {
         return pipelineExecutionRepository.findByPipelineNameOrderByRunNoDesc(pipelineName);
+    }
+    
+    /**
+     * Get all pipeline executions for a given git repository URL.
+     *
+     * @param gitRepo the git repository URL
+     * @return list of pipeline executions ordered by pipeline name and run number descending
+     */
+    @Transactional(readOnly = true)
+    public List<PipelineExecution> getPipelineExecutionsByGitRepo(String gitRepo) {
+        if (gitRepo == null || gitRepo.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        return pipelineExecutionRepository.findByGitRepoOrderByPipelineNameAndRunNoDesc(gitRepo);
     }
     
     /**

@@ -3,6 +3,7 @@ package com.company.cicd.pipeline.service;
 import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
+import com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse;
 import com.company.cicd.database.entity.JobExecution;
 import com.company.cicd.database.entity.PipelineExecution;
 import com.company.cicd.database.entity.StageExecution;
@@ -24,6 +25,9 @@ import com.company.cicd.common.util.TimeUtil;
 import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.Optional;
+import java.util.LinkedHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Service for pipeline job ordering and Docker integration.
@@ -45,6 +49,15 @@ public class PipelineExecutionService implements JobStatusUpdateService {
     // Map job IDs to JobExecution database IDs for status updates
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UUF_UNUSED_FIELD")
     private final Map<String, Long> jobIdToJobExecutionId = new ConcurrentHashMap<>();
+    
+    // Executor service for asynchronous stage completion monitoring
+    private static final java.util.concurrent.atomic.AtomicLong threadCounter = new java.util.concurrent.atomic.AtomicLong(0);
+    private final ExecutorService stageMonitorExecutor = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r);
+        t.setDaemon(true);
+        t.setName("stage-monitor-" + threadCounter.incrementAndGet());
+        return t;
+    });
 
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UUF_UNUSED_FIELD")
     private final RabbitMQJobPublisher rabbitMQJobPublisher;
@@ -108,41 +121,77 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 logger.error("Failed to update pipeline status to RUNNING", e);
             }
 
-            // Group jobs by stage and create stage executions
+            // Group jobs by stage
             Map<String, List<JobExecutionRequest>> jobsByStage = request.getJobs().stream()
                     .collect(Collectors.groupingBy(JobExecutionRequest::getStage));
 
+            // Create stage executions in the order specified in YAML (request.getStages())
+            // This ensures stages are created in the correct order, which is important for sequential execution
             List<StageExecution> stageExecutions = new ArrayList<>();
-            for (Map.Entry<String, List<JobExecutionRequest>> entry : jobsByStage.entrySet()) {
-                String stageName = entry.getKey();
-                List<JobExecutionRequest> stageJobs = entry.getValue();
-                
-                logger.debug("Creating stage execution for stage: {} with {} jobs", stageName, stageJobs.size());
+            List<String> stagesOrder = request.getStages();
+            if (stagesOrder != null && !stagesOrder.isEmpty()) {
+                // Create stage executions in YAML-defined order
+                for (String stageName : stagesOrder) {
+                    List<JobExecutionRequest> stageJobs = jobsByStage.get(stageName);
+                    if (stageJobs == null || stageJobs.isEmpty()) {
+                        logger.debug("No jobs found for stage: {}, skipping stage execution creation", stageName);
+                        continue;
+                    }
+                    
+                    logger.debug("Creating stage execution for stage: {} with {} jobs", stageName, stageJobs.size());
 
-                // Create stage execution
-                StageExecution stageExecution = executionTrackingService.createStageExecution(
-                        pipelineExecution.getId(), stageName);
-                stageExecutions.add(stageExecution);
+                    // Create stage execution
+                    StageExecution stageExecution = executionTrackingService.createStageExecution(
+                            pipelineExecution.getId(), stageName);
+                    stageExecutions.add(stageExecution);
 
-                // Job executions will be created in submitJobsForExecution method
+                    // Job executions will be created in submitJobsForExecution method
+                }
+            } else {
+                // Fallback: create stage executions in the order they appear in jobsByStage
+                // (This should not happen if YAML parsing is correct, but provides a fallback)
+                logger.warn("No stage order provided in request, creating stage executions in arbitrary order");
+                for (Map.Entry<String, List<JobExecutionRequest>> entry : jobsByStage.entrySet()) {
+                    String stageName = entry.getKey();
+                    List<JobExecutionRequest> stageJobs = entry.getValue();
+                    
+                    logger.debug("Creating stage execution for stage: {} with {} jobs", stageName, stageJobs.size());
+
+                    // Create stage execution
+                    StageExecution stageExecution = executionTrackingService.createStageExecution(
+                            pipelineExecution.getId(), stageName);
+                    stageExecutions.add(stageExecution);
+
+                    // Job executions will be created in submitJobsForExecution method
+                }
             }
 
-            // Create execution plan by ordering jobs based on dependencies
-            List<JobExecutionRequest> orderedJobs = createExecutionPlan(request.getJobs());
+            // Create execution plan by ordering jobs based on dependencies and stage order
+            // Stages execute sequentially, jobs within a stage can execute in parallel if dependencies allow
+            // Returns a list of execution levels, where each level contains jobs that can run in parallel
+            List<List<JobExecutionRequest>> executionLevels = createExecutionPlan(request.getJobs(), request.getStages());
 
-            logger.info("Job ordering completed with {} jobs in dependency order", orderedJobs.size());
+            int totalJobs = executionLevels.stream().mapToInt(List::size).sum();
+            logger.info("Job ordering completed with {} jobs in {} execution levels (parallel execution enabled)", 
+                       totalJobs, executionLevels.size());
 
             // Submit jobs for execution and start monitoring
-            submitJobsForExecution(pipelineExecution.getId(), orderedJobs, request.getWorkingDirectory(),
-                    stageExecutions);
+            submitJobsForExecution(pipelineExecution.getId(), executionLevels, request.getWorkingDirectory(),
+                    stageExecutions, request.getStages());
+
+            // Flatten execution levels to a single list for backward compatibility in response
+            List<JobExecutionRequest> allOrderedJobs = executionLevels.stream()
+                    .flatMap(List::stream)
+                    .collect(Collectors.toList());
 
             return PipelineExecutionResponse.builder()
                             .executionId(executionId)
                             .status("READY_FOR_DOCKER")
-                            .message("Jobs ordered and ready for Docker execution")
+                            .message("Jobs ordered and ready for Docker execution with parallel execution enabled")
                             .pipelineName(request.getPipelineName())
-                            .totalJobs(orderedJobs.size())
-                            .orderedJobs(orderedJobs)
+                            .totalJobs(allOrderedJobs.size())
+                            .orderedJobs(allOrderedJobs)
+                            .runNumber(pipelineExecution.getRunNo())
                             .build();
 
         } catch (Exception e) {
@@ -158,62 +207,742 @@ public class PipelineExecutionService implements JobStatusUpdateService {
     }
 
     /**
-     * Create an execution plan by ordering jobs based on their dependencies.
-     * Uses a simple topological sort to resolve dependencies.
+     * Create an execution plan by ordering jobs based on their dependencies and stage order.
+     * Stages execute sequentially - all jobs in a stage must complete before the next stage starts.
+     * Within each stage, jobs can execute in parallel if their dependencies allow it.
      * 
      * @param jobs the list of jobs to order
-     * @return the ordered list of jobs ready for execution
+     * @param stagesOrder the ordered list of stage names (null if stages should not be enforced)
+     * @return a list of execution levels, where each level is a list of jobs that can run in parallel
      */
-    private List<JobExecutionRequest> createExecutionPlan(List<JobExecutionRequest> jobs) {
-        logger.debug("Creating execution plan for {} jobs", jobs.size());
+    private List<List<JobExecutionRequest>> createExecutionPlan(List<JobExecutionRequest> jobs, List<String> stagesOrder) {
+        logger.debug("Creating execution plan for {} jobs with stage order: {}", jobs.size(), stagesOrder);
 
-        List<JobExecutionRequest> orderedJobs = new ArrayList<>();
+        List<List<JobExecutionRequest>> executionLevels = new ArrayList<>();
+        
+        // If no stage order is provided, fall back to dependency-based ordering only
+        if (stagesOrder == null || stagesOrder.isEmpty()) {
+            logger.debug("No stage order provided, using dependency-based ordering only");
+            return createExecutionPlanByDependencies(jobs);
+        }
+
+        // Group jobs by stage
+        Map<String, List<JobExecutionRequest>> jobsByStage = jobs.stream()
+                .collect(Collectors.groupingBy(JobExecutionRequest::getStage));
+
+        // Track completed jobs across all stages for dependency resolution
+        Set<String> completedJobNames = new HashSet<>();
+
+        // Process each stage in order
+        for (String stageName : stagesOrder) {
+            List<JobExecutionRequest> stageJobs = jobsByStage.get(stageName);
+            if (stageJobs == null || stageJobs.isEmpty()) {
+                logger.debug("No jobs found for stage: {}", stageName);
+                continue;
+            }
+
+            logger.debug("Processing stage '{}' with {} jobs", stageName, stageJobs.size());
+
+            // Create execution plan for jobs within this stage based on dependencies
+            List<JobExecutionRequest> remainingStageJobs = new ArrayList<>(stageJobs);
+
+            while (!remainingStageJobs.isEmpty()) {
+                List<JobExecutionRequest> currentLevel = new ArrayList<>();
+
+                // Find all jobs in this stage that can execute at this level
+                for (JobExecutionRequest job : new ArrayList<>(remainingStageJobs)) {
+                    if (canExecuteJob(job, completedJobNames)) {
+                        currentLevel.add(job);
+                        remainingStageJobs.remove(job);
+                        logger.debug("Added job '{}' from stage '{}' to execution level {}", 
+                                   job.getJobName(), stageName, executionLevels.size() + 1);
+                    }
+                }
+
+                // If no progress was made, there might be a circular dependency
+                if (currentLevel.isEmpty() && !remainingStageJobs.isEmpty()) {
+                    logger.error("Circular dependency detected in stage '{}' for jobs: {}",
+                            stageName, remainingStageJobs.stream().map(JobExecutionRequest::getJobName).collect(Collectors.toList()));
+                    throw new IllegalStateException("Circular dependency detected in stage '" + stageName + 
+                            "' for jobs: " + remainingStageJobs.stream().map(JobExecutionRequest::getJobName).collect(Collectors.joining(", ")));
+                }
+
+                // Add the current level to execution plan
+                if (!currentLevel.isEmpty()) {
+                    executionLevels.add(currentLevel);
+                    // Mark jobs in this level as completed for dependency resolution
+                    for (JobExecutionRequest job : currentLevel) {
+                        completedJobNames.add(job.getJobName());
+                    }
+                    logger.debug("Created execution level {} with {} jobs from stage '{}' that can run in parallel", 
+                               executionLevels.size(), currentLevel.size(), stageName);
+                }
+            }
+        }
+
+        // Check for jobs in stages not listed in stagesOrder
+        Set<String> processedStages = new HashSet<>(stagesOrder);
+        for (JobExecutionRequest job : jobs) {
+            String jobStage = job.getStage();
+            if (jobStage != null && !processedStages.contains(jobStage)) {
+                logger.warn("Job '{}' is in stage '{}' which is not in the stages order list. " +
+                           "This job will not be executed.", job.getJobName(), jobStage);
+            }
+        }
+
+        logger.info("Execution plan created with {} execution levels across {} stages. " +
+                   "Stages execute sequentially, jobs within a stage can run in parallel if dependencies allow.", 
+                   executionLevels.size(), stagesOrder.size());
+        return executionLevels;
+    }
+
+    /**
+     * Create an execution plan by ordering jobs based on their dependencies only.
+     * This is used as a fallback when no stage order is provided.
+     * 
+     * @param jobs the list of jobs to order
+     * @return a list of execution levels, where each level is a list of jobs that can run in parallel
+     */
+    private List<List<JobExecutionRequest>> createExecutionPlanByDependencies(List<JobExecutionRequest> jobs) {
+        logger.debug("Creating dependency-based execution plan for {} jobs", jobs.size());
+
+        List<List<JobExecutionRequest>> executionLevels = new ArrayList<>();
         List<JobExecutionRequest> remainingJobs = new ArrayList<>(jobs);
+        Set<String> completedJobNames = new HashSet<>();
 
-        // Simple dependency resolution: keep adding jobs that have no unmet
-        // dependencies
+        // Build execution levels: each level contains jobs that have all their dependencies satisfied
+        // Jobs within a level can execute in parallel
         while (!remainingJobs.isEmpty()) {
-            boolean progressMade = false;
+            List<JobExecutionRequest> currentLevel = new ArrayList<>();
 
+            // Find all jobs that can execute at this level (all dependencies are satisfied)
             for (JobExecutionRequest job : new ArrayList<>(remainingJobs)) {
-                if (canExecuteJob(job, orderedJobs)) {
-                    orderedJobs.add(job);
+                if (canExecuteJob(job, completedJobNames)) {
+                    currentLevel.add(job);
                     remainingJobs.remove(job);
-                    progressMade = true;
-                    logger.debug("Added job '{}' to execution plan", job.getJobName());
+                    logger.debug("Added job '{}' to execution level {}", job.getJobName(), executionLevels.size() + 1);
                 }
             }
 
             // If no progress was made, there might be a circular dependency
-            if (!progressMade && !remainingJobs.isEmpty()) {
+            if (currentLevel.isEmpty() && !remainingJobs.isEmpty()) {
                 logger.error("Circular dependency detected in jobs: {}",
                         remainingJobs.stream().map(JobExecutionRequest::getJobName).collect(Collectors.toList()));
                 throw new IllegalStateException("Circular dependency detected in pipeline jobs: " +
                         remainingJobs.stream().map(JobExecutionRequest::getJobName).collect(Collectors.joining(", ")));
             }
+
+            // Add the current level to execution plan
+            if (!currentLevel.isEmpty()) {
+                executionLevels.add(currentLevel);
+                // Mark jobs in this level as completed for dependency resolution
+                for (JobExecutionRequest job : currentLevel) {
+                    completedJobNames.add(job.getJobName());
+                }
+                logger.debug("Created execution level {} with {} jobs that can run in parallel", 
+                           executionLevels.size(), currentLevel.size());
+            }
         }
 
-        logger.info("Execution plan created with {} jobs", orderedJobs.size());
-        return orderedJobs;
+        logger.info("Execution plan created with {} execution levels, enabling parallel execution", 
+                   executionLevels.size());
+        return executionLevels;
     }
 
     /**
      * Check if a job can be executed based on its dependencies.
      * 
-     * @param job           the job to check
-     * @param completedJobs the list of already completed jobs
-     * @return true if the job can be executed
+     * @param job               the job to check
+     * @param completedJobNames the set of completed job names (from previous execution levels)
+     * @return true if the job can be executed (all dependencies are satisfied)
      */
-    private boolean canExecuteJob(JobExecutionRequest job, List<JobExecutionRequest> completedJobs) {
+    private boolean canExecuteJob(JobExecutionRequest job, Set<String> completedJobNames) {
         if (job.getNeeds() == null || job.getNeeds().isEmpty()) {
             return true; // No dependencies
         }
 
-        List<String> completedJobNames = completedJobs.stream()
-                .map(JobExecutionRequest::getJobName)
-                .collect(Collectors.toList());
-
+        // All required dependencies must be in the completed set
         return completedJobNames.containsAll(job.getNeeds());
+    }
+
+    /**
+     * Get detailed status of a pipeline execution by pipeline name and run number.
+     * Returns a hierarchical view with stages and jobs.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNumber the run number
+     * @return the detailed execution status, or null if not found
+     */
+    public DetailedPipelineStatusResponse getDetailedStatusByRunNumber(String pipelineName, Integer runNumber) {
+        logger.debug("Retrieving detailed status for pipeline: {}, run number: {}", pipelineName, runNumber);
+
+        try {
+            if (pipelineName == null || pipelineName.trim().isEmpty()) {
+                logger.warn("Pipeline name cannot be null or empty");
+                return null;
+            }
+            if (runNumber == null || runNumber <= 0) {
+                logger.warn("Invalid run number: {}", runNumber);
+                return null;
+            }
+
+            Optional<PipelineExecution> pipelineExecutionOpt = executionTrackingService
+                    .findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNumber);
+
+            if (pipelineExecutionOpt.isEmpty()) {
+                logger.debug("Pipeline execution not found for pipeline: {}, run number: {}", pipelineName, runNumber);
+                return null;
+            }
+
+            PipelineExecution pipelineExecution = pipelineExecutionOpt.get();
+            String executionId = pipelineExecution.getId().toString();
+
+            // Get stage executions for this pipeline
+            List<StageExecution> stageExecutions = executionTrackingService.getStageExecutions(pipelineExecution.getId());
+
+            // Update stage statuses based on job completion
+            updateStageStatusesBasedOnJobs(stageExecutions);
+
+            // Build detailed response
+            DetailedPipelineStatusResponse response = new DetailedPipelineStatusResponse();
+            response.setPipelineName(pipelineExecution.getPipelineName());
+            response.setRunNumber(pipelineExecution.getRunNo());
+            response.setExecutionId(executionId);
+
+            // Build stages with jobs
+            List<DetailedPipelineStatusResponse.StageStatus> stageStatuses = new ArrayList<>();
+            boolean hasFailed = false;
+            boolean allCompleted = true;
+            boolean hasRunning = false;
+            boolean foundFailedStage = false; // Track if we've encountered a failed stage
+
+            for (StageExecution stageExecution : stageExecutions) {
+                DetailedPipelineStatusResponse.StageStatus stageStatus = new DetailedPipelineStatusResponse.StageStatus();
+                stageStatus.setStageName(stageExecution.getStageName());
+
+                // Get job executions for this stage
+                List<JobExecution> jobExecutions = executionTrackingService.getJobExecutions(stageExecution.getId());
+                List<DetailedPipelineStatusResponse.JobStatus> jobStatuses = new ArrayList<>();
+
+                int completedJobs = 0;
+                int failedJobs = 0;
+                int runningJobs = 0;
+                int pendingJobs = 0;
+
+                for (JobExecution jobExecution : jobExecutions) {
+                    DetailedPipelineStatusResponse.JobStatus jobStatus = new DetailedPipelineStatusResponse.JobStatus();
+                    jobStatus.setJobName(jobExecution.getJobName());
+
+                    String jobStatusStr = convertExecutionStatusToString(jobExecution.getStatus());
+                    jobStatus.setStatus(jobStatusStr);
+                    jobStatuses.add(jobStatus);
+
+                    // Count job statuses
+                    if (ExecutionStatus.SUCCESS.equals(jobExecution.getStatus())) {
+                        completedJobs++;
+                    } else if (ExecutionStatus.FAILED.equals(jobExecution.getStatus())) {
+                        failedJobs++;
+                    } else if (ExecutionStatus.RUNNING.equals(jobExecution.getStatus())) {
+                        runningJobs++;
+                    } else {
+                        pendingJobs++;
+                    }
+                }
+
+                stageStatus.setJobs(jobStatuses);
+
+                // Calculate stage status based on job statuses
+                String stageStatusStr = calculateStageStatus(completedJobs, failedJobs, runningJobs, pendingJobs, jobExecutions.size());
+                
+                // If a previous stage failed or pipeline is failed, mark subsequent stages as Failed
+                if (foundFailedStage) {
+                    // If pipeline failed, all subsequent stages should be marked as Failed
+                    if (jobExecutions.isEmpty() || ExecutionStatus.FAILED.equals(pipelineExecution.getStatus())) {
+                        stageStatusStr = "Failed";
+                    }
+                } else if (ExecutionStatus.FAILED.equals(stageExecution.getStatus())) {
+                    // If stage is marked as FAILED in database, use that status
+                    stageStatusStr = "Failed";
+                    foundFailedStage = true;
+                } else if ("Failed".equals(stageStatusStr)) {
+                    foundFailedStage = true;
+                } else if (ExecutionStatus.FAILED.equals(pipelineExecution.getStatus()) && 
+                          (ExecutionStatus.PENDING.equals(stageExecution.getStatus()) || 
+                           ExecutionStatus.RUNNING.equals(stageExecution.getStatus()))) {
+                    // If pipeline is failed and stage is still pending/running, mark it as Failed
+                    stageStatusStr = "Failed";
+                    foundFailedStage = true;
+                }
+                
+                stageStatus.setStatus(stageStatusStr);
+                stageStatuses.add(stageStatus);
+
+                // Track overall pipeline status
+                if ("Failed".equals(stageStatusStr)) {
+                    hasFailed = true;
+                    allCompleted = false;
+                } else if ("Running".equals(stageStatusStr)) {
+                    hasRunning = true;
+                    allCompleted = false;
+                } else if (!"Success".equals(stageStatusStr)) {
+                    allCompleted = false;
+                }
+            }
+
+            response.setStages(stageStatuses);
+
+            // Set overall pipeline status
+            String overallStatus;
+            if (hasFailed) {
+                overallStatus = "Failed";
+            } else if (allCompleted) {
+                overallStatus = "Success";
+            } else if (hasRunning) {
+                overallStatus = "Running";
+            } else {
+                overallStatus = "Pending";
+            }
+            response.setStatus(overallStatus);
+
+            return response;
+
+        } catch (Exception e) {
+            logger.error("Error retrieving detailed execution status for pipeline: {}, run number: {}", pipelineName, runNumber, e);
+            return null;
+        }
+    }
+
+    /**
+     * Calculate stage status based on job statuses.
+     * Rules:
+     * - Success: all jobs are Success
+     * - Pending: all jobs are Pending
+     * - Failed: at least one job is Failed
+     * - Running: at least one job is Running and all others are Success or Pending
+     * 
+     * @param completedJobs number of completed jobs (Success)
+     * @param failedJobs number of failed jobs (Failed)
+     * @param runningJobs number of running jobs (Running)
+     * @param pendingJobs number of pending jobs (Pending)
+     * @param totalJobs total number of jobs
+     * @return the calculated stage status
+     */
+    private String calculateStageStatus(int completedJobs, int failedJobs, int runningJobs, int pendingJobs, int totalJobs) {
+        // Rule 0: If no jobs exist yet, stage is Pending (jobs haven't been submitted yet)
+        if (totalJobs == 0) {
+            return "Pending";
+        }
+        
+        // Rule 1: Failed - at least one job is Failed
+        if (failedJobs > 0) {
+            return "Failed";
+        }
+        
+        // Rule 2: Success - all jobs are Success
+        if (completedJobs == totalJobs) {
+            return "Success";
+        }
+        
+        // Rule 3: Pending - all jobs are Pending
+        if (pendingJobs == totalJobs) {
+            return "Pending";
+        }
+        
+        // Rule 4: Running - at least one job is Running and all others are Success or Pending
+        if (runningJobs > 0 && (completedJobs + pendingJobs == totalJobs - runningJobs)) {
+            return "Running";
+        }
+        
+        // Fallback: if we have running jobs, return Running
+        if (runningJobs > 0) {
+            return "Running";
+        }
+        
+        // Default: if we have a mix but no running jobs, return Pending
+        return "Pending";
+    }
+
+    /**
+     * Convert ExecutionStatus enum to string representation for status command output.
+     * 
+     * @param status the execution status
+     * @return the string representation (Pending, Running, Success, Failed)
+     */
+    private String convertExecutionStatusToString(ExecutionStatus status) {
+        if (status == null) {
+            return "Pending";
+        }
+        switch (status) {
+            case PENDING:
+                return "Pending";
+            case RUNNING:
+                return "Running";
+            case SUCCESS:
+                return "Success";
+            case FAILED:
+                return "Failed";
+            default:
+                return "Pending";
+        }
+    }
+
+    /**
+     * Get pipeline runs by repository URL.
+     * For each pipeline in the repository:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
+     * 
+     * @param gitRepo the git repository URL
+     * @return list of detailed pipeline status responses
+     */
+    public List<DetailedPipelineStatusResponse> getPipelineRunsByRepository(String gitRepo) {
+        logger.debug("Retrieving pipeline runs for repository: {}", gitRepo);
+
+        try {
+            if (gitRepo == null || gitRepo.trim().isEmpty()) {
+                logger.warn("Repository URL cannot be null or empty");
+                return new ArrayList<>();
+            }
+
+            // Normalize the repository URL: try both with and without .git suffix
+            // This handles cases where users query with or without .git suffix
+            String normalizedRepo = gitRepo.trim();
+            List<PipelineExecution> executions = executionTrackingService.getPipelineExecutionsByGitRepo(normalizedRepo);
+            
+            // If no results found and URL doesn't end with .git, try with .git suffix
+            if (executions.isEmpty() && !normalizedRepo.endsWith(".git")) {
+                String repoWithGit = normalizedRepo + ".git";
+                logger.debug("No results found for {}, trying with .git suffix: {}", normalizedRepo, repoWithGit);
+                executions = executionTrackingService.getPipelineExecutionsByGitRepo(repoWithGit);
+            }
+            
+            // If still no results and URL ends with .git, try without .git suffix
+            if (executions.isEmpty() && normalizedRepo.endsWith(".git")) {
+                String repoWithoutGit = normalizedRepo.substring(0, normalizedRepo.length() - 4);
+                logger.debug("No results found for {}, trying without .git suffix: {}", normalizedRepo, repoWithoutGit);
+                executions = executionTrackingService.getPipelineExecutionsByGitRepo(repoWithoutGit);
+            }
+
+            if (executions.isEmpty()) {
+                logger.debug("No pipeline executions found for repository: {} (tried both with and without .git suffix)", gitRepo);
+                return new ArrayList<>();
+            }
+
+            // Group executions by pipeline name
+            // For each pipeline:
+            //   - If there are actively running runs, return all actively running runs
+            //   - If there are no actively running runs, return the latest completed run
+            Map<String, List<PipelineExecution>> executionsByPipeline = new java.util.LinkedHashMap<>();
+            for (PipelineExecution execution : executions) {
+                String pipelineName = execution.getPipelineName();
+                executionsByPipeline.computeIfAbsent(pipelineName, k -> new ArrayList<>()).add(execution);
+            }
+            
+            List<PipelineExecution> executionsToReturn = new ArrayList<>();
+            
+            for (Map.Entry<String, List<PipelineExecution>> entry : executionsByPipeline.entrySet()) {
+                String pipelineName = entry.getKey();
+                List<PipelineExecution> pipelineExecutions = entry.getValue();
+                
+                // Separate active runs (endTime == null) from completed runs
+                List<PipelineExecution> activeRuns = new ArrayList<>();
+                List<PipelineExecution> completedRuns = new ArrayList<>();
+                
+                for (PipelineExecution execution : pipelineExecutions) {
+                    if (execution.getEndTime() == null) {
+                        // Actively running (endTime is null)
+                        activeRuns.add(execution);
+                    } else {
+                        // Completed run
+                        completedRuns.add(execution);
+                    }
+                }
+                
+                if (!activeRuns.isEmpty()) {
+                    // Case 1: Pipeline has actively running runs - return all active runs
+                    logger.debug("Pipeline '{}' has {} actively running runs, returning all active runs", 
+                                pipelineName, activeRuns.size());
+                    executionsToReturn.addAll(activeRuns);
+                } else {
+                    // Case 2: Pipeline has no actively running runs - return the latest completed run
+                    if (!completedRuns.isEmpty()) {
+                        // Find the latest completed run (highest run number, or most recent by time)
+                        PipelineExecution latestCompleted = completedRuns.get(0);
+                        for (PipelineExecution execution : completedRuns) {
+                            Integer runNo1 = execution.getRunNo();
+                            Integer runNo2 = latestCompleted.getRunNo();
+                            
+                            // Prefer higher run number (newer run)
+                            if (runNo1 != null && runNo2 != null && runNo1 > runNo2) {
+                                latestCompleted = execution;
+                            } else if (runNo1 != null && runNo2 == null) {
+                                latestCompleted = execution;
+                            } else if (runNo1 == null && runNo2 == null) {
+                                // If both have null run numbers, prefer more recent end time
+                                if (execution.getEndTime() != null && latestCompleted.getEndTime() != null) {
+                                    if (execution.getEndTime().isAfter(latestCompleted.getEndTime())) {
+                                        latestCompleted = execution;
+                                    }
+                                }
+                            }
+                        }
+                        logger.debug("Pipeline '{}' has no active runs, returning latest completed run #{}", 
+                                    pipelineName, latestCompleted.getRunNo());
+                        executionsToReturn.add(latestCompleted);
+                    }
+                }
+            }
+            
+            // Sort executions by pipeline name, then by run number (descending) for better display order
+            executionsToReturn.sort((e1, e2) -> {
+                int nameCompare = e1.getPipelineName().compareTo(e2.getPipelineName());
+                if (nameCompare != 0) {
+                    return nameCompare;
+                }
+                // Within same pipeline, sort by run number descending (newest first)
+                Integer runNo1 = e1.getRunNo();
+                Integer runNo2 = e2.getRunNo();
+                if (runNo1 == null && runNo2 == null) {
+                    return 0;
+                }
+                if (runNo1 == null) {
+                    return 1;
+                }
+                if (runNo2 == null) {
+                    return -1;
+                }
+                return runNo2.compareTo(runNo1);
+            });
+
+            // Convert executions to detailed status responses
+            List<DetailedPipelineStatusResponse> responses = new ArrayList<>();
+            for (PipelineExecution execution : executionsToReturn) {
+                DetailedPipelineStatusResponse detailedStatus = getDetailedStatusByRunNumber(
+                        execution.getPipelineName(), execution.getRunNo());
+                if (detailedStatus != null) {
+                    responses.add(detailedStatus);
+                }
+            }
+
+            logger.debug("Returning {} pipeline runs for repository: {}", responses.size(), gitRepo);
+            return responses;
+
+        } catch (Exception e) {
+            logger.error("Error retrieving pipeline runs for repository: {}", gitRepo, e);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * Get pipeline runs by pipeline name.
+     * For the specified pipeline:
+     *   - If there are actively running runs, returns all actively running runs
+     *   - If there are no actively running runs, returns the latest completed run
+     * 
+     * @param pipelineName the pipeline name
+     * @return list of detailed pipeline status responses
+     */
+    public List<DetailedPipelineStatusResponse> getPipelineRunsByPipelineName(String pipelineName) {
+        logger.debug("Retrieving pipeline runs for pipeline: {}", pipelineName);
+
+        try {
+            if (pipelineName == null || pipelineName.trim().isEmpty()) {
+                logger.warn("Pipeline name cannot be null or empty");
+                return new ArrayList<>();
+            }
+
+            List<PipelineExecution> executions = executionTrackingService.getPipelineExecutions(pipelineName);
+
+            if (executions.isEmpty()) {
+                logger.debug("No pipeline executions found for pipeline: {}", pipelineName);
+                return new ArrayList<>();
+            }
+
+            // Separate active runs (endTime == null) from completed runs
+            List<PipelineExecution> activeRuns = new ArrayList<>();
+            List<PipelineExecution> completedRuns = new ArrayList<>();
+
+            for (PipelineExecution execution : executions) {
+                if (execution.getEndTime() == null) {
+                    // Actively running (endTime is null)
+                    activeRuns.add(execution);
+                } else {
+                    // Completed run
+                    completedRuns.add(execution);
+                }
+            }
+
+            List<PipelineExecution> executionsToReturn = new ArrayList<>();
+
+            if (!activeRuns.isEmpty()) {
+                // Case 1: Pipeline has actively running runs - return all active runs
+                logger.debug("Pipeline '{}' has {} actively running runs, returning all active runs", 
+                            pipelineName, activeRuns.size());
+                executionsToReturn.addAll(activeRuns);
+            } else {
+                // Case 2: Pipeline has no actively running runs - return the latest completed run
+                if (!completedRuns.isEmpty()) {
+                    // Find the latest completed run (highest run number, or most recent by time)
+                    PipelineExecution latestCompleted = completedRuns.get(0);
+                    for (PipelineExecution execution : completedRuns) {
+                        Integer runNo1 = execution.getRunNo();
+                        Integer runNo2 = latestCompleted.getRunNo();
+                        
+                        // Prefer higher run number (newer run)
+                        if (runNo1 != null && runNo2 != null && runNo1 > runNo2) {
+                            latestCompleted = execution;
+                        } else if (runNo1 != null && runNo2 == null) {
+                            latestCompleted = execution;
+                        } else if (runNo1 == null && runNo2 == null) {
+                            // If both have null run numbers, prefer more recent end time
+                            if (execution.getEndTime() != null && latestCompleted.getEndTime() != null) {
+                                if (execution.getEndTime().isAfter(latestCompleted.getEndTime())) {
+                                    latestCompleted = execution;
+                                }
+                            }
+                        }
+                    }
+                    logger.debug("Pipeline '{}' has no active runs, returning latest completed run #{}", 
+                                pipelineName, latestCompleted.getRunNo());
+                    executionsToReturn.add(latestCompleted);
+                }
+            }
+
+            // Sort executions by run number (descending) for better display order
+            executionsToReturn.sort((e1, e2) -> {
+                Integer runNo1 = e1.getRunNo();
+                Integer runNo2 = e2.getRunNo();
+                if (runNo1 == null && runNo2 == null) {
+                    return 0;
+                }
+                if (runNo1 == null) {
+                    return 1;
+                }
+                if (runNo2 == null) {
+                    return -1;
+                }
+                return runNo2.compareTo(runNo1);
+            });
+
+            // Convert executions to detailed status responses
+            List<DetailedPipelineStatusResponse> responses = new ArrayList<>();
+            for (PipelineExecution execution : executionsToReturn) {
+                DetailedPipelineStatusResponse detailedStatus = getDetailedStatusByRunNumber(
+                        execution.getPipelineName(), execution.getRunNo());
+                if (detailedStatus != null) {
+                    responses.add(detailedStatus);
+                }
+            }
+
+            logger.debug("Returning {} pipeline runs for pipeline: {}", responses.size(), pipelineName);
+            return responses;
+
+        } catch (Exception e) {
+            logger.error("Error retrieving pipeline runs for pipeline: {}", pipelineName, e);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * Get the status of a pipeline execution by pipeline name and run number.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNumber the run number
+     * @return the execution status, or null if not found
+     */
+    public PipelineExecutionResponse getExecutionStatusByRunNumber(String pipelineName, Integer runNumber) {
+        logger.debug("Retrieving status for pipeline: {}, run number: {}", pipelineName, runNumber);
+
+        try {
+            if (pipelineName == null || pipelineName.trim().isEmpty()) {
+                logger.warn("Pipeline name cannot be null or empty");
+                return null;
+            }
+            if (runNumber == null || runNumber <= 0) {
+                logger.warn("Invalid run number: {}", runNumber);
+                return null;
+            }
+
+            Optional<PipelineExecution> pipelineExecutionOpt = executionTrackingService
+                    .findPipelineExecutionByPipelineNameAndRunNo(pipelineName, runNumber);
+
+            if (pipelineExecutionOpt.isEmpty()) {
+                logger.debug("Pipeline execution not found for pipeline: {}, run number: {}", pipelineName, runNumber);
+                return null;
+            }
+
+            PipelineExecution pipelineExecution = pipelineExecutionOpt.get();
+            String executionId = pipelineExecution.getId().toString();
+
+            // Get stage executions for this pipeline
+            List<StageExecution> stageExecutions = executionTrackingService.getStageExecutions(pipelineExecution.getId());
+
+            // Update stage statuses based on job completion
+            updateStageStatusesBasedOnJobs(stageExecutions);
+
+            // Calculate overall status based on stage executions
+            int totalStages = stageExecutions.size();
+            int completedStages = 0;
+            int failedStages = 0;
+
+            for (StageExecution stageExecution : stageExecutions) {
+                if (ExecutionStatus.SUCCESS.equals(stageExecution.getStatus())) {
+                    completedStages++;
+                } else if (ExecutionStatus.FAILED.equals(stageExecution.getStatus())) {
+                    failedStages++;
+                }
+            }
+
+            // Update pipeline status if all stages are completed
+            if (completedStages == totalStages || failedStages > 0) {
+                ExecutionStatus pipelineStatus;
+                if (failedStages > 0) {
+                    pipelineStatus = ExecutionStatus.FAILED;
+                } else {
+                    pipelineStatus = ExecutionStatus.SUCCESS;
+                }
+                try {
+                    executionTrackingService.updatePipelineExecution(pipelineExecution.getId(), pipelineStatus,
+                            TimeUtil.now());
+                    logger.info("Pipeline {} run {} marked as {}: {}/{} stages completed",
+                            pipelineName, runNumber, pipelineStatus, completedStages, totalStages);
+                } catch (Exception e) {
+                    logger.error("Failed to update pipeline status", e);
+                }
+            }
+
+            // Determine overall status
+            String overallStatus;
+            String message;
+
+            if (failedStages > 0) {
+                overallStatus = "FAILED";
+                message = String.format("Pipeline failed: %d/%d stages failed", failedStages, totalStages);
+            } else if (completedStages == totalStages) {
+                overallStatus = "SUCCESS";
+                message = String.format("Pipeline completed successfully: %d/%d stages completed", completedStages,
+                        totalStages);
+            } else {
+                overallStatus = "RUNNING";
+                message = String.format("Pipeline executing: %d/%d stages completed, %d running",
+                        completedStages, totalStages, totalStages - completedStages - failedStages);
+            }
+
+            return PipelineExecutionResponse.builder()
+                    .executionId(executionId)
+                    .status(overallStatus)
+                    .message(message)
+                    .pipelineName(pipelineExecution.getPipelineName())
+                    .totalJobs(totalStages) // Using stages as job count for now
+                    .completedJobs(completedStages)
+                    .failedJobs(failedStages)
+                    .runNumber(pipelineExecution.getRunNo())
+                    .build();
+
+        } catch (Exception e) {
+            logger.error("Error retrieving execution status for pipeline: {}, run number: {}", pipelineName, runNumber, e);
+            return null;
+        }
     }
 
     /**
@@ -298,6 +1027,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                     .totalJobs(totalStages) // Using stages as job count for now
                     .completedJobs(completedStages)
                     .failedJobs(failedStages)
+                    .runNumber(pipelineExecution.getRunNo())
                     .build();
 
         } catch (NumberFormatException e) {
@@ -311,11 +1041,19 @@ public class PipelineExecutionService implements JobStatusUpdateService {
 
     /**
      * Submit jobs for execution via RabbitMQ and database tracking.
+     * Jobs are submitted level by level, with all jobs in a level submitted simultaneously
+     * to enable parallel execution.
+     * 
+     * @param pipelineExecutionId the pipeline execution ID
+     * @param executionLevels the list of execution levels (each level contains jobs that can run in parallel)
+     * @param workingDirectory the working directory for job execution
+     * @param stageExecutions the list of stage executions
      */
-    private void submitJobsForExecution(Long pipelineExecutionId, List<JobExecutionRequest> orderedJobs,
-            String workingDirectory, List<StageExecution> stageExecutions) {
-        logger.info("Submitting {} jobs for execution via RabbitMQ from working directory: {}", 
-                   orderedJobs.size(), workingDirectory);
+    private void submitJobsForExecution(Long pipelineExecutionId, List<List<JobExecutionRequest>> executionLevels,
+            String workingDirectory, List<StageExecution> stageExecutions, List<String> stagesOrder) {
+        int totalJobs = executionLevels.stream().mapToInt(List::size).sum();
+        logger.info("Submitting {} jobs in {} levels for execution via RabbitMQ from working directory: {}", 
+                   totalJobs, executionLevels.size(), workingDirectory);
 
         try {
             // Get pipeline execution to access pipeline name
@@ -347,95 +1085,226 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             // Clear any previous failure tracking for this pipeline
             rabbitMQJobPublisher.clearPipelineFailureTracking(pipelineExecution.getPipelineName());
             
-            // Create job executions in database first, then publish to RabbitMQ
-            // This ensures consistent job IDs between database and RabbitMQ
-            List<String> databaseJobIds = new ArrayList<>();
+            // Group execution levels by stage to enable sequential stage execution
+            Map<String, List<List<JobExecutionRequest>>> levelsByStage = groupExecutionLevelsByStage(executionLevels);
             
-            for (int i = 0; i < orderedJobs.size(); i++) {
-                JobExecutionRequest job = orderedJobs.get(i);
+            // Get stage order from request (YAML-defined order) if provided, otherwise from stage executions
+            List<String> stageOrder = new ArrayList<>();
+            if (stagesOrder != null && !stagesOrder.isEmpty()) {
+                // Use the order from YAML (request.getStages())
+                for (String stageName : stagesOrder) {
+                    if (levelsByStage.containsKey(stageName) && !stageOrder.contains(stageName)) {
+                        stageOrder.add(stageName);
+                    }
+                }
+            } else {
+                // Fallback: get stage order from stage executions (database order)
+                for (StageExecution stageExecution : stageExecutions) {
+                    String stageName = stageExecution.getStageName();
+                    if (levelsByStage.containsKey(stageName) && !stageOrder.contains(stageName)) {
+                        stageOrder.add(stageName);
+                    }
+                }
+            }
+            
+            logger.info("Processing {} stages in order: {}", stageOrder.size(), stageOrder);
+            
+            List<String> allDatabaseJobIds = new ArrayList<>();
+            
+            // Process each stage sequentially
+            for (String stageName : stageOrder) {
+                List<List<JobExecutionRequest>> stageLevels = levelsByStage.get(stageName);
+                if (stageLevels == null || stageLevels.isEmpty()) {
+                    logger.debug("No execution levels found for stage: {}", stageName);
+                    continue;
+                }
                 
-                // Find the corresponding stage execution
-                StageExecution stageExecution = stageMap.get(job.getStage());
+                StageExecution stageExecution = stageMap.get(stageName);
                 if (stageExecution == null) {
-                    logger.warn("No stage execution found for stage: {}", job.getStage());
+                    logger.warn("No stage execution found for stage: {}", stageName);
                     continue;
                 }
 
-                // Generate job ID first
-                String jobId = java.util.UUID.randomUUID().toString();
-                logger.debug("Generated jobId: {} for job: {} in stage: {}", 
-                           jobId, job.getJobName(), job.getStage());
-
-                // Create job execution in database with the jobId
-                JobExecution jobExecution = executionTrackingService.createJobExecution(
-                        stageExecution.getId(), jobId, job.getJobName());
-
-                // Check if job execution was created successfully
-                if (jobExecution != null) {
-                    // Map jobId to jobExecutionId for status updates
-                    jobIdToJobExecutionId.put(jobId, jobExecution.getId());
-                    databaseJobIds.add(jobId);
-                    logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
-                               jobExecution.getId(), job.getJobName(), jobId);
-                } else {
-                    logger.error("Failed to create job execution for job: {} in stage: {}", 
-                               job.getJobName(), job.getStage());
-                }
-            }
-
-            // Now publish jobs to RabbitMQ with the same job IDs
-            try {
-                List<String> publishedJobIds = rabbitMQJobPublisher.publishJobsWithIds(
-                    pipelineExecutionId.toString(),
-                    pipelineExecution.getPipelineName(),
-                    1, // Default run number
-                    orderedJobs,
-                    databaseJobIds,
-                    workingDirectory,
-                    gitMetadata
-                );
+                logger.info("Starting stage '{}' with {} execution levels", stageName, stageLevels.size());
                 
-                // Store job IDs for this execution
-                executionJobIds.put(pipelineExecutionId, publishedJobIds);
+                // Submit only the first level synchronously, then return immediately
+                // Remaining levels will be submitted asynchronously after previous levels complete
+                // This ensures HTTP request returns quickly while maintaining dependency order
+                List<String> stageJobIds = new ArrayList<>();
                 
-                logger.info("Successfully published {} jobs to RabbitMQ for execution: {}", 
-                           publishedJobIds.size(), pipelineExecutionId);
-                
-                // Mark any jobs that failed to publish as FAILED in database
-                if (publishedJobIds.size() < databaseJobIds.size()) {
-                    Set<String> publishedSet = new HashSet<>(publishedJobIds);
-                    for (String jobId : databaseJobIds) {
-                        if (!publishedSet.contains(jobId)) {
-                            logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
-                            try {
-                                Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
-                                if (jobExecutionId != null) {
-                                    executionTrackingService.updateJobExecution(jobExecutionId, 
-                                            ExecutionStatus.FAILED, TimeUtil.now());
-                                    logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                if (!stageLevels.isEmpty()) {
+                    // Submit first level synchronously
+                    List<JobExecutionRequest> firstLevelJobs = stageLevels.get(0);
+                    logger.info("Processing execution level 1 of stage '{}' with {} jobs that can run in parallel", 
+                               stageName, firstLevelJobs.size());
+                    
+                    // Create job executions in database for all jobs in first level
+                    List<String> firstLevelJobIds = new ArrayList<>();
+                    for (JobExecutionRequest job : firstLevelJobs) {
+                        // Generate job ID first
+                        String jobId = java.util.UUID.randomUUID().toString();
+                        logger.debug("Generated jobId: {} for job: {} in stage: {}", 
+                                   jobId, job.getJobName(), job.getStage());
+
+                        // Create job execution in database with the jobId
+                        JobExecution jobExecution = executionTrackingService.createJobExecution(
+                                stageExecution.getId(), jobId, job.getJobName());
+
+                        // Check if job execution was created successfully
+                        if (jobExecution != null) {
+                            // Map jobId to jobExecutionId for status updates
+                            jobIdToJobExecutionId.put(jobId, jobExecution.getId());
+                            firstLevelJobIds.add(jobId);
+                            stageJobIds.add(jobId);
+                            allDatabaseJobIds.add(jobId);
+                            logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
+                                       jobExecution.getId(), job.getJobName(), jobId);
+                        } else {
+                            logger.error("Failed to create job execution for job: {} in stage: {}", 
+                                       job.getJobName(), job.getStage());
+                        }
+                    }
+
+                    // Publish first level jobs to RabbitMQ
+                    if (!firstLevelJobIds.isEmpty()) {
+                        try {
+                            // Use runNo from pipeline execution, default to 1 if null
+                            Integer runNumber = pipelineExecution.getRunNo();
+                            if (runNumber == null) {
+                                runNumber = 1;
+                            }
+                            
+                            List<String> publishedJobIds = rabbitMQJobPublisher.publishJobsWithIds(
+                                pipelineExecutionId.toString(),
+                                pipelineExecution.getPipelineName(),
+                                runNumber,
+                                firstLevelJobs,
+                                firstLevelJobIds,
+                                workingDirectory,
+                                gitMetadata
+                            );
+                            
+                            logger.info("Published {} jobs from execution level 1 of stage '{}' to RabbitMQ for parallel execution", 
+                                       publishedJobIds.size(), stageName);
+                            
+                            // Mark any jobs that failed to publish as FAILED in database
+                            if (publishedJobIds.size() < firstLevelJobIds.size()) {
+                                Set<String> publishedSet = new HashSet<>(publishedJobIds);
+                                for (String jobId : firstLevelJobIds) {
+                                    if (!publishedSet.contains(jobId)) {
+                                        logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                                        try {
+                                            Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                            if (jobExecutionId != null) {
+                                                executionTrackingService.updateJobExecution(jobExecutionId, 
+                                                        ExecutionStatus.FAILED, TimeUtil.now());
+                                                logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                                            }
+                                        } catch (Exception updateException) {
+                                            logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                                        }
+                                    }
                                 }
-                            } catch (Exception updateException) {
-                                logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                            }
+                            
+                            // Submit remaining levels asynchronously after first level completes
+                            if (stageLevels.size() > 1) {
+                                final List<List<JobExecutionRequest>> remainingLevels = new ArrayList<>(stageLevels.subList(1, stageLevels.size()));
+                                final Long currentStageExecutionId = stageExecution.getId();
+                                final String currentStageName = stageName;
+                                final Long currentPipelineExecutionId = pipelineExecutionId;
+                                final String currentPipelineName = pipelineExecution.getPipelineName();
+                                
+                                logger.info("Submitting remaining {} execution levels of stage '{}' asynchronously after first level completes", 
+                                           remainingLevels.size(), stageName);
+                                // Wait for first level to complete, then submit remaining levels
+                                stageMonitorExecutor.submit(() -> {
+                                    waitForLevelCompletion(firstLevelJobIds, currentStageName, 1);
+                                    submitRemainingLevelsForStage(
+                                        currentPipelineExecutionId,
+                                        currentPipelineName,
+                                        currentStageExecutionId,
+                                        currentStageName,
+                                        remainingLevels,
+                                        workingDirectory,
+                                        gitMetadata,
+                                        pipelineExecution,
+                                        jobIdToJobExecutionId
+                                    );
+                                });
+                            }
+                        } catch (Exception e) {
+                            logger.error("Failed to publish jobs from execution level 1 of stage '{}' to RabbitMQ", stageName, e);
+                            
+                            // Mark all jobs in first level as FAILED if publishing failed
+                            for (String jobId : firstLevelJobIds) {
+                                try {
+                                    Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                    if (jobExecutionId != null) {
+                                        executionTrackingService.updateJobExecution(jobExecutionId, 
+                                                ExecutionStatus.FAILED, TimeUtil.now());
+                                    }
+                                } catch (Exception updateException) {
+                                    logger.error("Failed to mark job {} as FAILED after publishing error", jobId, updateException);
+                                }
                             }
                         }
                     }
                 }
-            } catch (Exception e) {
-                logger.error("Failed to publish jobs to RabbitMQ for execution: {}", pipelineExecutionId, e);
                 
-                // Mark all database jobs as FAILED if publishing completely failed
-                logger.warn("Publishing failed completely, marking all {} jobs as FAILED", databaseJobIds.size());
-                for (String jobId : databaseJobIds) {
-                    try {
-                        Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
-                        if (jobExecutionId != null) {
-                            executionTrackingService.updateJobExecution(jobExecutionId, 
-                                    ExecutionStatus.FAILED, TimeUtil.now());
-                        }
-                    } catch (Exception updateException) {
-                        logger.error("Failed to mark job {} as FAILED after publishing failure", jobId, updateException);
+                // Submit stage completion monitoring asynchronously
+                // This allows the HTTP request to return immediately while stage monitoring continues in background
+                final Long currentStageExecutionId = stageExecution.getId();
+                final String currentStageName = stageName;
+                final Long currentPipelineExecutionId = pipelineExecutionId;
+                final String currentPipelineName = pipelineExecution.getPipelineName();
+                final List<String> remainingStages = new ArrayList<>(stageOrder.subList(stageOrder.indexOf(stageName) + 1, stageOrder.size()));
+                final Map<String, List<List<JobExecutionRequest>>> remainingStagesMap = new LinkedHashMap<>();
+                for (String remainingStage : remainingStages) {
+                    if (levelsByStage.containsKey(remainingStage)) {
+                        remainingStagesMap.put(remainingStage, levelsByStage.get(remainingStage));
                     }
                 }
+                
+                logger.info("Submitting stage '{}' completion monitoring asynchronously ({} jobs)", stageName, stageJobIds.size());
+                stageMonitorExecutor.submit(() -> {
+                    waitForStageCompletion(currentStageExecutionId, currentStageName, currentPipelineName);
+                    
+                    // Check if stage completed successfully
+                    Optional<StageExecution> updatedStageOpt = executionTrackingService.findStageExecutionById(currentStageExecutionId);
+                    if (updatedStageOpt.isPresent()) {
+                        StageExecution updatedStage = updatedStageOpt.get();
+                        if (ExecutionStatus.FAILED.equals(updatedStage.getStatus())) {
+                            logger.warn("Stage '{}' failed, stopping pipeline execution. Remaining stages will not be executed.", currentStageName);
+                            // Mark pipeline as failed
+                            try {
+                                executionTrackingService.updatePipelineExecution(currentPipelineExecutionId, 
+                                        ExecutionStatus.FAILED, TimeUtil.now());
+                                logger.info("Pipeline marked as FAILED due to stage '{}' failure", currentStageName);
+                            } catch (Exception e) {
+                                logger.error("Failed to mark pipeline as FAILED", e);
+                            }
+                        } else if (ExecutionStatus.SUCCESS.equals(updatedStage.getStatus())) {
+                            logger.info("Stage '{}' completed successfully, proceeding to next stages", currentStageName);
+                            // Continue with remaining stages
+                            submitRemainingStages(currentPipelineExecutionId, currentPipelineName, remainingStagesMap, 
+                                    stageOrder, levelsByStage, workingDirectory, gitMetadata, pipelineExecution, jobIdToJobExecutionId);
+                        }
+                    }
+                });
+                
+                // Break after submitting the first stage for monitoring
+                // Remaining stages will be submitted by the async monitor when current stage completes
+                break;
+            }
+
+            // Store all job IDs for this execution
+            try {
+                executionJobIds.put(pipelineExecutionId, allDatabaseJobIds);
+                logger.info("Successfully published {} jobs across {} execution levels to RabbitMQ for execution: {}", 
+                           allDatabaseJobIds.size(), executionLevels.size(), pipelineExecutionId);
+            } catch (Exception e) {
+                logger.error("Failed to store job IDs for execution: {}", pipelineExecutionId, e);
             }
 
         } catch (Exception e) {
@@ -444,6 +1313,549 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             try {
                 executionTrackingService.updatePipelineExecution(pipelineExecutionId, ExecutionStatus.FAILED,
                         TimeUtil.now());
+            } catch (Exception updateException) {
+                logger.error("Failed to update pipeline execution status to FAILED", updateException);
+            }
+        }
+    }
+
+    /**
+     * Groups execution levels by stage name.
+     * This allows us to process stages sequentially while maintaining parallel execution within each stage.
+     * 
+     * @param executionLevels the list of execution levels
+     * @return a map of stage name to list of execution levels for that stage
+     */
+    private Map<String, List<List<JobExecutionRequest>>> groupExecutionLevelsByStage(
+            List<List<JobExecutionRequest>> executionLevels) {
+        Map<String, List<List<JobExecutionRequest>>> levelsByStage = new LinkedHashMap<>();
+        
+        for (List<JobExecutionRequest> level : executionLevels) {
+            if (level.isEmpty()) {
+                continue;
+            }
+            
+            // All jobs in a level should be from the same stage (due to stage-sequential execution plan)
+            String stageName = level.get(0).getStage();
+            if (stageName == null) {
+                logger.warn("Found job without stage name, skipping");
+                continue;
+            }
+            
+            levelsByStage.computeIfAbsent(stageName, k -> new ArrayList<>()).add(level);
+        }
+        
+        logger.debug("Grouped {} execution levels into {} stages", executionLevels.size(), levelsByStage.size());
+        return levelsByStage;
+    }
+
+    /**
+     * Waits for all jobs in a stage to complete.
+     * This method polls the database periodically to check if all jobs in the stage have completed.
+     * 
+     * @param stageExecutionId the stage execution ID
+     * @param stageName the stage name (for logging)
+     * @param pipelineName the pipeline name (for logging)
+     */
+    private void waitForStageCompletion(Long stageExecutionId, String stageName, String pipelineName) {
+        int maxWaitTime = 3600; // Maximum wait time in seconds (1 hour)
+        int pollInterval = 5; // Poll interval in seconds
+        int elapsed = 0;
+        
+        logger.info("Waiting for stage '{}' to complete (max wait: {}s, poll interval: {}s)", 
+                   stageName, maxWaitTime, pollInterval);
+        
+        while (elapsed < maxWaitTime) {
+            try {
+                Optional<StageExecution> stageOpt = executionTrackingService.findStageExecutionById(stageExecutionId);
+                if (stageOpt.isEmpty()) {
+                    logger.warn("Stage execution not found for ID: {}", stageExecutionId);
+                    break;
+                }
+                
+                StageExecution stage = stageOpt.get();
+                ExecutionStatus status = stage.getStatus();
+                
+                // Check if stage is in a terminal state
+                if (ExecutionStatus.SUCCESS.equals(status) || ExecutionStatus.FAILED.equals(status)) {
+                    logger.info("Stage '{}' completed with status: {} (waited {}s)", stageName, status, elapsed);
+                    return;
+                }
+                
+                // Check job statuses to determine if stage should be marked as completed
+                List<JobExecution> jobExecutions = executionTrackingService.getJobExecutions(stageExecutionId);
+                if (jobExecutions.isEmpty()) {
+                    logger.warn("No job executions found for stage: {}", stageName);
+                    break;
+                }
+                
+                boolean allJobsCompleted = true;
+                boolean anyJobFailed = false;
+                
+                for (JobExecution job : jobExecutions) {
+                    if (ExecutionStatus.PENDING.equals(job.getStatus()) || 
+                        ExecutionStatus.RUNNING.equals(job.getStatus())) {
+                        allJobsCompleted = false;
+                        break;
+                    } else if (ExecutionStatus.FAILED.equals(job.getStatus())) {
+                        anyJobFailed = true;
+                    }
+                }
+                
+                if (allJobsCompleted) {
+                    // Update stage status based on job results
+                    ExecutionStatus newStatus = anyJobFailed ? ExecutionStatus.FAILED : ExecutionStatus.SUCCESS;
+                    try {
+                        executionTrackingService.updateStageExecution(stageExecutionId, newStatus, TimeUtil.now());
+                        logger.info("Stage '{}' marked as {} after all jobs completed (waited {}s)", 
+                                   stageName, newStatus, elapsed);
+                    } catch (Exception e) {
+                        logger.error("Failed to update stage status", e);
+                    }
+                    return;
+                }
+                
+                // Wait before next poll
+                try {
+                    Thread.sleep(pollInterval * 1000);
+                    elapsed += pollInterval;
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    logger.warn("Polling interrupted while waiting for stage '{}'", stageName);
+                    break;
+                }
+                
+            } catch (Exception e) {
+                logger.error("Error while waiting for stage '{}' to complete", stageName, e);
+                break;
+            }
+        }
+        
+        if (elapsed >= maxWaitTime) {
+            logger.warn("Timeout waiting for stage '{}' to complete after {}s", stageName, maxWaitTime);
+        }
+    }
+    
+    /**
+     * Waits for all jobs in a specific execution level to complete.
+     * This method polls the database periodically to check if all jobs in the level have completed.
+     * 
+     * @param levelJobIds the list of job IDs in this execution level
+     * @param stageName the stage name (for logging)
+     * @param levelIndex the execution level index (1-based, for logging)
+     */
+    private void waitForLevelCompletion(List<String> levelJobIds, String stageName, int levelIndex) {
+        int maxWaitTime = 3600; // Maximum wait time in seconds (1 hour)
+        int pollInterval = 2; // Poll interval in seconds (shorter than stage polling since levels should complete faster)
+        int elapsed = 0;
+        
+        logger.info("Waiting for execution level {} of stage '{}' to complete (max wait: {}s, poll interval: {}s)", 
+                   levelIndex, stageName, maxWaitTime, pollInterval);
+        
+        while (elapsed < maxWaitTime) {
+            try {
+                boolean allJobsCompleted = true;
+                boolean anyJobFailed = false;
+                
+                // Check status of all jobs in this level
+                for (String jobId : levelJobIds) {
+                    Optional<JobExecution> jobOpt = executionTrackingService.findJobExecutionByJobId(jobId);
+                    if (jobOpt.isEmpty()) {
+                        logger.warn("Job execution not found for jobId: {}", jobId);
+                        continue;
+                    }
+                    
+                    JobExecution job = jobOpt.get();
+                    ExecutionStatus status = job.getStatus();
+                    
+                    if (ExecutionStatus.PENDING.equals(status) || ExecutionStatus.RUNNING.equals(status)) {
+                        allJobsCompleted = false;
+                        break; // No need to check remaining jobs if one is still running
+                    } else if (ExecutionStatus.FAILED.equals(status)) {
+                        anyJobFailed = true;
+                    }
+                }
+                
+                if (allJobsCompleted) {
+                    if (anyJobFailed) {
+                        logger.warn("Execution level {} of stage '{}' completed with failures (waited {}s)", 
+                                   levelIndex, stageName, elapsed);
+                    } else {
+                        logger.info("Execution level {} of stage '{}' completed successfully (waited {}s)", 
+                                   levelIndex, stageName, elapsed);
+                    }
+                    return;
+                }
+                
+                // Wait before next poll
+                try {
+                    Thread.sleep(pollInterval * 1000);
+                    elapsed += pollInterval;
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    logger.warn("Polling interrupted while waiting for execution level {} of stage '{}'", levelIndex, stageName);
+                    break;
+                }
+                
+            } catch (Exception e) {
+                logger.error("Error while waiting for execution level {} of stage '{}' to complete", levelIndex, stageName, e);
+                break;
+            }
+        }
+        
+        if (elapsed >= maxWaitTime) {
+            logger.warn("Timeout waiting for execution level {} of stage '{}' to complete after {}s", 
+                       levelIndex, stageName, maxWaitTime);
+        }
+    }
+    
+    /**
+     * Submits remaining execution levels for a stage asynchronously after a previous level completes.
+     * This method is called asynchronously by the level completion monitor.
+     * 
+     * @param pipelineExecutionId the pipeline execution ID
+     * @param pipelineName the pipeline name
+     * @param stageExecutionId the stage execution ID
+     * @param stageName the stage name
+     * @param remainingLevels the list of remaining execution levels for this stage
+     * @param workingDirectory the working directory for jobs
+     * @param gitMetadata the Git metadata
+     * @param pipelineExecution the pipeline execution entity
+     * @param jobIdToJobExecutionId the map of job IDs to job execution IDs
+     */
+    private void submitRemainingLevelsForStage(Long pipelineExecutionId, String pipelineName,
+            Long stageExecutionId, String stageName,
+            List<List<JobExecutionRequest>> remainingLevels,
+            String workingDirectory,
+            RabbitMQJobPublisher.GitMetadata gitMetadata,
+            PipelineExecution pipelineExecution,
+            Map<String, Long> jobIdToJobExecutionId) {
+        
+        try {
+            // Verify stage execution exists
+            executionTrackingService.findStageExecutionById(stageExecutionId)
+                    .orElseThrow(() -> new IllegalStateException("Stage execution not found: " + stageExecutionId));
+            
+            for (int levelIndex = 0; levelIndex < remainingLevels.size(); levelIndex++) {
+                List<JobExecutionRequest> levelJobs = remainingLevels.get(levelIndex);
+                int actualLevelIndex = levelIndex + 2; // +2 because first level is 1, and we're starting from second level
+                logger.info("Processing execution level {} of stage '{}' with {} jobs that can run in parallel", 
+                           actualLevelIndex, stageName, levelJobs.size());
+                
+                // Create job executions in database for all jobs in this level
+                List<String> levelJobIds = new ArrayList<>();
+                for (JobExecutionRequest job : levelJobs) {
+                    // Generate job ID first
+                    String jobId = java.util.UUID.randomUUID().toString();
+                    logger.debug("Generated jobId: {} for job: {} in stage: {}", 
+                               jobId, job.getJobName(), job.getStage());
+                    
+                    // Create job execution in database with the jobId
+                    JobExecution jobExecution = executionTrackingService.createJobExecution(
+                            stageExecutionId, jobId, job.getJobName());
+                    
+                    // Check if job execution was created successfully
+                    if (jobExecution != null) {
+                        // Map jobId to jobExecutionId for status updates
+                        jobIdToJobExecutionId.put(jobId, jobExecution.getId());
+                        levelJobIds.add(jobId);
+                        logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
+                                   jobExecution.getId(), job.getJobName(), jobId);
+                    } else {
+                        logger.error("Failed to create job execution for job: {} in stage: {}", 
+                                   job.getJobName(), job.getStage());
+                    }
+                }
+                
+                // Publish all jobs in this level to RabbitMQ simultaneously
+                if (!levelJobIds.isEmpty()) {
+                    try {
+                        // Use runNo from pipeline execution, default to 1 if null
+                        Integer runNumber = pipelineExecution.getRunNo();
+                        if (runNumber == null) {
+                            runNumber = 1;
+                        }
+                        
+                        List<String> publishedJobIds = rabbitMQJobPublisher.publishJobsWithIds(
+                            pipelineExecutionId.toString(),
+                            pipelineName,
+                            runNumber,
+                            levelJobs,
+                            levelJobIds,
+                            workingDirectory,
+                            gitMetadata
+                        );
+                        
+                        logger.info("Published {} jobs from execution level {} of stage '{}' to RabbitMQ for parallel execution", 
+                                   publishedJobIds.size(), actualLevelIndex, stageName);
+                        
+                        // Mark any jobs that failed to publish as FAILED in database
+                        if (publishedJobIds.size() < levelJobIds.size()) {
+                            Set<String> publishedSet = new HashSet<>(publishedJobIds);
+                            for (String jobId : levelJobIds) {
+                                if (!publishedSet.contains(jobId)) {
+                                    logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                                    try {
+                                        Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                        if (jobExecutionId != null) {
+                                            executionTrackingService.updateJobExecution(jobExecutionId, 
+                                                    ExecutionStatus.FAILED, TimeUtil.now());
+                                            logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                                        }
+                                    } catch (Exception updateException) {
+                                        logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                                    }
+                                }
+                            }
+                        }
+                        
+                        // Wait for this level to complete before submitting the next level
+                        // This ensures that jobs with dependencies wait for their dependencies to complete
+                        if (levelIndex < remainingLevels.size() - 1) {
+                            // There are more levels, wait for current level to complete
+                            logger.info("Waiting for execution level {} of stage '{}' to complete before submitting next level", 
+                                       actualLevelIndex, stageName);
+                            waitForLevelCompletion(levelJobIds, stageName, actualLevelIndex);
+                        }
+                    } catch (Exception e) {
+                        logger.error("Failed to publish jobs from execution level {} of stage '{}' to RabbitMQ", 
+                                   actualLevelIndex, stageName, e);
+                        
+                        // Mark all jobs in this level as FAILED if publishing failed
+                        for (String jobId : levelJobIds) {
+                            try {
+                                Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                if (jobExecutionId != null) {
+                                    executionTrackingService.updateJobExecution(jobExecutionId, 
+                                            ExecutionStatus.FAILED, TimeUtil.now());
+                                }
+                            } catch (Exception updateException) {
+                                logger.error("Failed to mark job {} as FAILED after publishing error", jobId, updateException);
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            logger.error("Failed to submit remaining levels for stage '{}'", stageName, e);
+        }
+    }
+    
+    /**
+     * Submits remaining stages for execution after a previous stage completes successfully.
+     * This method is called asynchronously by the stage completion monitor.
+     * 
+     * @param pipelineExecutionId the pipeline execution ID
+     * @param pipelineName the pipeline name
+     * @param remainingStagesMap the map of remaining stages to their execution levels
+     * @param stageOrder the ordered list of stage names
+     * @param allLevelsByStage the complete map of all stages to their execution levels
+     * @param workingDirectory the working directory for jobs
+     * @param gitMetadata the Git metadata
+     * @param pipelineExecution the pipeline execution entity
+     * @param jobIdToJobExecutionId the map of job IDs to job execution IDs
+     */
+    private void submitRemainingStages(Long pipelineExecutionId, String pipelineName,
+            Map<String, List<List<JobExecutionRequest>>> remainingStagesMap,
+            List<String> stageOrder,
+            Map<String, List<List<JobExecutionRequest>>> allLevelsByStage,
+            String workingDirectory,
+            RabbitMQJobPublisher.GitMetadata gitMetadata,
+            PipelineExecution pipelineExecution,
+            Map<String, Long> jobIdToJobExecutionId) {
+        
+        try {
+            // Get stage executions map
+            Map<String, StageExecution> stageMap = new LinkedHashMap<>();
+            List<StageExecution> allStageExecutions = executionTrackingService.getStageExecutions(pipelineExecutionId);
+            for (StageExecution se : allStageExecutions) {
+                stageMap.put(se.getStageName(), se);
+            }
+            
+            // Process remaining stages in order
+            for (String stageName : stageOrder) {
+                if (!remainingStagesMap.containsKey(stageName)) {
+                    continue; // Skip stages that are not in remaining stages
+                }
+                
+                List<List<JobExecutionRequest>> stageLevels = remainingStagesMap.get(stageName);
+                if (stageLevels == null || stageLevels.isEmpty()) {
+                    logger.debug("No execution levels found for stage: {}", stageName);
+                    continue;
+                }
+                
+                StageExecution stageExecution = stageMap.get(stageName);
+                if (stageExecution == null) {
+                    logger.warn("No stage execution found for stage: {}", stageName);
+                    continue;
+                }
+                
+                logger.info("Starting stage '{}' with {} execution levels", stageName, stageLevels.size());
+                
+                // Submit jobs for this stage level by level (sequential execution of levels within a stage)
+                // This ensures that jobs with dependencies wait for their dependencies to complete
+                List<String> stageJobIds = new ArrayList<>();
+                for (int levelIndex = 0; levelIndex < stageLevels.size(); levelIndex++) {
+                    List<JobExecutionRequest> levelJobs = stageLevels.get(levelIndex);
+                    logger.info("Processing execution level {} of stage '{}' with {} jobs that can run in parallel", 
+                               levelIndex + 1, stageName, levelJobs.size());
+                    
+                    // Create job executions in database for all jobs in this level
+                    List<String> levelJobIds = new ArrayList<>();
+                    for (JobExecutionRequest job : levelJobs) {
+                        // Generate job ID first
+                        String jobId = java.util.UUID.randomUUID().toString();
+                        logger.debug("Generated jobId: {} for job: {} in stage: {}", 
+                                   jobId, job.getJobName(), job.getStage());
+                        
+                        // Create job execution in database with the jobId
+                        JobExecution jobExecution = executionTrackingService.createJobExecution(
+                                stageExecution.getId(), jobId, job.getJobName());
+                        
+                        // Check if job execution was created successfully
+                        if (jobExecution != null) {
+                            // Map jobId to jobExecutionId for status updates
+                            jobIdToJobExecutionId.put(jobId, jobExecution.getId());
+                            levelJobIds.add(jobId);
+                            stageJobIds.add(jobId);
+                            logger.debug("Created job execution in database: {} for job: {} with jobId: {}", 
+                                       jobExecution.getId(), job.getJobName(), jobId);
+                        } else {
+                            logger.error("Failed to create job execution for job: {} in stage: {}", 
+                                       job.getJobName(), job.getStage());
+                        }
+                    }
+                    
+                    // Publish all jobs in this level to RabbitMQ simultaneously
+                    if (!levelJobIds.isEmpty()) {
+                        try {
+                            // Use runNo from pipeline execution, default to 1 if null
+                            Integer runNumber = pipelineExecution.getRunNo();
+                            if (runNumber == null) {
+                                runNumber = 1;
+                            }
+                            
+                            List<String> publishedJobIds = rabbitMQJobPublisher.publishJobsWithIds(
+                                pipelineExecutionId.toString(),
+                                pipelineExecution.getPipelineName(),
+                                runNumber,
+                                levelJobs,
+                                levelJobIds,
+                                workingDirectory,
+                                gitMetadata
+                            );
+                            
+                            logger.info("Published {} jobs from execution level {} of stage '{}' to RabbitMQ for parallel execution", 
+                                       publishedJobIds.size(), levelIndex + 1, stageName);
+                            
+                            // Mark any jobs that failed to publish as FAILED in database
+                            if (publishedJobIds.size() < levelJobIds.size()) {
+                                Set<String> publishedSet = new HashSet<>(publishedJobIds);
+                                for (String jobId : levelJobIds) {
+                                    if (!publishedSet.contains(jobId)) {
+                                        logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                                        try {
+                                            Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                            if (jobExecutionId != null) {
+                                                executionTrackingService.updateJobExecution(jobExecutionId, 
+                                                        ExecutionStatus.FAILED, TimeUtil.now());
+                                                logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                                            }
+                                        } catch (Exception updateException) {
+                                            logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                                        }
+                                    }
+                                }
+                            }
+                            
+                            // Wait for this level to complete before submitting the next level
+                            // This ensures that jobs with dependencies wait for their dependencies to complete
+                            if (levelIndex < stageLevels.size() - 1) {
+                                // There are more levels, wait for current level to complete
+                                logger.info("Waiting for execution level {} of stage '{}' to complete before submitting next level", 
+                                           levelIndex + 1, stageName);
+                                waitForLevelCompletion(levelJobIds, stageName, levelIndex + 1);
+                            }
+                        } catch (Exception e) {
+                            logger.error("Failed to publish jobs from execution level {} of stage '{}' to RabbitMQ", 
+                                       levelIndex + 1, stageName, e);
+                            
+                            // Mark all jobs in this level as FAILED if publishing failed
+                            for (String jobId : levelJobIds) {
+                                try {
+                                    Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
+                                    if (jobExecutionId != null) {
+                                        executionTrackingService.updateJobExecution(jobExecutionId, 
+                                                ExecutionStatus.FAILED, TimeUtil.now());
+                                    }
+                                } catch (Exception updateException) {
+                                    logger.error("Failed to mark job {} as FAILED after publishing error", jobId, updateException);
+                                }
+                            }
+                        }
+                    }
+                }
+                
+                // Submit stage completion monitoring asynchronously for the next stage
+                final Long currentStageExecutionId = stageExecution.getId();
+                final String currentStageName = stageName;
+                final Long currentPipelineExecutionId = pipelineExecutionId;
+                final String currentPipelineName = pipelineName;
+                final List<String> nextRemainingStages = new ArrayList<>(stageOrder.subList(stageOrder.indexOf(stageName) + 1, stageOrder.size()));
+                final Map<String, List<List<JobExecutionRequest>>> nextRemainingStagesMap = new LinkedHashMap<>();
+                for (String nextStage : nextRemainingStages) {
+                    if (allLevelsByStage.containsKey(nextStage)) {
+                        nextRemainingStagesMap.put(nextStage, allLevelsByStage.get(nextStage));
+                    }
+                }
+                
+                logger.info("Submitting stage '{}' completion monitoring asynchronously ({} jobs)", stageName, stageJobIds.size());
+                stageMonitorExecutor.submit(() -> {
+                    waitForStageCompletion(currentStageExecutionId, currentStageName, currentPipelineName);
+                    
+                    // Check if stage completed successfully
+                    Optional<StageExecution> updatedStageOpt = executionTrackingService.findStageExecutionById(currentStageExecutionId);
+                    if (updatedStageOpt.isPresent()) {
+                        StageExecution updatedStage = updatedStageOpt.get();
+                        if (ExecutionStatus.FAILED.equals(updatedStage.getStatus())) {
+                            logger.warn("Stage '{}' failed, stopping pipeline execution. Remaining stages will not be executed.", currentStageName);
+                            // Mark pipeline as failed
+                            try {
+                                executionTrackingService.updatePipelineExecution(currentPipelineExecutionId, 
+                                        ExecutionStatus.FAILED, TimeUtil.now());
+                                logger.info("Pipeline marked as FAILED due to stage '{}' failure", currentStageName);
+                            } catch (Exception e) {
+                                logger.error("Failed to mark pipeline as FAILED", e);
+                            }
+                        } else if (ExecutionStatus.SUCCESS.equals(updatedStage.getStatus())) {
+                            logger.info("Stage '{}' completed successfully, proceeding to next stages", currentStageName);
+                            // Continue with remaining stages recursively
+                            if (!nextRemainingStagesMap.isEmpty()) {
+                                submitRemainingStages(currentPipelineExecutionId, currentPipelineName, nextRemainingStagesMap, 
+                                        stageOrder, allLevelsByStage, workingDirectory, gitMetadata, pipelineExecution, jobIdToJobExecutionId);
+                            } else {
+                                // All stages completed successfully
+                                try {
+                                    executionTrackingService.updatePipelineExecution(currentPipelineExecutionId, 
+                                            ExecutionStatus.SUCCESS, TimeUtil.now());
+                                    logger.info("Pipeline '{}' completed successfully", currentPipelineName);
+                                } catch (Exception e) {
+                                    logger.error("Failed to mark pipeline as SUCCESS", e);
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Break after submitting this stage for monitoring
+                // Remaining stages will be submitted by the async monitor when this stage completes
+                break;
+            }
+        } catch (Exception e) {
+            logger.error("Failed to submit remaining stages for execution", e);
+            // Mark pipeline as failed
+            try {
+                executionTrackingService.updatePipelineExecution(pipelineExecutionId, ExecutionStatus.FAILED, TimeUtil.now());
             } catch (Exception updateException) {
                 logger.error("Failed to update pipeline execution status to FAILED", updateException);
             }

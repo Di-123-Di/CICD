@@ -262,6 +262,7 @@
     "typescript",
     "undertow",
     "unittest",
+    "unittests",
     "unparseable",
     "usermod",
     "v8",
