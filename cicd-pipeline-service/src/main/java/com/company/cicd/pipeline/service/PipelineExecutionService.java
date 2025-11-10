@@ -414,6 +414,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             boolean hasFailed = false;
             boolean allCompleted = true;
             boolean hasRunning = false;
+            boolean foundFailedStage = false; // Track if we've encountered a failed stage
 
             for (StageExecution stageExecution : stageExecutions) {
                 DetailedPipelineStatusResponse.StageStatus stageStatus = new DetailedPipelineStatusResponse.StageStatus();
@@ -452,6 +453,27 @@ public class PipelineExecutionService implements JobStatusUpdateService {
 
                 // Calculate stage status based on job statuses
                 String stageStatusStr = calculateStageStatus(completedJobs, failedJobs, runningJobs, pendingJobs, jobExecutions.size());
+                
+                // If a previous stage failed or pipeline is failed, mark subsequent stages as Failed
+                if (foundFailedStage) {
+                    // If pipeline failed, all subsequent stages should be marked as Failed
+                    if (jobExecutions.isEmpty() || ExecutionStatus.FAILED.equals(pipelineExecution.getStatus())) {
+                        stageStatusStr = "Failed";
+                    }
+                } else if (ExecutionStatus.FAILED.equals(stageExecution.getStatus())) {
+                    // If stage is marked as FAILED in database, use that status
+                    stageStatusStr = "Failed";
+                    foundFailedStage = true;
+                } else if ("Failed".equals(stageStatusStr)) {
+                    foundFailedStage = true;
+                } else if (ExecutionStatus.FAILED.equals(pipelineExecution.getStatus()) && 
+                          (ExecutionStatus.PENDING.equals(stageExecution.getStatus()) || 
+                           ExecutionStatus.RUNNING.equals(stageExecution.getStatus()))) {
+                    // If pipeline is failed and stage is still pending/running, mark it as Failed
+                    stageStatusStr = "Failed";
+                    foundFailedStage = true;
+                }
+                
                 stageStatus.setStatus(stageStatusStr);
                 stageStatuses.add(stageStatus);
 
