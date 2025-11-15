@@ -221,10 +221,11 @@ Create weekly report for Week 8 documenting completed logging feature tasks, car
 
 ## Summary
 - **Total Issues:** 7
-- **Assigned to @linmengl28:** Issues 1, 4, 5, 7
+- **Completed Issues:** 1, 4, 5 ✅
+- **Pending Issues:** 2, 3, 6, 7
+- **Assigned to @linmengl28:** Issues 1 ✅, 4 ✅, 5 ✅, 7
 - **Assigned to @Di-123-Di:** Issues 2, 3, 6
-- **Estimated Timeline:** 3 days
-- **Critical Path:** Issue 1 → Issue 2 → Issue 3 → Issue 4 → Issue 5 → Issue 6 → Issue 7
+- **Critical Path:** Issue 1 ✅ → Issue 2 → Issue 3 → Issue 4 ✅ → Issue 5 ✅ → Issue 6 → Issue 7
 
 ## Design Notes
 
@@ -259,6 +260,15 @@ Create weekly report for Week 8 documenting completed logging feature tasks, car
   - `cicd-database/src/main/java/com/company/cicd/database/entity/JobExecution.java` - Added `logLocation` field
 
 **Action Required**: Execute database migration before continuing with other issues.
+
+#### ✅ Issue 4: API Endpoint for Log Links - COMPLETED
+- **Status**: ✅ Completed
+- **Files Changed**:
+  - `cicd-pipeline-service/src/main/java/com/company/cicd/pipeline/service/LogService.java` - Service to get log links
+  - `cicd-pipeline-service/src/main/java/com/company/cicd/pipeline/controller/PipelineController.java` - Added `/api/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs` endpoint
+  - `cicd-pipeline-service/src/main/java/com/company/cicd/pipeline/dto/LogLinksResponse.java` - Response DTO with log_location, stdout_url, stderr_url
+
+**Action Required**: Test the API endpoint (see Testing section below).
 
 #### ✅ Issue 5: Report Service Update - COMPLETED
 - **Status**: ✅ Completed
@@ -307,6 +317,34 @@ After migration, package the project to ensure everything compiles:
 
 ```bash
 mvn clean package -DskipTests
+```
+
+### Testing Log Links API (Issue 4)
+
+#### Test the Log Links Endpoint
+
+**Using curl:**
+```bash
+# Get log links for a specific job
+curl -s http://localhost:8080/api/pipelines/test-pipeline/runs/1/stages/build/jobs/compile/logs | python3 -m json.tool
+```
+
+**Expected Response:**
+```json
+{
+  "logLocation": "logs/test-pipeline/1/build/compile/",
+  "stdoutUrl": "http://minio:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log",
+  "stderrUrl": "http://minio:9000/cicd-logs/logs/test-pipeline/1/build/compile/stderr.log"
+}
+```
+
+**Test Error Cases:**
+```bash
+# Job doesn't exist - should return 404
+curl -s http://localhost:8080/api/pipelines/test-pipeline/runs/1/stages/build/jobs/nonexistent/logs
+
+# Job exists but no logs - should return 404 with "Logs not available"
+# (Insert a job with NULL log_location to test this)
 ```
 
 ### Testing Report Functionality (Issue 5)
@@ -440,10 +478,11 @@ mvn test -pl cicd-pipeline-service -Dtest=ReportServiceTest
    - You can start implementing `MinioLogStorageService`
    - Use the `log_location` column that's now available in the database
 
-2. **@linmengl28** - Continue with Issue 4 (API endpoint for log links):
-   - Issue 5 is already completed, so you can see how log links are generated
-   - Issue 4 should create a dedicated endpoint for retrieving log links
-   - You can reference `ReportService.buildLogLink()` method for URL generation
+2. **@linmengl28** - Issue 4 and Issue 5 are both completed:
+   - Issue 4: Log links API endpoint is implemented at `/api/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs`
+   - Issue 5: Report service includes log links in YAML output
+   - Both use `LogService.buildMinioUrl()` and `ReportService.buildLogLink()` for URL generation
+   - You can proceed with Issue 7 (weekly report) or help with testing
 
 ### Configuration Notes
 
