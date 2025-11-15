@@ -92,3 +92,8 @@ pipeline:
     max-concurrent-executions: 10
     job-timeout: 60
 
+# MINIO Configuration
+minio:
+  endpoint: ${MINIO_ENDPOINT:http://minio:9000}
+  bucket: ${MINIO_BUCKET:cicd-logs}
+

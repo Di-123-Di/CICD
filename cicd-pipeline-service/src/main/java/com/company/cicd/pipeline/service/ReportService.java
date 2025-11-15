@@ -8,6 +8,7 @@ import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
 import com.company.cicd.pipeline.dto.ReportResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -25,6 +26,12 @@ public class ReportService {
     private final PipelineExecutionRepository pipelineExecutionRepository;
     private final StageExecutionRepository stageExecutionRepository;
     private final JobExecutionRepository jobExecutionRepository;
+
+    @Value("${minio.endpoint:http://minio:9000}")
+    private String minioEndpoint;
+
+    @Value("${minio.bucket:cicd-logs}")
+    private String minioBucket;
 
     @Autowired
     public ReportService(PipelineExecutionRepository pipelineExecutionRepository,
@@ -102,6 +109,23 @@ public class ReportService {
             yaml.append("       status: ").append(stage.getStatus().toString().toLowerCase()).append("\n");
             yaml.append("       start: ").append(formatDateTime(stage.getStartTime())).append("\n");
             yaml.append("       end: ").append(formatDateTime(stage.getEndTime())).append("\n");
+
+            // Add jobs with log links for run-level report
+            List<JobExecution> jobs = jobExecutionRepository.findByStageExecutionOrderByStartTime(stage);
+            if (!jobs.isEmpty()) {
+                yaml.append("       jobs:\n");
+                for (JobExecution job : jobs) {
+                    yaml.append("         - name: ").append(job.getJobName()).append("\n");
+                    yaml.append("           status: ").append(job.getStatus().toString().toLowerCase()).append("\n");
+                    yaml.append("           start: ").append(formatDateTime(job.getStartTime())).append("\n");
+                    yaml.append("           end: ").append(formatDateTime(job.getEndTime())).append("\n");
+                    // Add log link if available
+                    String logLink = buildLogLink(job.getLogLocation());
+                    if (logLink != null) {
+                        yaml.append("           logs: ").append(logLink).append("\n");
+                    }
+                }
+            }
         }
 
         return ReportResponse.success(yaml.toString());
@@ -155,6 +179,11 @@ public class ReportService {
             yaml.append("          status: ").append(job.getStatus().toString().toLowerCase()).append("\n");
             yaml.append("          start: ").append(formatDateTime(job.getStartTime())).append("\n");
             yaml.append("          end: ").append(formatDateTime(job.getEndTime())).append("\n");
+            // Add log link if available
+            String logLink = buildLogLink(job.getLogLocation());
+            if (logLink != null) {
+                yaml.append("          logs: ").append(logLink).append("\n");
+            }
         }
 
         return ReportResponse.success(yaml.toString());
@@ -214,6 +243,11 @@ public class ReportService {
         yaml.append("          status: ").append(job.getStatus().toString().toLowerCase()).append("\n");
         yaml.append("          start: ").append(formatDateTime(job.getStartTime())).append("\n");
         yaml.append("          end: ").append(formatDateTime(job.getEndTime())).append("\n");
+        // Add log link if available
+        String logLink = buildLogLink(job.getLogLocation());
+        if (logLink != null) {
+            yaml.append("          logs: ").append(logLink).append("\n");
+        }
 
         return ReportResponse.success(yaml.toString());
     }
@@ -231,5 +265,31 @@ public class ReportService {
         // Convert to system default timezone and format with timezone offset
         return dateTime.atZone(java.time.ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX"));
+    }
+
+    /**
+     * Builds a MINIO log link from log location.
+     * Returns the base URL to the log directory (without filename).
+     *
+     * @param logLocation the log location path (e.g.,
+     *                    "logs/pipelineName/runNo/stageName/jobName/")
+     * @return the MINIO URL or null if logLocation is null/empty
+     */
+    private String buildLogLink(String logLocation) {
+        if (logLocation == null || logLocation.trim().isEmpty()) {
+            return null;
+        }
+
+        // Remove trailing slash if present
+        String cleanLocation = logLocation.endsWith("/") ? logLocation.substring(0, logLocation.length() - 1)
+                : logLocation;
+
+        // Build URL: {MINIO_ENDPOINT}/{BUCKET}/{logLocation}
+        // If MINIO endpoint is not configured (null/empty), return path instead of URL
+        if (minioEndpoint == null || minioEndpoint.trim().isEmpty()) {
+            return cleanLocation;
+        }
+
+        return String.format("%s/%s/%s", minioEndpoint, minioBucket, cleanLocation);
     }
 }
