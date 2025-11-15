@@ -7,6 +7,7 @@ import com.company.cicd.pipeline.dto.ReportResponse;
 import com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
 import com.company.cicd.pipeline.service.ReportService;
+import com.company.cicd.pipeline.service.LogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,9 @@ class PipelineControllerTest {
         @Mock
         private ReportService reportService;
 
+        @Mock
+        private LogService logService;
+
         private ObjectMapper objectMapper;
 
         @BeforeEach
@@ -46,7 +50,8 @@ class PipelineControllerTest {
                 objectMapper = new ObjectMapper();
                 objectMapper.findAndRegisterModules(); // Enable Java 8 time support
                 mockMvc = MockMvcBuilders
-                                .standaloneSetup(new PipelineController(pipelineExecutionService, reportService))
+                                .standaloneSetup(new PipelineController(pipelineExecutionService, reportService,
+                                                logService))
                                 .build();
         }
 
@@ -169,7 +174,8 @@ class PipelineControllerTest {
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isBadRequest())
                                 .andExpect(jsonPath("$.status").value("FAILED"))
-                                .andExpect(jsonPath("$.message").value("Invalid request: Invalid pipeline configuration"));
+                                .andExpect(jsonPath("$.message")
+                                                .value("Invalid request: Invalid pipeline configuration"));
         }
 
         @Test
@@ -189,7 +195,8 @@ class PipelineControllerTest {
                                 .content(objectMapper.writeValueAsString(request)))
                                 .andExpect(status().isInternalServerError())
                                 .andExpect(jsonPath("$.status").value("FAILED"))
-                                .andExpect(jsonPath("$.message").value("Internal server error: Database connection failed"));
+                                .andExpect(jsonPath("$.message")
+                                                .value("Internal server error: Database connection failed"));
         }
 
         @Test
@@ -310,7 +317,8 @@ class PipelineControllerTest {
                                 .thenReturn(response);
 
                 // Act & Assert
-                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo, stageName))
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo,
+                                stageName))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.yaml").value("Stage report data"))
                                 .andExpect(jsonPath("$.error").doesNotExist());
@@ -326,10 +334,12 @@ class PipelineControllerTest {
                                 .thenThrow(new IllegalArgumentException("Stage not found"));
 
                 // Act & Assert
-                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo, stageName))
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo,
+                                stageName))
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.yaml").doesNotExist())
-                                .andExpect(jsonPath("$.error").value("Stage not found: test-pipeline - 1 - non-existent-stage"));
+                                .andExpect(jsonPath("$.error")
+                                                .value("Stage not found: test-pipeline - 1 - non-existent-stage"));
         }
 
         @Test
@@ -342,7 +352,8 @@ class PipelineControllerTest {
                                 .thenThrow(new RuntimeException("Database error"));
 
                 // Act & Assert
-                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo, stageName))
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}", pipelineName, runNo,
+                                stageName))
                                 .andExpect(status().isInternalServerError())
                                 .andExpect(jsonPath("$.yaml").doesNotExist())
                                 .andExpect(jsonPath("$.error").value("Error retrieving report: Database error"));
@@ -361,7 +372,7 @@ class PipelineControllerTest {
                                 .thenReturn(response);
 
                 // Act & Assert
-                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}", 
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}",
                                 pipelineName, runNo, stageName, jobName))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.yaml").value("Job report data"))
@@ -379,11 +390,12 @@ class PipelineControllerTest {
                                 .thenThrow(new IllegalArgumentException("Job not found"));
 
                 // Act & Assert
-                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}", 
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}",
                                 pipelineName, runNo, stageName, jobName))
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.yaml").doesNotExist())
-                                .andExpect(jsonPath("$.error").value("Job not found: test-pipeline - 1 - build - non-existent-job"));
+                                .andExpect(jsonPath("$.error")
+                                                .value("Job not found: test-pipeline - 1 - build - non-existent-job"));
         }
 
         @Test
@@ -397,7 +409,7 @@ class PipelineControllerTest {
                                 .thenThrow(new RuntimeException("Database error"));
 
                 // Act & Assert
-                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}", 
+                mockMvc.perform(get("/pipelines/{pipelineName}/report/{runNo}/{stageName}/{jobName}",
                                 pipelineName, runNo, stageName, jobName))
                                 .andExpect(status().isInternalServerError())
                                 .andExpect(jsonPath("$.yaml").doesNotExist())
@@ -448,7 +460,8 @@ class PipelineControllerTest {
                 mockMvc.perform(get("/pipelines/{pipelineName}/status/{runNumber}", pipelineName, runNumber))
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.status").value("NOT_FOUND"))
-                                .andExpect(jsonPath("$.message").value("Execution not found for pipeline: " + pipelineName + ", run number: " + runNumber))
+                                .andExpect(jsonPath("$.message").value("Execution not found for pipeline: "
+                                                + pipelineName + ", run number: " + runNumber))
                                 .andExpect(jsonPath("$.pipelineName").value(pipelineName))
                                 .andExpect(jsonPath("$.runNumber").value(runNumber));
         }
@@ -475,20 +488,17 @@ class PipelineControllerTest {
                 // Arrange
                 String pipelineName = "test-pipeline";
                 Integer runNumber = 1;
-                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response = 
-                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response = new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
                 response.setPipelineName(pipelineName);
                 response.setRunNumber(runNumber);
                 response.setExecutionId("1");
                 response.setStatus("Running");
 
-                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.StageStatus stage = 
-                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.StageStatus();
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.StageStatus stage = new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.StageStatus();
                 stage.setStageName("build");
                 stage.setStatus("Success");
 
-                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.JobStatus job = 
-                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.JobStatus();
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.JobStatus job = new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse.JobStatus();
                 job.setJobName("compile");
                 job.setStatus("Success");
                 stage.setJobs(java.util.Arrays.asList(job));
@@ -547,21 +557,19 @@ class PipelineControllerTest {
         void testGetPipelineRunsByRepository_Success() throws Exception {
                 // Arrange
                 String repoUrl = "https://github.com/company/project";
-                
-                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response1 = 
-                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response1 = new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
                 response1.setPipelineName("pipeline1");
                 response1.setRunNumber(1);
                 response1.setStatus("Success");
 
-                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response2 = 
-                        new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
+                com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse response2 = new com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse();
                 response2.setPipelineName("pipeline2");
                 response2.setRunNumber(2);
                 response2.setStatus("Running");
 
-                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = 
-                        java.util.Arrays.asList(response1, response2);
+                java.util.List<com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse> responses = java.util.Arrays
+                                .asList(response1, response2);
 
                 when(pipelineExecutionService.getPipelineRunsByRepository(repoUrl))
                                 .thenReturn(responses);
@@ -620,14 +628,14 @@ class PipelineControllerTest {
                 response1.setPipelineName(pipelineName);
                 response1.setRunNumber(1);
                 response1.setStatus("Running");
-                
+
                 DetailedPipelineStatusResponse response2 = new DetailedPipelineStatusResponse();
                 response2.setPipelineName(pipelineName);
                 response2.setRunNumber(2);
                 response2.setStatus("Running");
-                
+
                 List<DetailedPipelineStatusResponse> responses = Arrays.asList(response1, response2);
-                
+
                 when(pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName))
                                 .thenReturn(responses);
 

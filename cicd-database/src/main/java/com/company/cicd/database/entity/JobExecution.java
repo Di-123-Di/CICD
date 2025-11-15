@@ -81,6 +81,9 @@ public class JobExecution {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "log_location", length = 500)
+    private String logLocation;
+
     // Default constructor
     public JobExecution() {
     }
@@ -99,7 +102,8 @@ public class JobExecution {
 
     // Constructor with required fields
     @SuppressFBWarnings("EI_EXPOSE_REP2")
-    public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime, ExecutionStatus status, StageExecution stageExecution) {
+    public JobExecution(String jobId, String jobName, String stageName, String pipelineName, LocalDateTime startTime,
+            ExecutionStatus status, StageExecution stageExecution) {
         this.jobId = jobId;
         this.jobName = jobName;
         this.stageName = stageName;
@@ -173,12 +177,12 @@ public class JobExecution {
     public void setStatus(ExecutionStatus status) {
         this.status = status;
     }
-    
+
     @SuppressFBWarnings("EI_EXPOSE_REP")
     public StageExecution getStageExecution() {
         return stageExecution;
     }
-    
+
     @SuppressFBWarnings("EI_EXPOSE_REP2")
     public void setStageExecution(StageExecution stageExecution) {
         this.stageExecution = stageExecution;
@@ -200,6 +204,14 @@ public class JobExecution {
         this.updatedAt = updatedAt;
     }
 
+    public String getLogLocation() {
+        return logLocation;
+    }
+
+    public void setLogLocation(String logLocation) {
+        this.logLocation = logLocation;
+    }
+
     /**
      * Gets the stage execution ID for toString method.
      *
@@ -212,7 +224,7 @@ public class JobExecution {
             return null;
         }
     }
-    
+
     @Override
     public String toString() {
         return "JobExecution{" +
@@ -225,6 +237,7 @@ public class JobExecution {
                 ", endTime=" + endTime +
                 ", status=" + status +
                 ", stageExecutionId=" + getStageExecutionId() +
+                ", logLocation='" + logLocation + '\'' +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';
