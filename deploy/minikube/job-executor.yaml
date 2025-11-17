@@ -92,6 +92,31 @@ spec:
                 secretKeyRef:
                   name: job-executor-secrets
                   key: GIT_TOKEN
+            - name: MINIO_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: MINIO_ENDPOINT
+            - name: MINIO_PUBLIC_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: MINIO_PUBLIC_ENDPOINT
+            - name: MINIO_ACCESS_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: MINIO_ACCESS_KEY
+            - name: MINIO_SECRET_KEY
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: MINIO_SECRET_KEY
+            - name: MINIO_BUCKET
+              valueFrom:
+                configMapKeyRef:
+                  name: job-executor-config
+                  key: MINIO_BUCKET
           readinessProbe:
             httpGet:
               path: /job-executor/api/jobs/health

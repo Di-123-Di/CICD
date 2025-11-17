@@ -26,8 +26,8 @@ class DockerJobExecutorSimpleTest {
 
     @Test
     void testConstructor_WithNullDockerClient_CreatesDefaultClient() {
-        // Act
-        DockerJobExecutor executor = new DockerJobExecutor(null);
+        // Act - explicitly cast null to DockerClient to resolve constructor ambiguity
+        DockerJobExecutor executor = new DockerJobExecutor((DockerClient) null);
 
         // Assert
         assertNotNull(executor);
@@ -1441,5 +1441,157 @@ class DockerJobExecutorSimpleTest {
 
         // Assert
         assertNotNull(response);
+    }
+
+    // MINIO log upload tests
+    @Test
+    void testExecuteJobSync_WithMinioService_UploadsLogsOnSuccess() {
+        // Given
+        MinioLogStorageService mockMinioService = mock(MinioLogStorageService.class);
+        DockerClient mockClient = mock(DockerClient.class);
+        DockerJobExecutor executor = new DockerJobExecutor(mockClient);
+        // Inject MINIO service using reflection
+        try {
+            java.lang.reflect.Field field = DockerJobExecutor.class.getDeclaredField("minioLogStorageService");
+            field.setAccessible(true);
+            field.set(executor, mockMinioService);
+        } catch (Exception e) {
+            fail("Failed to inject MINIO service: " + e.getMessage());
+        }
+
+        // Setup container mocks (similar to existing test)
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+        CreateContainerCmd createContainerCmd = mock(CreateContainerCmd.class);
+        StartContainerCmd startContainerCmd = mock(StartContainerCmd.class);
+        LogContainerCmd logContainerCmd = mock(LogContainerCmd.class);
+        InspectContainerCmd inspectContainerCmd = mock(InspectContainerCmd.class);
+        InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
+        InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
+        CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null);
+        when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withWorkingDir(anyString())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withEnv(any(String[].class))).thenReturn(createContainerCmd);
+        when(createContainerCmd.withCmd(any(String[].class))).thenReturn(createContainerCmd);
+        when(createContainerCmd.withTty(anyBoolean())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withStdinOpen(anyBoolean())).thenReturn(createContainerCmd);
+        when(createContainerCmd.exec()).thenReturn(createResponse);
+        when(createResponse.getId()).thenReturn("container-minio");
+
+        when(mockClient.startContainerCmd("container-minio")).thenReturn(startContainerCmd);
+        doNothing().when(startContainerCmd).exec();
+
+        when(mockClient.logContainerCmd("container-minio")).thenReturn(logContainerCmd);
+        when(logContainerCmd.withStdOut(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.exec(any())).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(StreamType.STDOUT, "Test output\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        when(mockClient.inspectContainerCmd("container-minio")).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
+        when(inspectResponse.getState()).thenReturn(containerState);
+        when(containerState.getExitCodeLong()).thenReturn(0L);
+
+        JobExecutionRequest request = new JobExecutionRequest();
+        request.setJobId("test-job-minio");
+        request.setImage("alpine:latest");
+        request.setScript(Arrays.asList("echo 'Hello World'"));
+
+        when(mockMinioService.uploadLogs(eq("test-job-minio"), anyString(), anyString()))
+                .thenReturn(true);
+
+        // When
+        JobExecutionResponse response = executor.executeJobSync(request);
+
+        // Then
+        assertNotNull(response);
+        assertEquals(JobStatus.SUCCESS, response.getStatus());
+        verify(mockMinioService, times(1)).uploadLogs(
+                eq("test-job-minio"),
+                anyString(),
+                anyString()
+        );
+    }
+
+    @Test
+    void testExecuteJobSync_WithMinioServiceFailure_ContinuesExecution() {
+        // Given
+        MinioLogStorageService mockMinioService = mock(MinioLogStorageService.class);
+        DockerClient mockClient = mock(DockerClient.class);
+        DockerJobExecutor executor = new DockerJobExecutor(mockClient);
+        try {
+            java.lang.reflect.Field field = DockerJobExecutor.class.getDeclaredField("minioLogStorageService");
+            field.setAccessible(true);
+            field.set(executor, mockMinioService);
+        } catch (Exception e) {
+            fail("Failed to inject MINIO service: " + e.getMessage());
+        }
+
+        // Setup container mocks
+        InspectImageCmd inspectImageCmd = mock(InspectImageCmd.class);
+        CreateContainerCmd createContainerCmd = mock(CreateContainerCmd.class);
+        StartContainerCmd startContainerCmd = mock(StartContainerCmd.class);
+        LogContainerCmd logContainerCmd = mock(LogContainerCmd.class);
+        InspectContainerCmd inspectContainerCmd = mock(InspectContainerCmd.class);
+        InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
+        InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
+        CreateContainerResponse createResponse = mock(CreateContainerResponse.class);
+
+        when(mockClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+        when(inspectImageCmd.exec()).thenReturn(null);
+        when(mockClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withWorkingDir(anyString())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withEnv(any(String[].class))).thenReturn(createContainerCmd);
+        when(createContainerCmd.withCmd(any(String[].class))).thenReturn(createContainerCmd);
+        when(createContainerCmd.withTty(anyBoolean())).thenReturn(createContainerCmd);
+        when(createContainerCmd.withStdinOpen(anyBoolean())).thenReturn(createContainerCmd);
+        when(createContainerCmd.exec()).thenReturn(createResponse);
+        when(createResponse.getId()).thenReturn("container-minio-fail");
+
+        when(mockClient.startContainerCmd("container-minio-fail")).thenReturn(startContainerCmd);
+        doNothing().when(startContainerCmd).exec();
+
+        when(mockClient.logContainerCmd("container-minio-fail")).thenReturn(logContainerCmd);
+        when(logContainerCmd.withStdOut(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
+        when(logContainerCmd.exec(any())).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(StreamType.STDOUT, "Test output\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        when(mockClient.inspectContainerCmd("container-minio-fail")).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
+        when(inspectResponse.getState()).thenReturn(containerState);
+        when(containerState.getExitCodeLong()).thenReturn(0L);
+
+        JobExecutionRequest request = new JobExecutionRequest();
+        request.setJobId("test-job-minio-fail");
+        request.setImage("alpine:latest");
+        request.setScript(Arrays.asList("echo 'test'"));
+
+        when(mockMinioService.uploadLogs(anyString(), anyString(), anyString()))
+                .thenReturn(false);
+
+        // When
+        JobExecutionResponse response = executor.executeJobSync(request);
+
+        // Then
+        assertNotNull(response);
+        assertEquals(JobStatus.SUCCESS, response.getStatus());
+        verify(mockMinioService, times(1)).uploadLogs(anyString(), anyString(), anyString());
     }
 }

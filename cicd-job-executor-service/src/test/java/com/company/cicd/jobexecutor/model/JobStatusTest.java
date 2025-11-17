@@ -12,12 +12,13 @@ class JobStatusTest {
     @Test
     void testEnumValues() {
         // Test that all enum values exist
-        assertThat(JobStatus.values()).hasSize(4);
+        assertThat(JobStatus.values()).hasSize(5);
         assertThat(JobStatus.values()).containsExactly(
             JobStatus.PENDING,
             JobStatus.RUNNING,
             JobStatus.SUCCESS,
-            JobStatus.FAILED
+            JobStatus.FAILED,
+            JobStatus.SKIPPED
         );
     }
 
@@ -28,6 +29,7 @@ class JobStatusTest {
         assertThat(JobStatus.valueOf("RUNNING")).isEqualTo(JobStatus.RUNNING);
         assertThat(JobStatus.valueOf("SUCCESS")).isEqualTo(JobStatus.SUCCESS);
         assertThat(JobStatus.valueOf("FAILED")).isEqualTo(JobStatus.FAILED);
+        assertThat(JobStatus.valueOf("SKIPPED")).isEqualTo(JobStatus.SKIPPED);
     }
 
     @Test
@@ -37,6 +39,7 @@ class JobStatusTest {
         assertThat(JobStatus.RUNNING.ordinal()).isEqualTo(1);
         assertThat(JobStatus.SUCCESS.ordinal()).isEqualTo(2);
         assertThat(JobStatus.FAILED.ordinal()).isEqualTo(3);
+        assertThat(JobStatus.SKIPPED.ordinal()).isEqualTo(4);
     }
 
     @Test
@@ -46,6 +49,7 @@ class JobStatusTest {
         assertThat(JobStatus.RUNNING.name()).isEqualTo("RUNNING");
         assertThat(JobStatus.SUCCESS.name()).isEqualTo("SUCCESS");
         assertThat(JobStatus.FAILED.name()).isEqualTo("FAILED");
+        assertThat(JobStatus.SKIPPED.name()).isEqualTo("SKIPPED");
     }
 
     @Test
@@ -55,6 +59,7 @@ class JobStatusTest {
         assertThat(JobStatus.RUNNING.toString()).isEqualTo("RUNNING");
         assertThat(JobStatus.SUCCESS.toString()).isEqualTo("SUCCESS");
         assertThat(JobStatus.FAILED.toString()).isEqualTo("FAILED");
+        assertThat(JobStatus.SKIPPED.toString()).isEqualTo("SKIPPED");
     }
 
     @Test
@@ -64,11 +69,13 @@ class JobStatusTest {
         assertThat(JobStatus.RUNNING).isEqualTo(JobStatus.RUNNING);
         assertThat(JobStatus.SUCCESS).isEqualTo(JobStatus.SUCCESS);
         assertThat(JobStatus.FAILED).isEqualTo(JobStatus.FAILED);
+        assertThat(JobStatus.SKIPPED).isEqualTo(JobStatus.SKIPPED);
         
         // Test inequality
         assertThat(JobStatus.PENDING).isNotEqualTo(JobStatus.RUNNING);
         assertThat(JobStatus.RUNNING).isNotEqualTo(JobStatus.SUCCESS);
         assertThat(JobStatus.SUCCESS).isNotEqualTo(JobStatus.FAILED);
+        assertThat(JobStatus.FAILED).isNotEqualTo(JobStatus.SKIPPED);
     }
 
     @Test
@@ -78,6 +85,7 @@ class JobStatusTest {
         assertThat(JobStatus.RUNNING.hashCode()).isEqualTo(JobStatus.RUNNING.hashCode());
         assertThat(JobStatus.SUCCESS.hashCode()).isEqualTo(JobStatus.SUCCESS.hashCode());
         assertThat(JobStatus.FAILED.hashCode()).isEqualTo(JobStatus.FAILED.hashCode());
+        assertThat(JobStatus.SKIPPED.hashCode()).isEqualTo(JobStatus.SKIPPED.hashCode());
     }
 
     @Test
@@ -97,6 +105,7 @@ class JobStatusTest {
         assertThat(JobStatus.RUNNING.getDeclaringClass()).isEqualTo(JobStatus.class);
         assertThat(JobStatus.SUCCESS.getDeclaringClass()).isEqualTo(JobStatus.class);
         assertThat(JobStatus.FAILED.getDeclaringClass()).isEqualTo(JobStatus.class);
+        assertThat(JobStatus.SKIPPED.getDeclaringClass()).isEqualTo(JobStatus.class);
     }
 
     @Test

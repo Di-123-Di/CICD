@@ -180,4 +180,14 @@ public interface JobExecutionRepository extends JpaRepository<JobExecution, Long
      */
     @Query("SELECT j FROM JobExecution j LEFT JOIN FETCH j.stageExecution se LEFT JOIN FETCH se.pipelineExecution pe WHERE j.id = :id")
     Optional<JobExecution> findByIdWithDetails(@Param("id") Long id);
+    
+    /**
+     * Find job execution by job ID with stage execution and pipeline execution details.
+     * This method eagerly fetches the relationships to avoid lazy loading issues.
+     *
+     * @param jobId the job ID
+     * @return Optional containing the job execution with stage execution and pipeline execution details if found
+     */
+    @Query("SELECT j FROM JobExecution j LEFT JOIN FETCH j.stageExecution se LEFT JOIN FETCH se.pipelineExecution pe WHERE j.jobId = :jobId")
+    Optional<JobExecution> findByJobIdWithDetails(@Param("jobId") String jobId);
 }

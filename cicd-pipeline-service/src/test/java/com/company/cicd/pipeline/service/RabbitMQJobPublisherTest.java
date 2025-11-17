@@ -468,8 +468,8 @@ class RabbitMQJobPublisherTest {
 
         // Then
         assertNotNull(result);
-        // Job should be marked as failed, not published to RabbitMQ
-        assertEquals(JobStatus.Status.FAILED, rabbitMQJobPublisher.getJobStatus(result));
+        // Job should be marked as skipped (due to early termination), not published to RabbitMQ
+        assertEquals(JobStatus.Status.SKIPPED, rabbitMQJobPublisher.getJobStatus(result));
     }
 
     @Test
@@ -491,8 +491,8 @@ class RabbitMQJobPublisherTest {
 
         // Then
         assertNotNull(result);
-        // Job should be marked as failed, not published to RabbitMQ
-        assertEquals(JobStatus.Status.FAILED, rabbitMQJobPublisher.getJobStatus(result));
+        // Job should be marked as skipped (due to early termination), not published to RabbitMQ
+        assertEquals(JobStatus.Status.SKIPPED, rabbitMQJobPublisher.getJobStatus(result));
     }
 
     @Test
@@ -517,8 +517,8 @@ class RabbitMQJobPublisherTest {
         // publishJobWithId returns null for early termination so PipelineExecutionService can detect
         // and update database status accordingly
         assertNull(result);
-        // Job should be marked as failed, not published to RabbitMQ
-        assertEquals(JobStatus.Status.FAILED, rabbitMQJobPublisher.getJobStatus(jobId));
+        // Job should be marked as skipped (due to early termination), not published to RabbitMQ
+        assertEquals(JobStatus.Status.SKIPPED, rabbitMQJobPublisher.getJobStatus(jobId));
     }
 
     @Test
@@ -622,7 +622,8 @@ class RabbitMQJobPublisherTest {
 
         String blockedResult = rabbitMQJobPublisher.publishJob(executionId, pipelineName, runNumber,
                 jobRequest, workingDirectory, gitMetadata);
-        assertEquals(JobStatus.Status.FAILED, rabbitMQJobPublisher.getJobStatus(blockedResult));
+        // Job should be marked as skipped (due to early termination), not published to RabbitMQ
+        assertEquals(JobStatus.Status.SKIPPED, rabbitMQJobPublisher.getJobStatus(blockedResult));
 
         // When - clear tracking
         rabbitMQJobPublisher.clearPipelineFailureTracking(pipelineName);
@@ -887,11 +888,12 @@ class RabbitMQJobPublisherTest {
         String result2 = rabbitMQJobPublisher.publishJob(executionId, pipeline2, runNumber,
                 jobRequest2, workingDirectory, gitMetadata);
         
-        // Then - pipeline1 should be able to publish (PENDING), pipeline2 should still be blocked (FAILED)
+        // Then - pipeline1 should be able to publish (PENDING), pipeline2 should still be blocked (SKIPPED)
         assertNotNull(result1);
         assertEquals(JobStatus.Status.PENDING, rabbitMQJobPublisher.getJobStatus(result1));
         
         assertNotNull(result2);
-        assertEquals(JobStatus.Status.FAILED, rabbitMQJobPublisher.getJobStatus(result2));
+        // Job should be marked as skipped (due to early termination), not published to RabbitMQ
+        assertEquals(JobStatus.Status.SKIPPED, rabbitMQJobPublisher.getJobStatus(result2));
     }
 }

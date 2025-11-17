@@ -5,6 +5,7 @@ import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.ReportResponse;
 import com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse;
+import com.company.cicd.pipeline.dto.LogLinksResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
 import com.company.cicd.pipeline.service.ReportService;
 import com.company.cicd.pipeline.service.LogService;
@@ -683,5 +684,160 @@ class PipelineControllerTest {
                                 .andExpect(status().isInternalServerError())
                                 .andExpect(jsonPath("$").isArray())
                                 .andExpect(jsonPath("$").isEmpty());
+        }
+
+        @Test
+        void testGetJobLogs_Success() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "compile";
+
+                LogLinksResponse logResponse = new LogLinksResponse(
+                                "logs/test-pipeline/1/build/compile/",
+                                "http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log",
+                                "http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stderr.log");
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenReturn(logResponse);
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.logLocation").value("logs/test-pipeline/1/build/compile/"))
+                                .andExpect(jsonPath("$.stdoutUrl")
+                                                .value("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log"))
+                                .andExpect(jsonPath("$.stderrUrl")
+                                                .value("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stderr.log"));
+        }
+
+        @Test
+        void testGetJobLogs_JobNotFound_Returns404() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "unknown-job";
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new IllegalArgumentException("Job not found: unknown-job"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.error").value("Job not found: unknown-job"));
+        }
+
+        @Test
+        void testGetJobLogs_LogsNotAvailable_Returns404() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "compile";
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new IllegalArgumentException("Logs not available for this job"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.error").value("Logs not available for this job"));
+        }
+
+        @Test
+        void testGetJobLogs_RunNotFound_Returns404() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 999;
+                String stageName = "build";
+                String jobName = "compile";
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new IllegalArgumentException("Run number doesn't exist: 999"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.error").value("Run number doesn't exist: 999"));
+        }
+
+        @Test
+        void testGetJobLogs_StageNotFound_Returns404() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "unknown-stage";
+                String jobName = "compile";
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new IllegalArgumentException(
+                                                "No stage found: unknown-stage in pipeline: test-pipeline, run: 1"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.error")
+                                                .value("No stage found: unknown-stage in pipeline: test-pipeline, run: 1"));
+        }
+
+        @Test
+        void testGetJobLogs_InternalError_Returns500() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "compile";
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new RuntimeException("Database connection failed"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isInternalServerError())
+                                .andExpect(jsonPath("$.error").value("Internal server error: Database connection failed"));
+        }
+
+        // Additional LogService tests via controller
+        @Test
+        void testGetJobLogs_WithNullLogLocation_Returns404() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "compile";
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new IllegalArgumentException("Logs not available for this job"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.error").value("Logs not available for this job"));
+        }
+
+        @Test
+        void testGetJobLogs_WithEmptyLogLocation_Returns404() throws Exception {
+                // Arrange
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
+                String stageName = "build";
+                String jobName = "compile";
+
+                when(logService.getJobLogLinks(pipelineName, runNo, stageName, jobName))
+                                .thenThrow(new IllegalArgumentException("Logs not available for this job"));
+
+                // Act & Assert
+                mockMvc.perform(get("/pipelines/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs",
+                                pipelineName, runNo, stageName, jobName))
+                                .andExpect(status().isNotFound());
         }
 }

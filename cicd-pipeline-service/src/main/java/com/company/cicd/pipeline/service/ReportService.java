@@ -1,5 +1,6 @@
 package com.company.cicd.pipeline.service;
 
+import com.company.cicd.database.entity.ExecutionStatus;
 import com.company.cicd.database.entity.JobExecution;
 import com.company.cicd.database.entity.PipelineExecution;
 import com.company.cicd.database.entity.StageExecution;
@@ -8,7 +9,6 @@ import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
 import com.company.cicd.pipeline.dto.ReportResponse;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -26,12 +26,6 @@ public class ReportService {
     private final PipelineExecutionRepository pipelineExecutionRepository;
     private final StageExecutionRepository stageExecutionRepository;
     private final JobExecutionRepository jobExecutionRepository;
-
-    @Value("${minio.endpoint:http://minio:9000}")
-    private String minioEndpoint;
-
-    @Value("${minio.bucket:cicd-logs}")
-    private String minioBucket;
 
     @Autowired
     public ReportService(PipelineExecutionRepository pipelineExecutionRepository,
@@ -104,9 +98,42 @@ public class ReportService {
         yaml.append("  end: ").append(formatDateTime(execution.getEndTime())).append("\n");
         yaml.append("  stages:\n");
 
+        // Track if we've encountered a failed stage (for fail-fast logic)
+        boolean foundFailedStage = false;
+
         for (StageExecution stage : stages) {
             yaml.append("     - name: ").append(stage.getStageName()).append("\n");
-            yaml.append("       status: ").append(stage.getStatus().toString().toLowerCase()).append("\n");
+            
+            // Calculate stage status with fail-fast logic
+            String stageStatusStr = stage.getStatus().toString().toLowerCase();
+            
+            // If a previous stage failed, check if this stage should be marked as skipped
+            if (foundFailedStage) {
+                // If pipeline failed and this stage never executed (PENDING), mark it as skipped
+                if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
+                    ExecutionStatus.PENDING.equals(stage.getStatus())) {
+                    stageStatusStr = "skipped";
+                } else if (ExecutionStatus.FAILED.equals(execution.getStatus())) {
+                    // If stage was running when pipeline failed, mark as failed
+                    stageStatusStr = "failed";
+                }
+            } else if (ExecutionStatus.FAILED.equals(stage.getStatus())) {
+                // If stage is marked as FAILED in database, use that status
+                stageStatusStr = "failed";
+                foundFailedStage = true;
+            } else if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
+                      ExecutionStatus.PENDING.equals(stage.getStatus())) {
+                // If pipeline is failed and stage is still pending (never executed), mark it as skipped
+                stageStatusStr = "skipped";
+                foundFailedStage = true;
+            } else if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
+                      ExecutionStatus.RUNNING.equals(stage.getStatus())) {
+                // If pipeline is failed and stage is still running, mark it as failed
+                stageStatusStr = "failed";
+                foundFailedStage = true;
+            }
+            
+            yaml.append("       status: ").append(stageStatusStr).append("\n");
             yaml.append("       start: ").append(formatDateTime(stage.getStartTime())).append("\n");
             yaml.append("       end: ").append(formatDateTime(stage.getEndTime())).append("\n");
 
@@ -268,28 +295,19 @@ public class ReportService {
     }
 
     /**
-     * Builds a MINIO log link from log location.
-     * Returns the base URL to the log directory (without filename).
+     * Returns the log link from log location.
+     * The log_location field now stores the full URL to stdout.log.
+     * This method simply returns the stored URL.
      *
-     * @param logLocation the log location path (e.g.,
-     *                    "logs/pipelineName/runNo/stageName/jobName/")
-     * @return the MINIO URL or null if logLocation is null/empty
+     * @param logLocation the full log URL stored in database
+     * @return the log URL or null if logLocation is null/empty
      */
     private String buildLogLink(String logLocation) {
         if (logLocation == null || logLocation.trim().isEmpty()) {
             return null;
         }
 
-        // Remove trailing slash if present
-        String cleanLocation = logLocation.endsWith("/") ? logLocation.substring(0, logLocation.length() - 1)
-                : logLocation;
-
-        // Build URL: {MINIO_ENDPOINT}/{BUCKET}/{logLocation}
-        // If MINIO endpoint is not configured (null/empty), return path instead of URL
-        if (minioEndpoint == null || minioEndpoint.trim().isEmpty()) {
-            return cleanLocation;
-        }
-
-        return String.format("%s/%s/%s", minioEndpoint, minioBucket, cleanLocation);
+        // logLocation now stores the full URL, so return it directly
+        return logLocation;
     }
 }

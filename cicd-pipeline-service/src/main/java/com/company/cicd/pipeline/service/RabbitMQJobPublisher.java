@@ -166,9 +166,9 @@ public class RabbitMQJobPublisher {
                 logger.warn("Skipping job due to previous failure: jobName={}, stage={}, pipeline={}",
                            jobRequest.getJobName(), jobRequest.getStage(), pipelineName);
                 
-                // Mark job as failed due to early termination (in-memory status only)
+                // Mark job as skipped due to early termination (in-memory status only)
                 // Return null so that PipelineExecutionService can detect and update database status
-                jobStatuses.put(jobId, JobStatus.Status.FAILED);
+                jobStatuses.put(jobId, JobStatus.Status.SKIPPED);
                 return null;
             }
             
@@ -242,9 +242,9 @@ public class RabbitMQJobPublisher {
                 logger.warn("Skipping job due to previous failure: jobName={}, stage={}, pipeline={}",
                            jobRequest.getJobName(), jobRequest.getStage(), pipelineName);
                 
-                // Mark job as failed due to early termination
+                // Mark job as skipped due to early termination
                 String jobId = UUID.randomUUID().toString();
-                jobStatuses.put(jobId, JobStatus.Status.FAILED);
+                jobStatuses.put(jobId, JobStatus.Status.SKIPPED);
                 return jobId;
             }
             

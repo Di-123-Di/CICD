@@ -8,7 +8,6 @@ import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
 import com.company.cicd.pipeline.dto.LogLinksResponse;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -22,12 +21,6 @@ public class LogService {
     private final PipelineExecutionRepository pipelineExecutionRepository;
     private final StageExecutionRepository stageExecutionRepository;
     private final JobExecutionRepository jobExecutionRepository;
-
-    @Value("${minio.endpoint:http://minio:9000}")
-    private String minioEndpoint;
-
-    @Value("${minio.bucket:cicd-logs}")
-    private String minioBucket;
 
     @Autowired
     public LogService(PipelineExecutionRepository pipelineExecutionRepository,
@@ -88,28 +81,34 @@ public class LogService {
             throw new IllegalArgumentException("Logs not available for this job");
         }
 
-        // Generate MINIO URLs
-        // logLocation format: logs/{pipelineName}/{runNo}/{stageName}/{jobName}/
-        String stdoutUrl = buildMinioUrl(logLocation, "stdout.log");
-        String stderrUrl = buildMinioUrl(logLocation, "stderr.log");
+        // logLocation now stores the full URL to stdout.log
+        // Extract the path prefix to build stderr URL
+        String stdoutUrl = logLocation;
+        String stderrUrl = buildStderrUrl(logLocation);
 
         return new LogLinksResponse(logLocation, stdoutUrl, stderrUrl);
     }
 
     /**
-     * Builds a MINIO URL from log location and filename.
+     * Builds the stderr URL from the stdout URL.
+     * The log_location in database stores the full URL to stdout.log.
+     * This method replaces "stdout.log" with "stderr.log" to get the stderr URL.
      *
-     * @param logLocation the log location path (e.g.,
-     *                    "logs/pipelineName/runNo/stageName/jobName/")
-     * @param filename    the filename (e.g., "stdout.log" or "stderr.log")
-     * @return the complete MINIO URL
+     * @param stdoutUrl the full URL to stdout.log
+     * @return the full URL to stderr.log
      */
-    private String buildMinioUrl(String logLocation, String filename) {
-        // Remove trailing slash if present
-        String cleanLocation = logLocation.endsWith("/") ? logLocation.substring(0, logLocation.length() - 1)
-                : logLocation;
-
-        // Build URL: {MINIO_ENDPOINT}/{BUCKET}/{logLocation}/{filename}
-        return String.format("%s/%s/%s/%s", minioEndpoint, minioBucket, cleanLocation, filename);
+    private String buildStderrUrl(String stdoutUrl) {
+        if (stdoutUrl == null || stdoutUrl.trim().isEmpty()) {
+            return null;
+        }
+        
+        // Replace "stdout.log" with "stderr.log" in the URL
+        if (stdoutUrl.endsWith("stdout.log")) {
+            return stdoutUrl.substring(0, stdoutUrl.length() - "stdout.log".length()) + "stderr.log";
+        }
+        
+        // Fallback: if URL format is unexpected, try to build from path
+        // This handles edge cases where URL might be in different format
+        return stdoutUrl.replace("stdout.log", "stderr.log");
     }
 }

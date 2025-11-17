@@ -40,8 +40,16 @@ public class DockerJobExecutor {
     private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
 
     private final DockerClient dockerClient;
+    private final MinioLogStorageService minioLogStorageService;
 
-    public DockerJobExecutor() {
+    /**
+     * Constructor for Spring dependency injection.
+     * MINIO log storage service is optional - if not available, log uploads will be skipped.
+     * 
+     * @param minioLogStorageService the MINIO log storage service (optional)
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public DockerJobExecutor(MinioLogStorageService minioLogStorageService) {
         // Use modern HTTP client to avoid Jersey fallback hangs
         DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
         DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
@@ -52,6 +60,12 @@ public class DockerJobExecutor {
                 .responseTimeout(Duration.ofMinutes(10))
                 .build();
         this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
+        this.minioLogStorageService = minioLogStorageService;
+        if (minioLogStorageService != null) {
+            logger.info("MINIO log storage service initialized");
+        } else {
+            logger.info("MINIO log storage service not available, log uploads will be skipped");
+        }
     }
 
     // Constructor for testing with dependency injection
@@ -72,6 +86,7 @@ public class DockerJobExecutor {
                     .build();
             this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
         }
+        this.minioLogStorageService = null; // For testing without MINIO
     }
 
     /**
@@ -108,6 +123,9 @@ public class DockerJobExecutor {
             response.setError(executionResult.getError());
             response.setMessage(executionResult.getMessage());
 
+            // Upload logs to MINIO (for both successful and failed jobs)
+            uploadLogsToMinio(request.getJobId(), executionResult.getOutput(), executionResult.getError());
+
             // Clean up container
             cleanupContainer(containerId);
 
@@ -120,6 +138,12 @@ public class DockerJobExecutor {
             response.setStatus(JobStatus.FAILED);
             response.setError(e.getMessage());
             response.setEndTime(TimeUtil.now());
+            
+            // Try to upload logs even if job execution failed
+            // Use empty strings if output/error are null
+            uploadLogsToMinio(request.getJobId(), 
+                    response.getOutput() != null ? response.getOutput() : "", 
+                    response.getError() != null ? response.getError() : e.getMessage());
         }
 
         return response;
@@ -568,5 +592,33 @@ public class DockerJobExecutor {
         }
 
         throw new RuntimeException("Failed to create Docker container within timeout", lastException);
+    }
+
+    /**
+     * Uploads job execution logs to MINIO.
+     * This method handles errors gracefully and does not block job execution.
+     * 
+     * @param jobId the job ID
+     * @param stdout the stdout output
+     * @param stderr the stderr output
+     */
+    private void uploadLogsToMinio(String jobId, String stdout, String stderr) {
+        if (minioLogStorageService == null) {
+            logger.debug("MINIO log storage service is not available, skipping log upload for jobId: {}", jobId);
+            return;
+        }
+
+        try {
+            boolean success = minioLogStorageService.uploadLogs(jobId, stdout, stderr);
+            if (success) {
+                logger.info("Successfully uploaded logs to MINIO for jobId: {}", jobId);
+            } else {
+                logger.warn("Failed to upload logs to MINIO for jobId: {} (non-fatal)", jobId);
+            }
+        } catch (Exception e) {
+            // Log error but don't throw exception - log upload failure shouldn't block job execution
+            logger.error("Error uploading logs to MINIO for jobId: {}: {} (non-fatal)", 
+                    jobId, e.getMessage(), e);
+        }
     }
 }

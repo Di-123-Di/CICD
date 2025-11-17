@@ -72,7 +72,7 @@ public class RabbitMQJobProcessor {
         if (shouldSkipOldMessage(jobRequest)) {
             logger.warn("Skipping old message from previous execution: jobId={}, executionId={}, pipeline={}",
                        jobRequest.getJobId(), getExecutionId(jobRequest), jobRequest.getPipelineName());
-            markJobAsFailed(jobRequest, "Message from old execution, skipping");
+            markJobAsSkipped(jobRequest, "Message from old execution, skipping");
             return; // Acknowledge and remove from queue
         }
 
@@ -84,8 +84,8 @@ public class RabbitMQJobProcessor {
                        jobRequest.getJobId(), jobRequest.getJobName(), 
                        jobRequest.getStage(), jobRequest.getPipelineName());
             
-            // Mark job as failed due to early termination
-            markJobAsFailed(jobRequest, "Pipeline failed, removing all jobs from queue");
+            // Mark job as skipped due to early termination
+            markJobAsSkipped(jobRequest, "Pipeline failed, skipping all remaining jobs");
             
             // Return normally to acknowledge the message (don't requeue)
             // This effectively removes the job from the queue
@@ -121,9 +121,8 @@ public class RabbitMQJobProcessor {
             logger.warn("Skipping job due to previous failure: jobId={}, jobName={}, stage={}",
                        jobRequest.getJobId(), jobRequest.getJobName(), jobRequest.getStage());
             
-            // Mark job as failed due to early termination
-            publishJobStatus(jobRequest.getJobId(), JobStatus.FAILED, 
-                           "Job skipped due to previous failure in stage/pipeline");
+            // Mark job as skipped due to early termination
+            markJobAsSkipped(jobRequest, "Job skipped due to previous failure in stage/pipeline");
             return false;
         }
 
@@ -413,7 +412,7 @@ public class RabbitMQJobProcessor {
 
     /**
      * Marks a job as failed with a specific reason.
-     * This method is used for early termination scenarios.
+     * This method is used for actual job execution failures.
      *
      * @param jobRequest the job execution request
      * @param reason the failure reason
@@ -436,6 +435,34 @@ public class RabbitMQJobProcessor {
         
         // Publish job status update
         publishJobStatus(jobRequest.getJobId(), JobStatus.FAILED, reason);
+    }
+
+    /**
+     * Marks a job as skipped with a specific reason.
+     * This method is used for early termination scenarios where jobs are skipped
+     * due to previous failures (e.g., pipeline or stage failure).
+     * Skipped jobs are not executed and do not have execution logs.
+     *
+     * @param jobRequest the job execution request
+     * @param reason the skip reason
+     */
+    private void markJobAsSkipped(JobExecutionRequest jobRequest, String reason) {
+        logger.info("Marking job as skipped: jobId={}, reason={}", jobRequest.getJobId(), reason);
+        
+        // Do not mark stage/pipeline as failed here - they may already be marked
+        // This is just for tracking the skipped job status
+        
+        // Update database status
+        try {
+            jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "SKIPPED", 
+                                                         TimeUtil.now());
+            logger.info("Updated database status for skipped job: {}", jobRequest.getJobId());
+        } catch (Exception e) {
+            logger.error("Failed to update database status for job: {}", jobRequest.getJobId(), e);
+        }
+        
+        // Publish job status update
+        publishJobStatus(jobRequest.getJobId(), JobStatus.SKIPPED, reason);
     }
 
     /**

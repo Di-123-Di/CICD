@@ -23,6 +23,11 @@ services:
       - SPRING_RABBITMQ_PORT=${RABBITMQ_PORT:-5672}
       - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USERNAME:-admin}
       - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:-admin}
+      # MINIO connection - macOS Docker Desktop
+      - MINIO_ENDPOINT=${MINIO_ENDPOINT:-http://host.docker.internal:9000}
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-minioadmin}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-minioadmin}
+      - MINIO_BUCKET=${MINIO_BUCKET:-cicd-logs}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     networks:

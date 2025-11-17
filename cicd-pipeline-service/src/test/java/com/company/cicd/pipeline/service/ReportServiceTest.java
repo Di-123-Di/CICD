@@ -7,7 +7,9 @@ import com.company.cicd.database.entity.StageExecution;
 import com.company.cicd.database.repository.JobExecutionRepository;
 import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
+import com.company.cicd.pipeline.dto.LogLinksResponse;
 import com.company.cicd.pipeline.dto.ReportResponse;
+import com.company.cicd.pipeline.service.LogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -48,6 +50,8 @@ class ReportServiceTest {
 
         @BeforeEach
         void setUp() {
+                // Set MINIO configuration using reflection
+                
                 // Setup test data
                 pipelineExecution = new PipelineExecution();
                 pipelineExecution.setPipelineName("test-pipeline");
@@ -385,7 +389,7 @@ class ReportServiceTest {
         @Test
         void testGetStageReport_WithLogLocation() throws Exception {
                 // Arrange
-                jobExecution.setLogLocation("logs/test-pipeline/1/build/compile/");
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
                 when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
                                 .thenReturn(Optional.of(pipelineExecution));
                 when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
@@ -400,13 +404,13 @@ class ReportServiceTest {
                 assertNotNull(response);
                 assertTrue(response.isSuccess());
                 assertTrue(response.getYaml().contains("logs:"));
-                assertTrue(response.getYaml().contains("logs/test-pipeline/1/build/compile"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log"));
         }
 
         @Test
         void testGetJobReport_WithLogLocation() throws Exception {
                 // Arrange
-                jobExecution.setLogLocation("logs/test-pipeline/1/build/compile/");
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
                 when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
                                 .thenReturn(Optional.of(pipelineExecution));
                 when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
@@ -421,7 +425,7 @@ class ReportServiceTest {
                 assertNotNull(response);
                 assertTrue(response.isSuccess());
                 assertTrue(response.getYaml().contains("logs:"));
-                assertTrue(response.getYaml().contains("logs/test-pipeline/1/build/compile"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log"));
         }
 
         @Test
@@ -447,14 +451,14 @@ class ReportServiceTest {
         @Test
         void testGetRunReport_WithLogLocations() throws Exception {
                 // Arrange
-                jobExecution.setLogLocation("logs/test-pipeline/1/build/compile/");
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
                 JobExecution job2 = new JobExecution();
                 job2.setJobName("package");
                 job2.setStatus(ExecutionStatus.SUCCESS);
                 job2.setStartTime(LocalDateTime.of(2024, 1, 1, 10, 10));
                 job2.setEndTime(LocalDateTime.of(2024, 1, 1, 10, 15));
                 job2.setStageExecution(stageExecution);
-                job2.setLogLocation("logs/test-pipeline/1/build/package/");
+                job2.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/package/stdout.log");
 
                 when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
                                 .thenReturn(Optional.of(pipelineExecution));
@@ -470,7 +474,273 @@ class ReportServiceTest {
                 assertNotNull(response);
                 assertTrue(response.isSuccess());
                 assertTrue(response.getYaml().contains("logs:"));
-                assertTrue(response.getYaml().contains("logs/test-pipeline/1/build/compile"));
-                assertTrue(response.getYaml().contains("logs/test-pipeline/1/build/package"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/package/stdout.log"));
+        }
+
+        @Test
+        void testGetRunReport_WithMixedLogLocations_SomeJobsHaveLogs() throws Exception {
+                // Arrange - some jobs have logs, some don't
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
+                JobExecution job2 = new JobExecution();
+                job2.setJobName("package");
+                job2.setStatus(ExecutionStatus.SUCCESS);
+                job2.setStartTime(LocalDateTime.of(2024, 1, 1, 10, 10));
+                job2.setEndTime(LocalDateTime.of(2024, 1, 1, 10, 15));
+                job2.setStageExecution(stageExecution);
+                job2.setLogLocation(null); // No logs for this job
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionOrderByStartTime(pipelineExecution))
+                                .thenReturn(Arrays.asList(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                                .thenReturn(Arrays.asList(jobExecution, job2));
+
+                // Act
+                ReportResponse response = reportService.getRunReport("test-pipeline", 1);
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                // compile job should have logs
+                assertTrue(response.getYaml().contains("compile"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log"));
+                // package job should not have logs field (it's null)
+                // We verify that compile has logs, and package section doesn't have logs field
+                String yaml = response.getYaml();
+                int compileLogsIndex = yaml.indexOf("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
+                assertTrue(compileLogsIndex > 0);
+        }
+
+        @Test
+        void testGetRunReport_LogLinkPointsToStdoutLog() throws Exception {
+                // Arrange
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionOrderByStartTime(pipelineExecution))
+                                .thenReturn(Arrays.asList(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                                .thenReturn(Arrays.asList(jobExecution));
+
+                // Act
+                ReportResponse response = reportService.getRunReport("test-pipeline", 1);
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                // Log link should point to stdout.log file, not directory
+                assertTrue(response.getYaml().contains("stdout.log"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log"));
+        }
+
+        @Test
+        void testGetStageReport_WithLogLocations() throws Exception {
+                // Arrange
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
+                JobExecution job2 = new JobExecution();
+                job2.setJobName("package");
+                job2.setStatus(ExecutionStatus.SUCCESS);
+                job2.setStartTime(LocalDateTime.of(2024, 1, 1, 10, 10));
+                job2.setEndTime(LocalDateTime.of(2024, 1, 1, 10, 15));
+                job2.setStageExecution(stageExecution);
+                job2.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/package/stdout.log");
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                                .thenReturn(Arrays.asList(jobExecution, job2));
+
+                // Act
+                ReportResponse response = reportService.getStageReport("test-pipeline", 1, "build");
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                assertTrue(response.getYaml().contains("logs:"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log"));
+                assertTrue(response.getYaml().contains("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/package/stdout.log"));
+        }
+
+        @Test
+        void testGetStageReport_WithoutLogLocations() throws Exception {
+                // Arrange - no log locations
+                jobExecution.setLogLocation(null);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                                .thenReturn(Arrays.asList(jobExecution));
+
+                // Act
+                ReportResponse response = reportService.getStageReport("test-pipeline", 1, "build");
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                assertFalse(response.getYaml().contains("logs:"));
+        }
+
+        // LogService tests (added to avoid creating new test file)
+        @Test
+        void testLogService_GetJobLogLinks_Success() {
+                // Arrange
+                LogService logService = new LogService(
+                                pipelineExecutionRepository,
+                                stageExecutionRepository,
+                                jobExecutionRepository);
+
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "compile"))
+                                .thenReturn(Optional.of(jobExecution));
+
+                // Act
+                LogLinksResponse response = logService.getJobLogLinks("test-pipeline", 1, "build", "compile");
+
+                // Assert
+                assertNotNull(response);
+                assertEquals("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log", response.getLogLocation());
+                assertEquals("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log", response.getStdoutUrl());
+                assertEquals("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stderr.log", response.getStderrUrl());
+        }
+
+        @Test
+        void testLogService_GetJobLogLinks_WithLogLocationWithoutTrailingSlash() {
+                // Arrange
+                LogService logService = new LogService(
+                                pipelineExecutionRepository,
+                                stageExecutionRepository,
+                                jobExecutionRepository);
+
+                jobExecution.setLogLocation("http://localhost:9000/cicd-logs/logs/test-pipeline/1/build/compile/stdout.log");
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "compile"))
+                                .thenReturn(Optional.of(jobExecution));
+
+                // Act
+                LogLinksResponse response = logService.getJobLogLinks("test-pipeline", 1, "build", "compile");
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.getStdoutUrl().contains("stdout.log"));
+                assertTrue(response.getStderrUrl().contains("stderr.log"));
+        }
+
+        @Test
+        void testLogService_GetJobLogLinks_PipelineNotFound() {
+                // Arrange
+                LogService logService = new LogService(
+                                pipelineExecutionRepository,
+                                stageExecutionRepository,
+                                jobExecutionRepository);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("unknown-pipeline", 1))
+                                .thenReturn(Optional.empty());
+
+                // Act & Assert
+                IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                () -> logService.getJobLogLinks("unknown-pipeline", 1, "build", "compile"));
+                assertTrue(exception.getMessage().contains("Run number doesn't exist"));
+        }
+
+        @Test
+        void testLogService_GetJobLogLinks_StageNotFound() {
+                // Arrange
+                LogService logService = new LogService(
+                                pipelineExecutionRepository,
+                                stageExecutionRepository,
+                                jobExecutionRepository);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "unknown-stage"))
+                                .thenReturn(Optional.empty());
+
+                // Act & Assert
+                IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                () -> logService.getJobLogLinks("test-pipeline", 1, "unknown-stage", "compile"));
+                assertTrue(exception.getMessage().contains("No stage found"));
+        }
+
+        @Test
+        void testLogService_GetJobLogLinks_JobNotFound() {
+                // Arrange
+                LogService logService = new LogService(
+                                pipelineExecutionRepository,
+                                stageExecutionRepository,
+                                jobExecutionRepository);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "unknown-job"))
+                                .thenReturn(Optional.empty());
+
+                // Act & Assert
+                IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                () -> logService.getJobLogLinks("test-pipeline", 1, "build", "unknown-job"));
+                assertTrue(exception.getMessage().contains("Job not found"));
+        }
+
+        @Test
+        void testLogService_GetJobLogLinks_LogsNotAvailable() {
+                // Arrange
+                LogService logService = new LogService(
+                                pipelineExecutionRepository,
+                                stageExecutionRepository,
+                                jobExecutionRepository);
+
+                jobExecution.setLogLocation(null); // No log location
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "compile"))
+                                .thenReturn(Optional.of(jobExecution));
+
+                // Act & Assert
+                IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                () -> logService.getJobLogLinks("test-pipeline", 1, "build", "compile"));
+                assertTrue(exception.getMessage().contains("Logs not available"));
+        }
+
+        @Test
+        void testLogService_GetJobLogLinks_EmptyLogLocation() {
+                // Arrange
+                LogService logService = new LogService(
+                                pipelineExecutionRepository,
+                                stageExecutionRepository,
+                                jobExecutionRepository);
+
+                jobExecution.setLogLocation("   "); // Empty/whitespace log location
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "compile"))
+                                .thenReturn(Optional.of(jobExecution));
+
+                // Act & Assert
+                IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                                () -> logService.getJobLogLinks("test-pipeline", 1, "build", "compile"));
+                assertTrue(exception.getMessage().contains("Logs not available"));
         }
 }

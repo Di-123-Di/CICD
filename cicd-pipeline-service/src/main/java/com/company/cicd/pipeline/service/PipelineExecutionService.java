@@ -4,6 +4,7 @@ import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse;
+import com.company.cicd.pipeline.dto.JobStatus;
 import com.company.cicd.database.entity.JobExecution;
 import com.company.cicd.database.entity.PipelineExecution;
 import com.company.cicd.database.entity.StageExecution;
@@ -444,6 +445,9 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                         failedJobs++;
                     } else if (ExecutionStatus.RUNNING.equals(jobExecution.getStatus())) {
                         runningJobs++;
+                    } else if (ExecutionStatus.SKIPPED.equals(jobExecution.getStatus())) {
+                        // Skipped jobs are counted separately, but don't affect stage status calculation
+                        // They are treated as completed (not pending/running) for stage status purposes
                     } else {
                         pendingJobs++;
                     }
@@ -454,10 +458,14 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 // Calculate stage status based on job statuses
                 String stageStatusStr = calculateStageStatus(completedJobs, failedJobs, runningJobs, pendingJobs, jobExecutions.size());
                 
-                // If a previous stage failed or pipeline is failed, mark subsequent stages as Failed
+                // If a previous stage failed, check if this stage should be marked as skipped
                 if (foundFailedStage) {
-                    // If pipeline failed, all subsequent stages should be marked as Failed
-                    if (jobExecutions.isEmpty() || ExecutionStatus.FAILED.equals(pipelineExecution.getStatus())) {
+                    // If pipeline failed and this stage never executed (PENDING or no jobs), mark it as Skipped
+                    if (ExecutionStatus.FAILED.equals(pipelineExecution.getStatus()) && 
+                        (jobExecutions.isEmpty() || ExecutionStatus.PENDING.equals(stageExecution.getStatus()))) {
+                        stageStatusStr = "Skipped";
+                    } else if (ExecutionStatus.FAILED.equals(pipelineExecution.getStatus())) {
+                        // If stage was running when pipeline failed, mark as Failed
                         stageStatusStr = "Failed";
                     }
                 } else if (ExecutionStatus.FAILED.equals(stageExecution.getStatus())) {
@@ -467,9 +475,13 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 } else if ("Failed".equals(stageStatusStr)) {
                     foundFailedStage = true;
                 } else if (ExecutionStatus.FAILED.equals(pipelineExecution.getStatus()) && 
-                          (ExecutionStatus.PENDING.equals(stageExecution.getStatus()) || 
-                           ExecutionStatus.RUNNING.equals(stageExecution.getStatus()))) {
-                    // If pipeline is failed and stage is still pending/running, mark it as Failed
+                          ExecutionStatus.PENDING.equals(stageExecution.getStatus())) {
+                    // If pipeline is failed and stage is still pending (never executed), mark it as Skipped
+                    stageStatusStr = "Skipped";
+                    foundFailedStage = true;
+                } else if (ExecutionStatus.FAILED.equals(pipelineExecution.getStatus()) && 
+                          ExecutionStatus.RUNNING.equals(stageExecution.getStatus())) {
+                    // If pipeline is failed and stage is still running, mark it as Failed
                     stageStatusStr = "Failed";
                     foundFailedStage = true;
                 }
@@ -566,7 +578,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
      * Convert ExecutionStatus enum to string representation for status command output.
      * 
      * @param status the execution status
-     * @return the string representation (Pending, Running, Success, Failed)
+     * @return the string representation (Pending, Running, Success, Failed, Skipped)
      */
     private String convertExecutionStatusToString(ExecutionStatus status) {
         if (status == null) {
@@ -581,6 +593,8 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 return "Success";
             case FAILED:
                 return "Failed";
+            case SKIPPED:
+                return "Skipped";
             default:
                 return "Pending";
         }
@@ -1187,21 +1201,27 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                             logger.info("Published {} jobs from execution level 1 of stage '{}' to RabbitMQ for parallel execution", 
                                        publishedJobIds.size(), stageName);
                 
-                // Mark any jobs that failed to publish as FAILED in database
+                // Mark any jobs that were not published (likely skipped due to early termination) as SKIPPED in database
                             if (publishedJobIds.size() < firstLevelJobIds.size()) {
                     Set<String> publishedSet = new HashSet<>(publishedJobIds);
                                 for (String jobId : firstLevelJobIds) {
                         if (!publishedSet.contains(jobId)) {
-                            logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                            // Check if job was marked as SKIPPED in memory (by RabbitMQJobPublisher)
+                            JobStatus.Status inMemoryStatus = rabbitMQJobPublisher.getJobStatus(jobId);
+                            ExecutionStatus dbStatus = (inMemoryStatus == JobStatus.Status.SKIPPED) 
+                                    ? ExecutionStatus.SKIPPED 
+                                    : ExecutionStatus.FAILED;
+                            
+                            logger.warn("Job {} was not successfully published to RabbitMQ, marking as {}", jobId, dbStatus);
                             try {
                                 Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
                                 if (jobExecutionId != null) {
                                     executionTrackingService.updateJobExecution(jobExecutionId, 
-                                            ExecutionStatus.FAILED, TimeUtil.now());
-                                    logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                                            dbStatus, TimeUtil.now());
+                                    logger.info("Marked unpublished job {} as {} in database", jobId, dbStatus);
                                 }
                             } catch (Exception updateException) {
-                                logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                                logger.error("Failed to mark unpublished job {} as {}", jobId, dbStatus, updateException);
                             }
                         }
                     }
@@ -1589,21 +1609,27 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                         logger.info("Published {} jobs from execution level {} of stage '{}' to RabbitMQ for parallel execution", 
                                    publishedJobIds.size(), actualLevelIndex, stageName);
                         
-                        // Mark any jobs that failed to publish as FAILED in database
+                        // Mark any jobs that were not published (likely skipped due to early termination) as SKIPPED in database
                         if (publishedJobIds.size() < levelJobIds.size()) {
                             Set<String> publishedSet = new HashSet<>(publishedJobIds);
                             for (String jobId : levelJobIds) {
                                 if (!publishedSet.contains(jobId)) {
-                                    logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                                    // Check if job was marked as SKIPPED in memory (by RabbitMQJobPublisher)
+                                    JobStatus.Status inMemoryStatus = rabbitMQJobPublisher.getJobStatus(jobId);
+                                    ExecutionStatus dbStatus = (inMemoryStatus == JobStatus.Status.SKIPPED) 
+                                            ? ExecutionStatus.SKIPPED 
+                                            : ExecutionStatus.FAILED;
+                                    
+                                    logger.warn("Job {} was not successfully published to RabbitMQ, marking as {}", jobId, dbStatus);
                                     try {
                                         Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
                                         if (jobExecutionId != null) {
                                             executionTrackingService.updateJobExecution(jobExecutionId, 
-                                                    ExecutionStatus.FAILED, TimeUtil.now());
-                                            logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                                                    dbStatus, TimeUtil.now());
+                                            logger.info("Marked unpublished job {} as {} in database", jobId, dbStatus);
                                         }
                                     } catch (Exception updateException) {
-                                        logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                                        logger.error("Failed to mark unpublished job {} as {}", jobId, dbStatus, updateException);
                                     }
                                 }
                             }
@@ -1748,21 +1774,27 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                             logger.info("Published {} jobs from execution level {} of stage '{}' to RabbitMQ for parallel execution", 
                                        publishedJobIds.size(), levelIndex + 1, stageName);
                             
-                            // Mark any jobs that failed to publish as FAILED in database
+                            // Mark any jobs that were not published (likely skipped due to early termination) as SKIPPED in database
                             if (publishedJobIds.size() < levelJobIds.size()) {
                                 Set<String> publishedSet = new HashSet<>(publishedJobIds);
                                 for (String jobId : levelJobIds) {
                                     if (!publishedSet.contains(jobId)) {
-                                        logger.warn("Job {} was not successfully published to RabbitMQ, marking as FAILED", jobId);
+                                        // Check if job was marked as SKIPPED in memory (by RabbitMQJobPublisher)
+                                        JobStatus.Status inMemoryStatus = rabbitMQJobPublisher.getJobStatus(jobId);
+                                        ExecutionStatus dbStatus = (inMemoryStatus == JobStatus.Status.SKIPPED) 
+                                                ? ExecutionStatus.SKIPPED 
+                                                : ExecutionStatus.FAILED;
+                                        
+                                        logger.warn("Job {} was not successfully published to RabbitMQ, marking as {}", jobId, dbStatus);
                                         try {
                                             Long jobExecutionId = jobIdToJobExecutionId.get(jobId);
                                             if (jobExecutionId != null) {
                                                 executionTrackingService.updateJobExecution(jobExecutionId, 
-                                                        ExecutionStatus.FAILED, TimeUtil.now());
-                                                logger.info("Marked unpublished job {} as FAILED in database", jobId);
+                                                        dbStatus, TimeUtil.now());
+                                                logger.info("Marked unpublished job {} as {} in database", jobId, dbStatus);
                                             }
                                         } catch (Exception updateException) {
-                                            logger.error("Failed to mark unpublished job {} as FAILED", jobId, updateException);
+                                            logger.error("Failed to mark unpublished job {} as {}", jobId, dbStatus, updateException);
                                         }
                                     }
                                 }
@@ -1894,8 +1926,8 @@ public class PipelineExecutionService implements JobStatusUpdateService {
             executionTrackingService.updateJobExecution(jobExecutionId, status, endTime);
             logger.info("Job status updated for job ID: {} to status: {} in database", jobId, status);
             
-            // Trigger stage status update if job is completed
-            if (ExecutionStatus.SUCCESS.equals(status) || ExecutionStatus.FAILED.equals(status)) {
+            // Trigger stage status update if job is completed (including skipped jobs)
+            if (ExecutionStatus.SUCCESS.equals(status) || ExecutionStatus.FAILED.equals(status) || ExecutionStatus.SKIPPED.equals(status)) {
                 updateStageStatusAfterJobCompletion(jobExecutionId);
             }
 
@@ -2074,6 +2106,7 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 boolean anyJobFailed = false;
                 int completedJobs = 0;
                 int failedJobs = 0;
+                int skippedJobs = 0;
 
                 for (JobExecution jobExecution : jobExecutions) {
                     if (ExecutionStatus.SUCCESS.equals(jobExecution.getStatus())) {
@@ -2081,6 +2114,10 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                     } else if (ExecutionStatus.FAILED.equals(jobExecution.getStatus())) {
                         failedJobs++;
                         anyJobFailed = true;
+                    } else if (ExecutionStatus.SKIPPED.equals(jobExecution.getStatus())) {
+                        skippedJobs++;
+                        // Skipped jobs are considered completed for stage status calculation
+                        // They don't cause stage failure, but also don't count as success
                     } else {
                         allJobsCompleted = false;
                     }
@@ -2099,19 +2136,21 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                                 stageExecution.getStageName(), failedJobs, jobExecutions.size());
                     }
                 } else if (allJobsCompleted) {
-                    // Update to SUCCESS if all jobs completed successfully
+                    // Update to SUCCESS if all jobs completed successfully (including skipped jobs)
+                    // Note: A stage with only skipped jobs should still be marked as SUCCESS
+                    // since skipped jobs don't indicate a problem with the stage itself
                     if (!ExecutionStatus.SUCCESS.equals(stageExecution.getStatus())) {
                         newStageStatus = ExecutionStatus.SUCCESS;
                         endTime = TimeUtil.now();
-                        logger.info("Stage {} marked as SUCCESS: {}/{} jobs completed",
-                                stageExecution.getStageName(), completedJobs, jobExecutions.size());
+                        logger.info("Stage {} marked as SUCCESS: {}/{} jobs completed, {} skipped",
+                                stageExecution.getStageName(), completedJobs, jobExecutions.size(), skippedJobs);
                     }
                 } else {
                     // Some jobs are still running or pending
                     newStageStatus = ExecutionStatus.RUNNING;
-                    logger.debug("Stage {} still RUNNING: {}/{} jobs completed, {} pending/running",
-                            stageExecution.getStageName(), completedJobs, jobExecutions.size(),
-                            jobExecutions.size() - completedJobs - failedJobs);
+                    logger.debug("Stage {} still RUNNING: {}/{} jobs completed, {} skipped, {} pending/running",
+                            stageExecution.getStageName(), completedJobs, skippedJobs, jobExecutions.size(),
+                            jobExecutions.size() - completedJobs - failedJobs - skippedJobs);
                 }
 
                 // Update stage status if it changed
