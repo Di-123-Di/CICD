@@ -2,6 +2,11 @@
 
 This guide provides instructions for deploying and testing the CI/CD system in Minikube.
 
+**⚠️ Important:** When copying scripts from this guide, make sure to:
+- Copy only the content **inside** the code blocks (between ```bash and ```)
+- Do **NOT** copy the markdown code block markers (```bash or ```)
+- Or use the script extraction method: `sed -n '/^```bash$/,/^```$/p' "Test-Guide.md" | sed '1d;$d'`
+
 ## Prerequisites
 
 ### Start Required Services
@@ -25,7 +30,15 @@ rabbitmq-server -detached
 ```
 
 **Start MINIO (for log storage):**
+
+Run this command:
 ```bash
+bash /tmp/start_minio.sh
+```
+
+Or if the script doesn't exist, run:
+```bash
+cat > /tmp/start_minio.sh << 'EOF'
 # Check if MINIO is installed
 if ! command -v minio &> /dev/null; then
   echo "MINIO is not installed. Installing via Homebrew..."
@@ -38,42 +51,42 @@ if ! command -v mc &> /dev/null; then
   brew install minio/stable/mc
 fi
 
-# Create data directory (if it doesn't exist)
+# Create data directory
 mkdir -p ~/minio-data
 
 # Check if MINIO is running
-if pgrep -f "minio server" > /dev/null; then
+if ps aux | grep -v grep | grep -q "minio server"; then
   echo "MINIO is already running"
 else
-  # Start MINIO (run in background)
   echo "Starting MINIO server..."
-  export MINIO_ROOT_USER=minioadmin
-  export MINIO_ROOT_PASSWORD=minioadmin
-  minio server ~/minio-data --console-address ":9001" > /dev/null 2>&1 &
-  sleep 3
+  MINIO_ROOT_USER=minioadmin MINIO_ROOT_PASSWORD=minioadmin minio server ~/minio-data --console-address :9001 > /dev/null 2>&1 &
+  MINIO_PID=$!
+  sleep 5
+  if ! kill -0 "$MINIO_PID" 2>/dev/null; then
+    echo "Warning: MINIO process may have failed to start"
+  fi
 fi
 
-# Check if MINIO is accessible
-until curl -s http://localhost:9000/minio/health/live > /dev/null; do
-  echo "Waiting for MINIO to be ready..."
+# Wait for MINIO to be ready
+echo "Waiting for MINIO to be ready..."
+mc alias set local http://localhost:9000 minioadmin minioadmin 2>/dev/null || true
+for i in $(seq 1 30); do
+  if mc admin info local > /dev/null 2>&1; then
+    echo "MINIO is ready"
+    break
+  fi
+  [ $((i % 5)) -eq 0 ] && echo "Waiting... (attempt $i/30)"
   sleep 2
 done
 
-# Automatically create bucket (if it doesn't exist)
-echo "Ensuring 'cicd-logs' bucket exists..."
-mc alias set local http://localhost:9000 minioadmin minioadmin 2>/dev/null || true
-if mc ls local/cicd-logs > /dev/null 2>&1; then
-  echo "Bucket 'cicd-logs' already exists"
-else
-  echo "Creating bucket 'cicd-logs'..."
-  mc mb local/cicd-logs
-  echo "Bucket 'cicd-logs' created successfully"
-fi
-
-# Set bucket to download permission (allow anonymous download, so users can directly access log links)
-echo "Setting bucket access permission to 'download'..."
-mc anonymous set download local/cicd-logs
-echo "Bucket access permission set to 'download'"
+# Create bucket and set permissions
+echo "Setting up cicd-logs bucket..."
+mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
+mc anonymous set download local/cicd-logs 2>/dev/null
+echo "✅ MINIO setup complete"
+EOF
+chmod +x /tmp/start_minio.sh
+bash /tmp/start_minio.sh
 ```
 
 **Note:** 
@@ -189,7 +202,7 @@ There are two ways to query a specific pipeline run:
 ./cicd status <PIPELINE_NAME> --run 1
 ```
 
-**Note:** Method 2 finds the pipeline by name. The pipeline name comes from the `pipeline.name` field in the YAML file.
+**Note:** Method 2 finds the pipeline by name. The pipeline name comes from the `pipeline.name` field in the YAML file. For example `<PIPELINE_NAME_1>` or `<PIPELINE_NAME_2>`.
 
 
 ---
@@ -402,23 +415,55 @@ Before running the smoke test, ensure the following services are running:
    # Create data directory (if it doesn't exist)
    mkdir -p ~/minio-data
    
-   # Check if MINIO is running
-   if pgrep -f "minio server" > /dev/null; then
+   # Check if MINIO is running (compatible with macOS and zsh)
+   if ps aux | grep -v grep | grep -q "minio server"; then
      echo "MINIO is already running"
    else
      # Start MINIO (run in background)
      echo "Starting MINIO server..."
-     export MINIO_ROOT_USER=minioadmin
-     export MINIO_ROOT_PASSWORD=minioadmin
-     minio server ~/minio-data --console-address ":9001" > /dev/null 2>&1 &
-     sleep 3
+     MINIO_ROOT_USER=minioadmin MINIO_ROOT_PASSWORD=minioadmin minio server ~/minio-data --console-address :9001 > /dev/null 2>&1 &
+     MINIO_PID=$!
+     sleep 5
+     # Verify MINIO process is still running
+     if ! kill -0 "$MINIO_PID" 2>/dev/null; then
+       echo "Warning: MINIO process may have failed to start. Check logs with: ps aux | grep minio"
+     fi
    fi
    
-   # Check if MINIO is accessible
-   until curl -s http://localhost:9000/minio/health/live > /dev/null; do
-     echo "Waiting for MINIO to be ready..."
+   # Check if MINIO is accessible (wait for service to respond)
+   echo "Waiting for MINIO to be ready..."
+   max_attempts=30
+   attempt=0
+   minio_ready=false
+   while [ "$attempt" -lt "$max_attempts" ]; do
+     # Try health endpoint first
+     if curl -s -f http://localhost:9000/minio/health/live > /dev/null 2>&1; then
+       minio_ready=true
+       break
+     fi
+     # Try root endpoint as fallback
+     if curl -s -f http://localhost:9000 > /dev/null 2>&1; then
+       minio_ready=true
+       break
+     fi
+     # Try mc command as last resort
+     if mc alias set local http://localhost:9000 minioadmin minioadmin > /dev/null 2>&1; then
+       if mc admin info local > /dev/null 2>&1; then
+         minio_ready=true
+         break
+       fi
+     fi
+     attempt=$((attempt + 1))
+     if [ $((attempt % 5)) -eq 0 ]; then
+       echo "Waiting for MINIO to be ready... (attempt $attempt/$max_attempts)"
+     fi
      sleep 2
    done
+   if [ "$minio_ready" = "true" ]; then
+     echo "MINIO is ready"
+   else
+     echo "Warning: MINIO may not be fully ready, but continuing..."
+   fi
    
    # Automatically create bucket (if it doesn't exist)
    echo "Ensuring 'cicd-logs' bucket exists..."
