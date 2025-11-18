@@ -7,6 +7,7 @@ import com.company.cicd.pipeline.service.RabbitMQJobPublisher;
 import com.company.cicd.database.service.ExecutionTrackingService;
 import com.company.cicd.database.entity.PipelineExecution;
 import com.company.cicd.database.entity.ExecutionStatus;
+import com.company.cicd.database.entity.StageExecution;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -67,12 +68,20 @@ class GitMetadataPersistenceTest {
         void testGitMetadataPersistenceInPipelineExecution() {
                 // Given
                 PipelineExecutionRequest request = createPipelineRequestWithGitMetadata();
+                request.setStages(Arrays.asList("build"));
 
                 PipelineExecution mockPipeline = createMockPipelineExecution(1L, "git-metadata-test");
+                StageExecution mockStageExecution = new StageExecution();
+                mockStageExecution.setId(1L);
+                mockStageExecution.setStageName("build");
+                mockStageExecution.setPipelineExecution(mockPipeline);
+
                 when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
                                 .thenReturn(mockPipeline);
                 when(executionTrackingService.findPipelineExecutionById(1L))
                                 .thenReturn(Optional.of(mockPipeline));
+                when(executionTrackingService.createStageExecution(anyLong(), eq("build")))
+                                .thenReturn(mockStageExecution);
 
                 when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
                                 .thenReturn(Arrays.asList("job-1", "job-2"));
@@ -97,12 +106,20 @@ class GitMetadataPersistenceTest {
         void testGitMetadataWithNullValues() {
                 // Given - Request with null Git metadata
                 PipelineExecutionRequest request = createPipelineRequestWithNullGitMetadata();
+                request.setStages(Arrays.asList("build"));
 
                 PipelineExecution mockPipeline = createMockPipelineExecution(1L, "null-git-metadata-test");
+                StageExecution mockStageExecution = new StageExecution();
+                mockStageExecution.setId(1L);
+                mockStageExecution.setStageName("build");
+                mockStageExecution.setPipelineExecution(mockPipeline);
+
                 when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
                                 .thenReturn(mockPipeline);
                 when(executionTrackingService.findPipelineExecutionById(1L))
                                 .thenReturn(Optional.of(mockPipeline));
+                when(executionTrackingService.createStageExecution(anyLong(), eq("build")))
+                                .thenReturn(mockStageExecution);
 
                 when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
                                 .thenReturn(Arrays.asList("job-1"));
@@ -126,12 +143,20 @@ class GitMetadataPersistenceTest {
         void testGitMetadataWithEmptyStrings() {
                 // Given - Request with empty string Git metadata
                 PipelineExecutionRequest request = createPipelineRequestWithEmptyGitMetadata();
+                request.setStages(Arrays.asList("build"));
 
                 PipelineExecution mockPipeline = createMockPipelineExecution(1L, "empty-git-metadata-test");
+                StageExecution mockStageExecution = new StageExecution();
+                mockStageExecution.setId(1L);
+                mockStageExecution.setStageName("build");
+                mockStageExecution.setPipelineExecution(mockPipeline);
+
                 when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
                                 .thenReturn(mockPipeline);
                 when(executionTrackingService.findPipelineExecutionById(1L))
                                 .thenReturn(Optional.of(mockPipeline));
+                when(executionTrackingService.createStageExecution(anyLong(), eq("build")))
+                                .thenReturn(mockStageExecution);
 
                 when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
                                 .thenReturn(Arrays.asList("job-1"));
@@ -155,12 +180,20 @@ class GitMetadataPersistenceTest {
         void testGitMetadataWithSpecialCharacters() {
                 // Given - Request with special characters in Git metadata
                 PipelineExecutionRequest request = createPipelineRequestWithSpecialCharacters();
+                request.setStages(Arrays.asList("build"));
 
                 PipelineExecution mockPipeline = createMockPipelineExecution(1L, "special-chars-test");
+                StageExecution mockStageExecution = new StageExecution();
+                mockStageExecution.setId(1L);
+                mockStageExecution.setStageName("build");
+                mockStageExecution.setPipelineExecution(mockPipeline);
+
                 when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
                                 .thenReturn(mockPipeline);
                 when(executionTrackingService.findPipelineExecutionById(1L))
                                 .thenReturn(Optional.of(mockPipeline));
+                when(executionTrackingService.createStageExecution(anyLong(), eq("build")))
+                                .thenReturn(mockStageExecution);
 
                 when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
                                 .thenReturn(Arrays.asList("job-1"));
@@ -184,12 +217,20 @@ class GitMetadataPersistenceTest {
         void testGitMetadataWithLongValues() {
                 // Given - Request with very long Git metadata values
                 PipelineExecutionRequest request = createPipelineRequestWithLongValues();
+                request.setStages(Arrays.asList("build"));
 
                 PipelineExecution mockPipeline = createMockPipelineExecution(1L, "long-values-test");
+                StageExecution mockStageExecution = new StageExecution();
+                mockStageExecution.setId(1L);
+                mockStageExecution.setStageName("build");
+                mockStageExecution.setPipelineExecution(mockPipeline);
+
                 when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
                                 .thenReturn(mockPipeline);
                 when(executionTrackingService.findPipelineExecutionById(1L))
                                 .thenReturn(Optional.of(mockPipeline));
+                when(executionTrackingService.createStageExecution(anyLong(), eq("build")))
+                                .thenReturn(mockStageExecution);
 
                 when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
                                 .thenReturn(Arrays.asList("job-1"));
@@ -214,12 +255,20 @@ class GitMetadataPersistenceTest {
         void testGitMetadataWithUnicodeCharacters() {
                 // Given - Request with Unicode characters in Git metadata
                 PipelineExecutionRequest request = createPipelineRequestWithUnicodeCharacters();
+                request.setStages(Arrays.asList("build"));
 
                 PipelineExecution mockPipeline = createMockPipelineExecution(1L, "unicode-test");
+                StageExecution mockStageExecution = new StageExecution();
+                mockStageExecution.setId(1L);
+                mockStageExecution.setStageName("build");
+                mockStageExecution.setPipelineExecution(mockPipeline);
+
                 when(executionTrackingService.createPipelineExecution(any(), any(), any(), any()))
                                 .thenReturn(mockPipeline);
                 when(executionTrackingService.findPipelineExecutionById(1L))
                                 .thenReturn(Optional.of(mockPipeline));
+                when(executionTrackingService.createStageExecution(anyLong(), eq("build")))
+                                .thenReturn(mockStageExecution);
 
                 when(rabbitMQJobPublisher.publishJobs(any(), any(), anyInt(), any(), any(), any()))
                                 .thenReturn(Arrays.asList("job-1"));

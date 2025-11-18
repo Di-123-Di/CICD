@@ -22,5 +22,10 @@ public enum JobStatus {
     /**
      * Job has failed during execution.
      */
-    FAILED
+    FAILED,
+    
+    /**
+     * Job was skipped due to early termination (e.g., previous job failure).
+     */
+    SKIPPED
 }

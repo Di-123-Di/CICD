@@ -1,5 +1,6 @@
 package com.company.cicd.pipeline.service;
 
+import com.company.cicd.database.entity.ExecutionStatus;
 import com.company.cicd.database.entity.JobExecution;
 import com.company.cicd.database.entity.PipelineExecution;
 import com.company.cicd.database.entity.StageExecution;
@@ -57,7 +58,7 @@ public class ReportService {
 
         for (PipelineExecution execution : executions) {
             yaml.append("      - run-no: ").append(execution.getRunNo()).append("\n");
-            yaml.append("        status: ").append(execution.getStatus().toString().toLowerCase()).append("\n");
+            yaml.append("        status: ").append(execution.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
             yaml.append("        git-repo: ").append(execution.getGitRepo()).append("\n");
             yaml.append("        git-branch: ").append(execution.getGitBranch()).append("\n");
             yaml.append("        git-hash: ").append(execution.getGitHash()).append("\n");
@@ -92,16 +93,66 @@ public class ReportService {
         yaml.append("pipeline:\n");
         yaml.append("  name: ").append(pipelineName).append("\n");
         yaml.append("  run-no: ").append(runNo).append("\n");
-        yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase()).append("\n");
+        yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
         yaml.append("  start: ").append(formatDateTime(execution.getStartTime())).append("\n");
         yaml.append("  end: ").append(formatDateTime(execution.getEndTime())).append("\n");
         yaml.append("  stages:\n");
 
+        // Track if we've encountered a failed stage (for fail-fast logic)
+        boolean foundFailedStage = false;
+
         for (StageExecution stage : stages) {
             yaml.append("     - name: ").append(stage.getStageName()).append("\n");
-            yaml.append("       status: ").append(stage.getStatus().toString().toLowerCase()).append("\n");
+            
+            // Calculate stage status with fail-fast logic
+            String stageStatusStr = stage.getStatus().toString().toLowerCase(java.util.Locale.ROOT);
+            
+            // If a previous stage failed, check if this stage should be marked as skipped
+            if (foundFailedStage) {
+                // If pipeline failed and this stage never executed (PENDING), mark it as skipped
+                if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
+                    ExecutionStatus.PENDING.equals(stage.getStatus())) {
+                    stageStatusStr = "skipped";
+                } else if (ExecutionStatus.FAILED.equals(execution.getStatus())) {
+                    // If stage was running when pipeline failed, mark as failed
+                    stageStatusStr = "failed";
+                }
+            } else if (ExecutionStatus.FAILED.equals(stage.getStatus())) {
+                // If stage is marked as FAILED in database, use that status
+                stageStatusStr = "failed";
+                foundFailedStage = true;
+            } else if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
+                      ExecutionStatus.PENDING.equals(stage.getStatus())) {
+                // If pipeline is failed and stage is still pending (never executed), mark it as skipped
+                stageStatusStr = "skipped";
+                foundFailedStage = true;
+            } else if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
+                      ExecutionStatus.RUNNING.equals(stage.getStatus())) {
+                // If pipeline is failed and stage is still running, mark it as failed
+                stageStatusStr = "failed";
+                foundFailedStage = true;
+            }
+            
+            yaml.append("       status: ").append(stageStatusStr).append("\n");
             yaml.append("       start: ").append(formatDateTime(stage.getStartTime())).append("\n");
             yaml.append("       end: ").append(formatDateTime(stage.getEndTime())).append("\n");
+
+            // Add jobs with log links for run-level report
+            List<JobExecution> jobs = jobExecutionRepository.findByStageExecutionOrderByStartTime(stage);
+            if (!jobs.isEmpty()) {
+                yaml.append("       jobs:\n");
+                for (JobExecution job : jobs) {
+                    yaml.append("         - name: ").append(job.getJobName()).append("\n");
+                    yaml.append("           status: ").append(job.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
+                    yaml.append("           start: ").append(formatDateTime(job.getStartTime())).append("\n");
+                    yaml.append("           end: ").append(formatDateTime(job.getEndTime())).append("\n");
+                    // Add log link if available
+                    String logLink = buildLogLink(job.getLogLocation());
+                    if (logLink != null) {
+                        yaml.append("           logs: ").append(logLink).append("\n");
+                    }
+                }
+            }
         }
 
         return ReportResponse.success(yaml.toString());
@@ -141,20 +192,25 @@ public class ReportService {
         yaml.append("pipeline:\n");
         yaml.append("  name: ").append(pipelineName).append("\n");
         yaml.append("  run-no: ").append(runNo).append("\n");
-        yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase()).append("\n");
+        yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
         // Remove pipeline start/end times for stage reports
         yaml.append("  stage:\n");
         yaml.append("    - name: ").append(stageName).append("\n");
-        yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase()).append("\n");
+        yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
         yaml.append("      start: ").append(formatDateTime(stage.getStartTime())).append("\n");
         yaml.append("      end: ").append(formatDateTime(stage.getEndTime())).append("\n");
         yaml.append("      jobs:\n");
 
         for (JobExecution job : jobs) {
             yaml.append("        - name: ").append(job.getJobName()).append("\n");
-            yaml.append("          status: ").append(job.getStatus().toString().toLowerCase()).append("\n");
+            yaml.append("          status: ").append(job.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
             yaml.append("          start: ").append(formatDateTime(job.getStartTime())).append("\n");
             yaml.append("          end: ").append(formatDateTime(job.getEndTime())).append("\n");
+            // Add log link if available
+            String logLink = buildLogLink(job.getLogLocation());
+            if (logLink != null) {
+                yaml.append("          logs: ").append(logLink).append("\n");
+            }
         }
 
         return ReportResponse.success(yaml.toString());
@@ -203,17 +259,22 @@ public class ReportService {
         yaml.append("pipeline:\n");
         yaml.append("  name: ").append(pipelineName).append("\n");
         yaml.append("  run-no: ").append(runNo).append("\n");
-        yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase()).append("\n");
+        yaml.append("  status: ").append(execution.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
         // Remove pipeline start/end times for job reports
         yaml.append("  stage:\n");
         yaml.append("    - name: ").append(stageName).append("\n");
-        yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase()).append("\n");
+        yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
         // Remove stage start/end times for job reports
         yaml.append("      job:\n");
         yaml.append("        - name: ").append(jobName).append("\n");
-        yaml.append("          status: ").append(job.getStatus().toString().toLowerCase()).append("\n");
+        yaml.append("          status: ").append(job.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
         yaml.append("          start: ").append(formatDateTime(job.getStartTime())).append("\n");
         yaml.append("          end: ").append(formatDateTime(job.getEndTime())).append("\n");
+        // Add log link if available
+        String logLink = buildLogLink(job.getLogLocation());
+        if (logLink != null) {
+            yaml.append("          logs: ").append(logLink).append("\n");
+        }
 
         return ReportResponse.success(yaml.toString());
     }
@@ -231,5 +292,22 @@ public class ReportService {
         // Convert to system default timezone and format with timezone offset
         return dateTime.atZone(java.time.ZoneId.systemDefault())
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX"));
+    }
+
+    /**
+     * Returns the log link from log location.
+     * The log_location field now stores the full URL to stdout.log.
+     * This method simply returns the stored URL.
+     *
+     * @param logLocation the full log URL stored in database
+     * @return the log URL or null if logLocation is null/empty
+     */
+    private String buildLogLink(String logLocation) {
+        if (logLocation == null || logLocation.trim().isEmpty()) {
+            return null;
+        }
+
+        // logLocation now stores the full URL, so return it directly
+        return logLocation;
     }
 }

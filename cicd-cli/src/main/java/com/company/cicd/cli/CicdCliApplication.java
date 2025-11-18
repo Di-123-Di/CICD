@@ -73,7 +73,9 @@ public class CicdCliApplication {
      * @param args command line arguments
      * @return the exit code from command execution
      */
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("ISC_INSTANTIATE_STATIC_CLASS")
     public static int executeCommandLine(String[] args) {
+        // CommandLine requires an instance to discover @Command annotations
         return new CommandLine(new CicdCliApplication())
                 .setCaseInsensitiveEnumValuesAllowed(true)
                 .execute(args);

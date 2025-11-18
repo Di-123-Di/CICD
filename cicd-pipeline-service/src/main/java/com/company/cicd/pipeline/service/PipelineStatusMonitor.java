@@ -45,11 +45,19 @@ public class PipelineStatusMonitor {
             for (PipelineExecution pipeline : runningPipelines) {
                 try {
                     updatePipelineStatusIfNeeded(pipeline);
+                } catch (RuntimeException e) {
+                    // For monitoring operations, catch RuntimeException and log
+                    // This allows monitoring to continue for other pipelines even if one fails
+                    logger.error("Error monitoring pipeline: {}", pipeline.getPipelineName(), e);
                 } catch (Exception e) {
                     logger.error("Error monitoring pipeline: {}", pipeline.getPipelineName(), e);
                 }
             }
             
+        } catch (RuntimeException e) {
+            // For monitoring operations, catch RuntimeException and log
+            // This allows monitoring to continue even if some operations fail
+            logger.error("Error during periodic pipeline status monitoring", e);
         } catch (Exception e) {
             logger.error("Error during periodic pipeline status monitoring", e);
         }
@@ -121,6 +129,10 @@ public class PipelineStatusMonitor {
                            pipelineName, newPipelineStatus, completedStages, stageExecutions.size(), failedStages);
             }
             
+        } catch (RuntimeException e) {
+            // For monitoring operations, catch RuntimeException and log
+            // This allows monitoring to continue even if status update fails
+            logger.error("Error updating pipeline status for: {}", pipeline.getPipelineName(), e);
         } catch (Exception e) {
             logger.error("Error updating pipeline status for: {}", pipeline.getPipelineName(), e);
         }
@@ -149,6 +161,11 @@ public class PipelineStatusMonitor {
             
             return true;
             
+        } catch (RuntimeException e) {
+            // For monitoring operations, catch RuntimeException and log
+            // Return false to indicate jobs are not completed if we can't check
+            logger.error("Error checking job completion for stage: {}", stage.getStageName(), e);
+            return false;
         } catch (Exception e) {
             logger.error("Error checking job completion for stage: {}", stage.getStageName(), e);
             return false;
@@ -180,6 +197,11 @@ public class PipelineStatusMonitor {
                 return ExecutionStatus.SUCCESS;
             }
             
+        } catch (RuntimeException e) {
+            // For monitoring operations, catch RuntimeException and log
+            // Return FAILED as a safe default if we can't determine status
+            logger.error("Error determining stage status for: {}", stage.getStageName(), e);
+            return ExecutionStatus.FAILED;
         } catch (Exception e) {
             logger.error("Error determining stage status for: {}", stage.getStageName(), e);
             return ExecutionStatus.FAILED;

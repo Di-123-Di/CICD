@@ -84,7 +84,11 @@ public class JobMessageConverter implements MessageConverter {
                 // Parse needs from nested job object
                 @SuppressWarnings("unchecked")
                 List<String> needsList = (List<String>) jobObj.get("needs");
-                needs = (needsList != null) ? needsList : new java.util.ArrayList<>();
+                if (needsList != null) {
+                    needs = needsList;
+                } else {
+                    needs = new java.util.ArrayList<>();
+                }
             } else {
                 // Flat format: extract from top level
                 jobName = (String) messageMap.get("jobName");
@@ -104,7 +108,11 @@ public class JobMessageConverter implements MessageConverter {
                 // Parse needs array (dependencies)
                 @SuppressWarnings("unchecked")
                 List<String> needsList = (List<String>) messageMap.get("needs");
-                needs = (needsList != null) ? needsList : new java.util.ArrayList<>();
+                if (needsList != null) {
+                    needs = needsList;
+                } else {
+                    needs = new java.util.ArrayList<>();
+                }
             }
             
             // Parse volumeMounts map

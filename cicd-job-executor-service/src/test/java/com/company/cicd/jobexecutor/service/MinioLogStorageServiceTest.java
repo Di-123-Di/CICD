@@ -1,0 +1,526 @@
+package com.company.cicd.jobexecutor.service;
+
+import com.company.cicd.database.entity.ExecutionStatus;
+import com.company.cicd.database.entity.JobExecution;
+import com.company.cicd.database.entity.PipelineExecution;
+import com.company.cicd.database.entity.StageExecution;
+import com.company.cicd.database.repository.JobExecutionRepository;
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+/**
+ * Unit tests for MinioLogStorageService.
+ * Tests MINIO log upload, database update, and error handling.
+ */
+@ExtendWith(MockitoExtension.class)
+class MinioLogStorageServiceTest {
+
+    @Mock
+    private JobExecutionRepository jobExecutionRepository;
+
+    @Mock
+    private MinioClient minioClient;
+
+    private MinioLogStorageService minioLogStorageService;
+    private static final String TEST_BUCKET = "test-bucket";
+    private static final String TEST_ENDPOINT = "http://localhost:9000";
+    private static final String TEST_ACCESS_KEY = "test-access-key";
+    private static final String TEST_SECRET_KEY = "test-secret-key";
+
+    @BeforeEach
+    void setUp() {
+        // Create service with mocked dependencies
+        // Note: We need to use reflection or a test-friendly constructor
+        // Since the constructor initializes MinioClient, we'll test the public methods
+        // and use a test helper to create the service
+        minioLogStorageService = createServiceWithMockedClient();
+    }
+
+    /**
+     * Creates a MinioLogStorageService instance with a mocked MinioClient.
+     * Uses reflection to inject the mocked client.
+     */
+    private MinioLogStorageService createServiceWithMockedClient() {
+        try {
+            MinioLogStorageService service = new MinioLogStorageService(
+                    jobExecutionRepository,
+                    TEST_ENDPOINT,
+                    TEST_ENDPOINT, // MINIO_PUBLIC_ENDPOINT (same as endpoint for tests)
+                    TEST_ACCESS_KEY,
+                    TEST_SECRET_KEY,
+                    TEST_BUCKET
+            );
+            // Use reflection to replace the minioClient field with our mock
+            java.lang.reflect.Field field = MinioLogStorageService.class.getDeclaredField("minioClient");
+            field.setAccessible(true);
+            field.set(service, minioClient);
+            return service;
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to create test service", e);
+        }
+    }
+
+    /**
+     * Creates a test JobExecution with all required relationships.
+     */
+    private JobExecution createTestJobExecution(String jobId, String pipelineName, 
+                                                 Integer runNo, String stageName, String jobName) {
+        PipelineExecution pipelineExecution = new PipelineExecution();
+        pipelineExecution.setPipelineName(pipelineName);
+        pipelineExecution.setRunNo(runNo);
+        pipelineExecution.setStatus(ExecutionStatus.RUNNING);
+        pipelineExecution.setStartTime(LocalDateTime.now());
+
+        StageExecution stageExecution = new StageExecution();
+        stageExecution.setPipelineName(pipelineName);
+        stageExecution.setStageName(stageName);
+        stageExecution.setStatus(ExecutionStatus.RUNNING);
+        stageExecution.setStartTime(LocalDateTime.now());
+        stageExecution.setPipelineExecution(pipelineExecution);
+
+        JobExecution jobExecution = new JobExecution();
+        jobExecution.setJobId(jobId);
+        jobExecution.setPipelineName(pipelineName);
+        jobExecution.setStageName(stageName);
+        jobExecution.setJobName(jobName);
+        jobExecution.setStatus(ExecutionStatus.RUNNING);
+        jobExecution.setStartTime(LocalDateTime.now());
+        jobExecution.setStageExecution(stageExecution);
+
+        return jobExecution;
+    }
+
+    @Test
+    void testUploadLogs_SuccessfulUpload_ReturnsTrue() throws Exception {
+        // Given
+        String jobId = "test-job-123";
+        String pipelineName = "test-pipeline";
+        Integer runNo = 1;
+        String stageName = "build";
+        String jobName = "compile";
+        String stdout = "Build output\nSuccess";
+        String stderr = "";
+
+        JobExecution jobExecution = createTestJobExecution(jobId, pipelineName, runNo, stageName, jobName);
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Mock MINIO putObject to succeed
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, pipelineName, runNo, stageName, jobName, stdout, stderr);
+
+        // Then
+        assertTrue(result);
+        
+        // Verify MINIO upload was called for stdout
+        ArgumentCaptor<PutObjectArgs> putObjectCaptor = ArgumentCaptor.forClass(PutObjectArgs.class);
+        verify(minioClient, times(1)).putObject(putObjectCaptor.capture());
+        
+        PutObjectArgs capturedArgs = putObjectCaptor.getValue();
+        assertThat(capturedArgs.bucket()).isEqualTo(TEST_BUCKET);
+        assertThat(capturedArgs.object()).contains("logs/test-pipeline/1/build/compile/stdout.log");
+        
+        // Verify database was updated
+        verify(jobExecutionRepository, times(1)).findByJobId(jobId);
+        verify(jobExecutionRepository, times(1)).save(any(JobExecution.class));
+        
+        // Verify log location was set with full URL
+        ArgumentCaptor<JobExecution> jobExecutionCaptor = ArgumentCaptor.forClass(JobExecution.class);
+        verify(jobExecutionRepository).save(jobExecutionCaptor.capture());
+        String logLocation = jobExecutionCaptor.getValue().getLogLocation();
+        assertThat(logLocation).isNotNull();
+        assertThat(logLocation).contains("http://");
+        assertThat(logLocation).contains("logs/test-pipeline/1/build/compile/stdout.log");
+    }
+
+    @Test
+    void testUploadLogs_WithStderr_UploadsBoth() throws Exception {
+        // Given
+        String jobId = "test-job-456";
+        String stdout = "Standard output";
+        String stderr = "Error output";
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, stderr);
+
+        // Then
+        assertTrue(result);
+        
+        // Verify both stdout and stderr were uploaded
+        verify(minioClient, times(2)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadLogs_WithEmptyLogs_SkipsUpload() throws Exception {
+        // Given
+        String jobId = "test-job-789";
+        String stdout = "";
+        String stderr = "";
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, stderr);
+
+        // Then
+        assertTrue(result);
+        
+        // Verify MINIO upload was not called (empty logs are skipped)
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+        
+        // But database should still be updated
+        verify(jobExecutionRepository, times(1)).save(any(JobExecution.class));
+    }
+
+    @Test
+    void testUploadLogs_WithNullLogs_SkipsUpload() throws Exception {
+        // Given
+        String jobId = "test-job-null";
+        String stdout = null;
+        String stderr = null;
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, stderr);
+
+        // Then
+        assertTrue(result);
+        
+        // Verify MINIO upload was not called
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadLogs_WithMinioFailure_ReturnsFalse() throws Exception {
+        // Given
+        String jobId = "test-job-fail";
+        String stdout = "Output";
+
+        // Note: The overloaded method uploadLogs(jobId, pipelineName, runNo, stageName, jobName, stdout, stderr)
+        // doesn't query the database, so no need to mock findByJobId
+
+        // Mock MINIO to throw exception
+        // The actual service catches MinioException and wraps it, so we throw RuntimeException
+        doAnswer(invocation -> {
+            throw new RuntimeException("MINIO connection failed");
+        }).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, "");
+
+        // Then
+        assertFalse(result);
+        
+        // Verify database was not updated (upload failed)
+        verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+    }
+
+    @Test
+    void testUploadLogs_WithDatabaseUpdateFailure_ReturnsFalse() throws Exception {
+        // Given
+        String jobId = "test-job-db-fail";
+        String stdout = "Output";
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class)))
+                .thenThrow(new RuntimeException("Database error"));
+
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, "");
+
+        // Then
+        assertFalse(result);
+        
+        // Verify MINIO upload was called
+        verify(minioClient, times(1)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadLogs_WithJobNotFound_ReturnsFalse() {
+        // Given
+        String jobId = "non-existent-job";
+        // Use the overloaded method that takes jobId only - this one checks if job exists
+        when(jobExecutionRepository.findByJobIdWithDetails(jobId)).thenReturn(Optional.empty());
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(jobId, "output", "");
+
+        // Then
+        assertFalse(result);
+        // Verify MINIO was never called (job not found before upload)
+        // Note: putObject is not called, so no exception handling needed
+        verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+    }
+
+    @Test
+    void testUploadLogs_WithNullJobId_ReturnsFalse() {
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                null, "pipeline", 1, "test", "job", "output", "");
+
+        // Then
+        assertFalse(result);
+        // Verify no database operations
+        verify(jobExecutionRepository, never()).findByJobId(anyString());
+    }
+
+    @Test
+    void testUploadLogs_WithEmptyJobId_ReturnsFalse() {
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                "", "pipeline", 1, "test", "job", "output", "");
+
+        // Then
+        assertFalse(result);
+        // Verify no database operations
+        verify(jobExecutionRepository, never()).findByJobId(anyString());
+    }
+
+    @Test
+    void testUploadLogs_WithNullPipelineName_ReturnsFalse() {
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                "job-123", null, 1, "test", "job", "output", "");
+
+        // Then
+        assertFalse(result);
+        // Verify no MINIO operations (validation happens before upload)
+    }
+
+    @Test
+    void testUploadLogs_WithNullRunNo_ReturnsFalse() {
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                "job-123", "pipeline", null, "test", "job", "output", "");
+
+        // Then
+        assertFalse(result);
+        // Verify no MINIO operations (validation happens before upload)
+    }
+
+    @Test
+    void testUploadLogs_WithSpecialCharactersInPath_SanitizesPath() throws Exception {
+        // Given
+        String jobId = "test-job-special";
+        String pipelineName = "pipeline/with/slashes";
+        String stageName = "stage with spaces";
+        String jobName = "job@with#special$chars";
+        String stdout = "Output";
+
+        JobExecution jobExecution = createTestJobExecution(jobId, pipelineName, 1, stageName, jobName);
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, pipelineName, 1, stageName, jobName, stdout, "");
+
+        // Then
+        assertTrue(result);
+        
+        // Verify path was sanitized (special characters replaced with underscores, but "/" is kept)
+        ArgumentCaptor<PutObjectArgs> putObjectCaptor = ArgumentCaptor.forClass(PutObjectArgs.class);
+        verify(minioClient, times(1)).putObject(putObjectCaptor.capture());
+        
+        String objectPath = putObjectCaptor.getValue().object();
+        // Path separators "/" are valid and should be kept
+        assertThat(objectPath).contains("/"); // Path separators are valid
+        // Special characters should be replaced with underscores
+        assertThat(objectPath).doesNotContain("@");
+        assertThat(objectPath).doesNotContain("#");
+        assertThat(objectPath).doesNotContain("$");
+        assertThat(objectPath).contains("_"); // Special chars should be replaced
+    }
+
+    @Test
+    void testUploadLogs_WithVeryLargeLog_HandlesCorrectly() throws Exception {
+        // Given
+        String jobId = "test-job-large";
+        // Create a large log (1MB of text)
+        StringBuilder largeLog = new StringBuilder();
+        for (int i = 0; i < 100000; i++) {
+            largeLog.append("This is a test line ").append(i).append("\n");
+        }
+        String stdout = largeLog.toString();
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, "");
+
+        // Then
+        assertTrue(result);
+        
+        // Verify upload was called with large content
+        ArgumentCaptor<PutObjectArgs> putObjectCaptor = ArgumentCaptor.forClass(PutObjectArgs.class);
+        verify(minioClient, times(1)).putObject(putObjectCaptor.capture());
+        
+        PutObjectArgs args = putObjectCaptor.getValue();
+        // Verify the stream was provided (content length is set via stream length parameter)
+        assertThat(args).isNotNull();
+        // The actual content length is passed as a parameter, not accessible via getter
+        // We verify the upload was called, which means large content was handled
+    }
+
+    @Test
+    void testUploadLogs_WithUnicodeCharacters_HandlesCorrectly() throws Exception {
+        // Given
+        String jobId = "test-job-unicode";
+        String stdout = "Unicode test: Café résumé naïve 🚀 émojis";
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, "");
+
+        // Then
+        assertTrue(result);
+        verify(minioClient, times(1)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadLogs_UsingJobId_RetrievesJobExecution() throws Exception {
+        // Given
+        String jobId = "test-job-retrieve";
+        String stdout = "Output";
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
+        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                .thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.findByJobId(jobId))
+                .thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(jobId, stdout, "");
+
+        // Then
+        assertTrue(result);
+        verify(jobExecutionRepository, times(1)).findByJobIdWithDetails(jobId);
+        verify(minioClient, times(1)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadLogs_UsingJobId_WithJobNotFound_ReturnsFalse() {
+        // Given
+        String jobId = "non-existent";
+        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                .thenReturn(Optional.empty());
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(jobId, "output", "");
+
+        // Then
+        assertFalse(result);
+        // Verify no database update occurred
+        verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+    }
+
+    @Test
+    void testUploadLogs_UsingJobId_WithNullRunNo_ReturnsFalse() {
+        // Given
+        String jobId = "test-job-null-runno";
+        
+        // Create job execution without runNo (null pipeline execution)
+        JobExecution jobExecution = new JobExecution();
+        jobExecution.setJobId(jobId);
+        jobExecution.setPipelineName("pipeline");
+        jobExecution.setStageName("test");
+        jobExecution.setJobName("job");
+        StageExecution stageExecution = new StageExecution();
+        stageExecution.setPipelineExecution(null); // Null pipeline execution
+        jobExecution.setStageExecution(stageExecution);
+
+        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                .thenReturn(Optional.of(jobExecution));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(jobId, "output", "");
+
+        // Then
+        assertFalse(result);
+        // Verify no database update occurred
+        verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+    }
+
+    @Test
+    void testUploadLogs_WithMinioConnectionError_ReturnsFalse() throws Exception {
+        // Given
+        String jobId = "test-job-conn-error";
+        String stdout = "Output";
+
+        // Note: The overloaded method uploadLogs(jobId, pipelineName, runNo, stageName, jobName, stdout, stderr)
+        // doesn't query the database, so no need to mock findByJobId
+
+        // Mock connection error
+        doAnswer(invocation -> {
+            throw new RuntimeException("Connection refused");
+        }).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(
+                jobId, "pipeline", 1, "test", "job", stdout, "");
+
+        // Then
+        assertFalse(result);
+        verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+    }
+}
+

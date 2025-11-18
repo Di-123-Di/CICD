@@ -17,21 +17,9 @@
 
 | Task | Weight | Assigned |
 |------|--------|----------|
-| [[Integration] Integrate Complete Workflow with RabbitMQ and Database](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[Testing] End-to-end tests for complete pipeline execution with RabbitMQ and PostgreSQL integration](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
+| [[Integration] Integrate Complete Workflow with RabbitMQ and Database](https://github.com/CS7580-SEA-2025/tb-cicd/issues/46) | M | @Di-123-Di |
+| [[Testing] End-to-end tests for complete pipeline execution with RabbitMQ and PostgreSQL integration](https://github.com/CS7580-SEA-2025/tb-cicd/issues/47) | M | @Di-123-Di |
 
-## New tasks
-
-| Task | Weight | Assigned |
-|------|--------|----------|
-| [[CLI] Implement Report Command with Database Integration](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[Database] Complete Git Metadata Integration](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Testing] Complete Quality Checks for Beta Release](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[CLI] Implement Report Command Views and Formatting](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[Integration] Complete End-to-End Testing with Report Command](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[Documentation] Update Documentation for Beta Release](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
-| [[Testing] Validate Complete System Integration](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[Documentation] Create Week 5 Weekly Report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
 
 ## What worked this week?
 

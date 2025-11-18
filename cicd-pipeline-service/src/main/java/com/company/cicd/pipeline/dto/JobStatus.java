@@ -14,7 +14,7 @@ public class JobStatus {
      * Enum representing the status of a job execution.
      */
     public enum Status {
-        PENDING, RUNNING, SUCCESS, FAILED
+        PENDING, RUNNING, SUCCESS, FAILED, SKIPPED
     }
 
     @JsonProperty("jobId")

@@ -305,6 +305,7 @@ git stash
 
 This guide covers local development with Docker Compose. For Kubernetes (Minikube) deployment, see:
 - **[deploy/minikube/README.md](deploy/minikube/README.md)** - Complete Minikube deployment guide with DinD sidecar, local PostgreSQL/RabbitMQ configuration, and verification steps
+- **[deploy/minikube/Test-Guide.md](deploy/minikube/Test-Guide.md)** - Step-by-step testing guide for Minikube deployment with MINIO log storage
 
 ## Related Guides
 

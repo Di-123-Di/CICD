@@ -13,6 +13,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -398,6 +399,60 @@ class JobExecutorServiceClientTest {
         assertThrows(IOException.class, () -> {
             jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
         });
+    }
+
+    @Test
+    void testSubmitJob_WithVolumeMounts() throws IOException {
+        // Test branch: job.getVolumeMounts() != null && !job.getVolumeMounts().isEmpty()
+        // Given
+        JobExecutionRequest job = createTestJobRequest();
+        Map<String, String> volumeMounts = new HashMap<>();
+        volumeMounts.put("/host/path", "/container/path");
+        job.setVolumeMounts(volumeMounts);
+        String workingDirectory = "/workspace";
+        String jobId = "test-job-123";
+
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId(jobId);
+        mockResponse.setStatus(com.company.cicd.common.dto.common.JobStatus.SUCCESS);
+
+        ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
+
+        when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
+            .thenReturn(responseEntity);
+
+        // When
+        String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
+
+        // Then
+        assertEquals(jobId, result);
+        verify(restTemplate).postForEntity(anyString(), any(), eq(JobExecutionResponse.class));
+    }
+
+    @Test
+    void testSubmitJob_WithEmptyVolumeMounts() throws IOException {
+        // Test branch: job.getVolumeMounts() != null && isEmpty()
+        // Given
+        JobExecutionRequest job = createTestJobRequest();
+        job.setVolumeMounts(new HashMap<>()); // Empty map
+        String workingDirectory = "/workspace";
+        String jobId = "test-job-123";
+
+        JobExecutionResponse mockResponse = new JobExecutionResponse();
+        mockResponse.setJobId(jobId);
+        mockResponse.setStatus(com.company.cicd.common.dto.common.JobStatus.SUCCESS);
+
+        ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
+
+        when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
+            .thenReturn(responseEntity);
+
+        // When
+        String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
+
+        // Then
+        assertEquals(jobId, result);
+        verify(restTemplate).postForEntity(anyString(), any(), eq(JobExecutionResponse.class));
     }
 
     // Helper method

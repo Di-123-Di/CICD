@@ -142,14 +142,14 @@ public class VerifyCommand implements Runnable {
     /**
      * Verifies a single pipeline configuration file.
      *
-     * @param filePath the path to the file to verify
+     * @param filePathToVerify the path to the file to verify
      * @return the exit code (0 for success, 1 for failure)
      */
-    private int verifySingleFile(Path filePath) {
-        String filename = filePath.toString();
+    private int verifySingleFile(Path filePathToVerify) {
+        String filename = filePathToVerify.toString();
 
         if (verbose) {
-            printVerboseInfo("Verifying pipeline configuration file: " + filePath);
+            printVerboseInfo("Verifying pipeline configuration file: " + filePathToVerify);
         }
 
         // Parse the YAML file with location information
@@ -164,7 +164,7 @@ public class VerifyCommand implements Runnable {
         // Extract job positions for better error reporting
         String yamlContent;
         try {
-            yamlContent = new String(Files.readAllBytes(filePath), java.nio.charset.StandardCharsets.UTF_8);
+            yamlContent = new String(Files.readAllBytes(filePathToVerify), java.nio.charset.StandardCharsets.UTF_8);
         } catch (java.io.IOException e) {
             System.err.println(colorize("Error: Failed to read file: " + e.getMessage(), Ansi.Color.RED));
             return 1;
@@ -287,9 +287,9 @@ public class VerifyCommand implements Runnable {
         for (Map.Entry<String, List<Path>> entry : pipelineNames.entrySet()) {
             if (entry.getValue().size() > 1) {
                 String pipelineName = entry.getKey();
-                for (Path filePath : entry.getValue()) {
+                for (Path duplicateFilePath : entry.getValue()) {
                     ValidationError error = new ValidationError(
-                            filePath.toString(), 1, 1,
+                            duplicateFilePath.toString(), 1, 1,
                             "duplicate pipeline name `" + pipelineName + "`",
                             ValidationError.ErrorType.DUPLICATE_NAME);
                     allErrors.add(error);
@@ -320,7 +320,14 @@ public class VerifyCommand implements Runnable {
         try (Stream<Path> paths = Files.walk(directoryPath)) {
             paths.filter(Files::isRegularFile)
                     .filter(path -> {
-                        String fileName = path.getFileName().toString().toLowerCase();
+                        // Use Locale.ROOT for case conversion to avoid i18n issues
+                        java.nio.file.Path fileNamePath = path.getFileName();
+                        String fileName;
+                        if (fileNamePath != null) {
+                            fileName = fileNamePath.toString().toLowerCase(java.util.Locale.ROOT);
+                        } else {
+                            fileName = "";
+                        }
                         return fileName.endsWith(".yaml") || fileName.endsWith(".yml");
                     })
                     .forEach(yamlFiles::add);

@@ -85,7 +85,9 @@ public class JobMessagePublisher {
             if (!success && attempts < maxRetries) {
                 logger.warn("Failed to publish job message, retrying... attempt={}/{}", attempts, maxRetries);
                 try {
-                    Thread.sleep(RETRY_DELAY_MS * attempts); // Exponential backoff
+                    // Cast to long to avoid integer multiplication overflow
+                    long delayMs = (long) RETRY_DELAY_MS * attempts; // Exponential backoff
+                    Thread.sleep(delayMs);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     logger.error("Interrupted while waiting for retry", e);
