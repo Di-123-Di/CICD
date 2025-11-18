@@ -6,6 +6,7 @@ Guide for running tests on the CI/CD system itself (unit tests, integration test
 - [GETTING_STARTED.md](GETTING_STARTED.md) - Run your first pipeline
 - [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Solve common issues
 - [ADVANCED.md](ADVANCED.md) - VM-specific testing setup
+- [deploy/minikube/Test-Guide.md](deploy/minikube/Test-Guide.md) - Minikube deployment testing guide
 
 ## Types of Tests
 

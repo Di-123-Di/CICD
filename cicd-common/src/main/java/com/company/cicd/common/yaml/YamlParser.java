@@ -52,7 +52,12 @@ public class YamlParser {
     public YamlParser(ObjectMapper yamlMapper) {
         // Create a defensive copy to avoid exposing internal representation
         this.yamlMapper = yamlMapper.copy();
-        this.yamlFactory = (YAMLFactory) this.yamlMapper.getFactory();
+        com.fasterxml.jackson.core.JsonFactory factory = this.yamlMapper.getFactory();
+        if (factory instanceof YAMLFactory) {
+            this.yamlFactory = (YAMLFactory) factory;
+        } else {
+            throw new IllegalArgumentException("ObjectMapper must use YAMLFactory, but got: " + factory.getClass().getName());
+        }
     }
     
     /**

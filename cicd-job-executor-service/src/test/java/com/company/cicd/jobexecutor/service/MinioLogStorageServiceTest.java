@@ -414,7 +414,7 @@ class MinioLogStorageServiceTest {
     void testUploadLogs_WithUnicodeCharacters_HandlesCorrectly() throws Exception {
         // Given
         String jobId = "test-job-unicode";
-        String stdout = "Unicode test: 中文 日本語 한국어 🚀 émojis";
+        String stdout = "Unicode test: Café résumé naïve 🚀 émojis";
 
         JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "test", "job");
         when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));

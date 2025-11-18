@@ -30,7 +30,8 @@ public class MinioLogStorageService {
     private final JobExecutionRepository jobExecutionRepository;
     private final MinioClient minioClient;
     private final String bucketName;
-    private final String minioEndpoint;
+    @SuppressWarnings("unused")
+    private final String minioEndpoint; // Used for logging and potential future use
     private final String minioPublicEndpoint;
 
     @Autowired
@@ -261,9 +262,12 @@ public class MinioLogStorageService {
      */
     private String buildFullLogUrl(String logPathPrefix) {
         // Remove trailing slash if present
-        String cleanPath = logPathPrefix.endsWith("/") 
-                ? logPathPrefix.substring(0, logPathPrefix.length() - 1) 
-                : logPathPrefix;
+        String cleanPath;
+        if (logPathPrefix.endsWith("/")) {
+            cleanPath = logPathPrefix.substring(0, logPathPrefix.length() - 1);
+        } else {
+            cleanPath = logPathPrefix;
+        }
         
         // Build full URL using public endpoint (accessible from browser)
         // MINIO_PUBLIC_ENDPOINT defaults to MINIO_ENDPOINT if not set

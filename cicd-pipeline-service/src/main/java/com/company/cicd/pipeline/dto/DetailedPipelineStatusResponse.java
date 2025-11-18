@@ -67,11 +67,18 @@ public class DetailedPipelineStatusResponse {
     }
 
     public List<StageStatus> getStages() {
-        return stages;
+        if (stages == null) {
+            return new ArrayList<>();
+        }
+        return new ArrayList<>(stages);
     }
 
     public void setStages(List<StageStatus> stages) {
-        this.stages = stages;
+        if (stages == null) {
+            this.stages = new ArrayList<>();
+        } else {
+            this.stages = new ArrayList<>(stages);
+        }
     }
 
     /**
@@ -112,11 +119,18 @@ public class DetailedPipelineStatusResponse {
         }
 
         public List<JobStatus> getJobs() {
-            return jobs;
+            if (jobs == null) {
+                return new ArrayList<>();
+            }
+            return new ArrayList<>(jobs);
         }
 
         public void setJobs(List<JobStatus> jobs) {
-            this.jobs = jobs;
+            if (jobs == null) {
+                this.jobs = new ArrayList<>();
+            } else {
+                this.jobs = new ArrayList<>(jobs);
+            }
         }
     }
 

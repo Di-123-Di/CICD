@@ -165,28 +165,21 @@ public class RabbitMQJobProcessor {
                 return true;
             } else {
                 String status = response.getStatus().toString();
+                String reason = "Job execution failed or returned unexpected status: " + status;
                 logger.warn("Job execution failed or returned unexpected status: jobId={}, status={}",
                            jobRequest.getJobId(), status);
                 
-                // Mark stage and pipeline as failed
-                // This will cause all subsequent jobs from this pipeline to be skipped
-                // Those jobs will be removed from the queue when processed
-                markStageAsFailed(jobRequest.getPipelineName(), jobRequest.getStage());
-                markPipelineAsFailed(jobRequest.getPipelineName());
+                // Mark job, stage, and pipeline as failed
+                markJobAsFailed(jobRequest, reason);
                 
                 logger.warn("Pipeline marked as failed, all remaining jobs will be removed from queue: pipeline={}",
                            jobRequest.getPipelineName());
                 
-                // Update database status for failed job
+                // Trigger immediate status check for pipeline
                 try {
-                    jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "FAILED", 
-                                                         TimeUtil.now());
-                    logger.info("Updated database status for failed job: {}", jobRequest.getJobId());
-                    
-                    // Trigger immediate status check for pipeline
                     triggerPipelineStatusCheck(jobRequest.getPipelineName());
                 } catch (Exception e) {
-                    logger.error("Failed to update database status for job: {}", jobRequest.getJobId(), e);
+                    logger.error("Failed to trigger pipeline status check: {}", jobRequest.getPipelineName(), e);
                 }
                 
                 return false;
@@ -195,22 +188,18 @@ public class RabbitMQJobProcessor {
             logger.error("Error processing job request: jobId={}, error={}", 
                         jobRequest.getJobId(), e.getMessage(), e);
             
-            // Mark stage and pipeline as failed
-            // This will cause all subsequent jobs from this pipeline to be skipped
-            // Those jobs will be removed from the queue when processed
-            markStageAsFailed(jobRequest.getPipelineName(), jobRequest.getStage());
-            markPipelineAsFailed(jobRequest.getPipelineName());
+            // Mark job, stage, and pipeline as failed due to exception
+            String reason = "Exception during job execution: " + e.getMessage();
+            markJobAsFailed(jobRequest, reason);
             
             logger.warn("Pipeline marked as failed due to exception, all remaining jobs will be removed from queue: pipeline={}",
                        jobRequest.getPipelineName());
             
-            // Update database status for failed job due to exception
+            // Trigger immediate status check for pipeline
             try {
-                jobStatusUpdateService.updateJobStatus(jobRequest.getJobId(), "FAILED", 
-                                                     TimeUtil.now());
-                logger.info("Updated database status for job failed due to exception: {}", jobRequest.getJobId());
-            } catch (Exception dbException) {
-                logger.error("Failed to update database status for job: {}", jobRequest.getJobId(), dbException);
+                triggerPipelineStatusCheck(jobRequest.getPipelineName());
+            } catch (Exception statusException) {
+                logger.error("Failed to trigger pipeline status check: {}", jobRequest.getPipelineName(), statusException);
             }
             
             return false;
@@ -412,7 +401,8 @@ public class RabbitMQJobProcessor {
 
     /**
      * Marks a job as failed with a specific reason.
-     * This method is used for actual job execution failures.
+     * This method handles job failures by updating the job status, marking the stage and pipeline as failed,
+     * and publishing status updates. This will cause all subsequent jobs from this pipeline to be skipped.
      *
      * @param jobRequest the job execution request
      * @param reason the failure reason

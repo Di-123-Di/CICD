@@ -9,7 +9,6 @@ import com.company.cicd.database.repository.PipelineExecutionRepository;
 import com.company.cicd.database.repository.StageExecutionRepository;
 import com.company.cicd.pipeline.dto.LogLinksResponse;
 import com.company.cicd.pipeline.dto.ReportResponse;
-import com.company.cicd.pipeline.service.LogService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

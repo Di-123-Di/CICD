@@ -123,6 +123,11 @@ public class JobExecutorServiceClient {
                 throw new IOException("Failed to submit job to Job Executor Service");
             }
 
+        } catch (RuntimeException e) {
+            // Wrap RuntimeException from RestTemplate as IOException
+            // This is expected when RestTemplate fails (e.g., connection refused)
+            logger.error("Error submitting job to Job Executor Service", e);
+            throw new IOException("Error communicating with Job Executor Service: " + e.getMessage(), e);
         } catch (Exception e) {
             logger.error("Error submitting job to Job Executor Service", e);
             throw new IOException("Error communicating with Job Executor Service: " + e.getMessage(), e);
@@ -140,6 +145,11 @@ public class JobExecutorServiceClient {
                     JOB_EXECUTOR_BASE_URL + "/api/jobs/health",
                     String.class);
             return response.getStatusCode().is2xxSuccessful();
+        } catch (RuntimeException e) {
+            // For health check, catch RuntimeException and return false
+            // This is expected when the service is not available (e.g., connection refused)
+            logger.warn("Job Executor Service is not available: {}", e.getMessage());
+            return false;
         } catch (Exception e) {
             logger.warn("Job Executor Service is not available: {}", e.getMessage());
             return false;

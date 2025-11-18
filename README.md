@@ -18,6 +18,7 @@ A comprehensive Java-based CI/CD pipeline system with CLI validation, microservi
 - Docker (for job execution)
 - PostgreSQL 15+
 - RabbitMQ 3.12+
+- MINIO (for log storage, optional - defaults to localhost:9000)
 
 ### Installation
 ```bash
@@ -70,6 +71,8 @@ cicd report --pipeline "My Pipeline"
 - **Circular Dependency Detection**: Prevents infinite loops
 - **Real-time Status Tracking**: Live updates during execution
 - **Error Handling**: Comprehensive error reporting and recovery
+- **Log Storage**: Persistent log storage in MINIO object storage for both successful and failed jobs
+- **Log Access**: Multiple ways to access logs - via CLI reports, REST API, or MINIO console
 
 ## 🏗️ Architecture
 
@@ -79,6 +82,7 @@ cicd report --pipeline "My Pipeline"
 - **Job Executor Service**: Executes individual jobs in Docker containers (port 8082)
 - **RabbitMQ**: Message broker for asynchronous communication between services (port 5672)
 - **PostgreSQL**: Database for persisting pipeline executions, job status, and reports (port 5432)
+- **MINIO**: Object storage for persistent job execution logs (ports 9000, 9001)
 
 ## 📖 Usage Guide
 
@@ -172,12 +176,41 @@ cicd report --pipeline "My Pipeline" -v
 
 **Report Features:**
 - **Colorized Output**: Syntax-highlighted YAML reports with status colors
-- **Status Indicators**: Visual status indicators (SUCCESS, FAILED, RUNNING, PENDING)
+- **Status Indicators**: Visual status indicators (SUCCESS, FAILED, RUNNING, PENDING, SKIPPED)
 - **Git Information**: Branch, commit hash, and repository details
 - **Timing Information**: Start and end times for executions
 - **Dependency Tracking**: Job dependency relationships and execution order
+- **Log Links**: Direct access to job execution logs via MINIO URLs
 
-### 5. Git Validation
+### 5. Accessing Job Logs
+
+The system provides multiple ways to access job execution logs:
+
+**Via CLI Report:**
+```bash
+# Reports automatically include log links for each job
+cicd report --pipeline "My Pipeline" --run 1
+# Output includes: logs: http://localhost:9000/cicd-logs/logs/...
+```
+
+**Via REST API:**
+```bash
+# Get log links for a specific job
+curl http://localhost:8080/api/pipelines/My-Pipeline/runs/1/stages/build/jobs/compile/logs
+# Returns: {"stdout_url": "...", "stderr_url": "..."}
+```
+
+**Via MINIO Console:**
+- Open http://localhost:9001 in your browser
+- Navigate to the `cicd-logs` bucket
+- Browse to `logs/{pipelineName}/{runNo}/{stageName}/{jobName}/`
+
+**Log Storage:**
+- Logs are stored in MINIO object storage, persisting even after job containers are terminated
+- Both stdout and stderr are captured for all jobs (successful and failed)
+- Logs are accessible via direct URLs for easy debugging
+
+### 6. Git Validation
 
 The `run` command includes comprehensive Git validation:
 
@@ -460,6 +493,10 @@ stages:
 - **[TESTING.md](TESTING.md)** - Run tests on the system
 - **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)** - Solve common issues  
 - **[ADVANCED.md](ADVANCED.md)** - VM-specific troubleshooting and advanced setup
+
+**Minikube Deployment**:
+- **[deploy/minikube/README.md](deploy/minikube/README.md)** - Complete Minikube deployment guide
+- **[deploy/minikube/Test-Guide.md](deploy/minikube/Test-Guide.md)** - Step-by-step testing guide for Minikube deployment
 
 **Note for Ubuntu VMs**: See [INSTALLATION.md](INSTALLATION.md#ubuntu-debian-vm-or-native) for detailed Ubuntu installation steps.
 

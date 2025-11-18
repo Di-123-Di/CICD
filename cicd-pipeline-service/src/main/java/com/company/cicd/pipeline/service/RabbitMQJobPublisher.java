@@ -66,6 +66,7 @@ public class RabbitMQJobPublisher {
             for (JobExecutionRequest jobRequest : jobs) {
                 String jobId = publishJob(executionId, pipelineName, runNumber, jobRequest, 
                                         workingDirectory, gitMetadata);
+                // publishJob returns null if it fails, so only add non-null job IDs
                 if (jobId != null) {
                     publishedJobIds.add(jobId);
                 }
@@ -77,6 +78,10 @@ public class RabbitMQJobPublisher {
             logger.info("Successfully published {} jobs to RabbitMQ for execution: {}", 
                        publishedJobIds.size(), executionId);
             
+        } catch (RuntimeException e) {
+            // For publish operations, catch RuntimeException and log
+            // This allows the operation to continue even if some jobs fail to publish
+            logger.error("Failed to publish jobs to RabbitMQ for execution: {}", executionId, e);
         } catch (Exception e) {
             logger.error("Failed to publish jobs to RabbitMQ for execution: {}", executionId, e);
         }
@@ -216,6 +221,11 @@ public class RabbitMQJobPublisher {
             logger.info("Published job {} to RabbitMQ for execution: {}", jobId, executionId);
             return jobId;
             
+        } catch (RuntimeException e) {
+            // For publish operations, catch RuntimeException and return null
+            // This allows the caller to handle the error gracefully
+            logger.error("Failed to publish job to RabbitMQ for execution: {}", executionId, e);
+            return null;
         } catch (Exception e) {
             logger.error("Failed to publish job to RabbitMQ for execution: {}", executionId, e);
             return null;
@@ -294,6 +304,11 @@ public class RabbitMQJobPublisher {
             logger.info("Published job {} to RabbitMQ for execution: {}", jobId, executionId);
             return jobId;
             
+        } catch (RuntimeException e) {
+            // For publish operations, catch RuntimeException and return null
+            // This allows the caller to handle the error gracefully
+            logger.error("Failed to publish job to RabbitMQ for execution: {}", executionId, e);
+            return null;
         } catch (Exception e) {
             logger.error("Failed to publish job to RabbitMQ for execution: {}", executionId, e);
             return null;
@@ -390,6 +405,9 @@ public class RabbitMQJobPublisher {
             
             return true;
             
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
+            throw e;
         } catch (Exception e) {
             logger.error("Error processing job status message: {}", statusMessage, e);
             return false;
@@ -508,6 +526,11 @@ public class RabbitMQJobPublisher {
                 logger.warn("Failed to clear failure tracking in Job Executor Service for pipeline: {}, status: {}", 
                            pipelineName, response.getStatusCode());
             }
+        } catch (RuntimeException e) {
+            // For cleanup operations, catch RuntimeException and log
+            // This allows the operation to complete even if cleanup fails
+            logger.warn("Error clearing failure tracking in Job Executor Service for pipeline: {}, error: {}", 
+                       pipelineName, e.getMessage());
         } catch (Exception e) {
             logger.warn("Error clearing failure tracking in Job Executor Service for pipeline: {}, error: {}", 
                        pipelineName, e.getMessage());
