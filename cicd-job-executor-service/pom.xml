@@ -266,7 +266,7 @@
                         <goals>
                             <goal>check</goal>
                         </goals>
-                        <configuration combine.self="override">
+                        <configuration>
                             <rules>
                                 <rule>
                                     <element>PACKAGE</element>

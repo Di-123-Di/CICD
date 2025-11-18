@@ -6,8 +6,10 @@ on:
     types: [ opened, synchronize, reopened ]
     paths-ignore:
       - '**/*.md'
+      - '**/*.MD'
       - 'dev-docs/**'
       - 'docs/**'
+      - 'deploy/**/*.md'
       - 'LICENSE'
       - 'CHANGELOG.md'
       - 'CONTRIBUTING.md'
