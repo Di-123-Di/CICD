@@ -273,8 +273,11 @@ public class RunCommand implements Runnable {
                             pipelineName.equals(result.getResult().getName())) {
                         return file.toPath();
                     }
+                } catch (RuntimeException e) {
+                    // Re-throw RuntimeException as-is
+                    throw e;
                 } catch (Exception e) {
-                    // Skip files that can't be parsed
+                    // Skip files that can't be parsed (checked exceptions)
                     if (verbose) {
                         printVerboseInfo("Skipping unparseable file: " + file.getName());
                     }
@@ -383,12 +386,18 @@ public class RunCommand implements Runnable {
 
             String status = response.getStatus();
             Integer runNumber = response.getRunNumber();
-            String pipelineName = response.getPipelineName();
+            String responsePipelineName = response.getPipelineName();
 
             // Check if the request was successful
             if ("FAILED".equals(status) || "ERROR".equals(status)) {
                 // Request error - report the error and exit
-                System.err.println(colorize("Error: " + (response.getMessage() != null ? response.getMessage() : "Pipeline execution failed"), Ansi.Color.RED));
+                String errorMessage;
+                if (response.getMessage() != null) {
+                    errorMessage = response.getMessage();
+                } else {
+                    errorMessage = "Pipeline execution failed";
+                }
+                System.err.println(colorize("Error: " + errorMessage, Ansi.Color.RED));
                 if (verbose && response.getMessage() != null) {
                     System.err.println(colorize("Details: " + response.getMessage(), Ansi.Color.RED));
                 }
@@ -397,8 +406,8 @@ public class RunCommand implements Runnable {
 
             // For successful requests, output the run number in the required format
             // Format: "<PipelineName> run: <runNumber>"
-            if (runNumber != null && pipelineName != null) {
-                System.out.println(pipelineName + " run: " + runNumber);
+            if (runNumber != null && responsePipelineName != null) {
+                System.out.println(responsePipelineName + " run: " + runNumber);
                 return 0;
             } else {
                 // Internal error - request was valid but system error occurred
@@ -502,15 +511,30 @@ public class RunCommand implements Runnable {
 
             if (verbose) {
                 printVerboseInfo("Current Git state:");
-                String branchDisplay = (currentBranch != null) ? currentBranch : "N/A";
-                String commitDisplay = (currentCommit != null) ? currentCommit : "N/A";
+                String branchDisplay;
+                if (currentBranch != null) {
+                    branchDisplay = currentBranch;
+                } else {
+                    branchDisplay = "N/A";
+                }
+                String commitDisplay;
+                if (currentCommit != null) {
+                    commitDisplay = currentCommit;
+                } else {
+                    commitDisplay = "N/A";
+                }
                 printVerboseInfo("  Branch: " + branchDisplay);
                 printVerboseInfo("  Commit: " + commitDisplay);
                 
                 // Also get repository URL for consistency
                 try {
                     String repoUrl = GitUtil.getRepositoryUrl(workingDirectory);
-                    String repoDisplay = (repoUrl != null) ? repoUrl : "N/A";
+                    String repoDisplay;
+                    if (repoUrl != null) {
+                        repoDisplay = repoUrl;
+                    } else {
+                        repoDisplay = "N/A";
+                    }
                     printVerboseInfo("  Repository: " + repoDisplay);
                 } catch (IOException e) {
                     // Repository URL is optional, just skip if unavailable
@@ -644,10 +668,10 @@ public class RunCommand implements Runnable {
      * @param gitRepo the Git repository URL
      * @param gitBranch the Git branch name (optional)
      * @param gitHash the Git commit hash (optional)
-     * @param verbose whether to print verbose information
+     * @param verboseOutput whether to print verbose information
      */
     private void injectGitCloneIfNeeded(List<JobExecutionRequest> jobRequests, String gitRepo, String gitBranch,
-            String gitHash, boolean verbose) {
+            String gitHash, boolean verboseOutput) {
         if (jobRequests == null || jobRequests.isEmpty()) {
             return;
         }
@@ -656,7 +680,7 @@ public class RunCommand implements Runnable {
             // Skip if job has volumeMounts configured
             Map<String, String> volumeMounts = job.getVolumeMounts();
             if (volumeMounts != null && !volumeMounts.isEmpty()) {
-                if (verbose) {
+                if (verboseOutput) {
                     printVerboseInfo("Job '" + job.getJobName() + "' has volumeMounts, skipping git clone injection");
                 }
                 continue;
@@ -668,7 +692,7 @@ public class RunCommand implements Runnable {
                 boolean hasGitClone = script.stream()
                         .anyMatch(line -> line != null && (line.contains("git clone") || line.contains("git-clone")));
                 if (hasGitClone) {
-                    if (verbose) {
+                    if (verboseOutput) {
                         printVerboseInfo("Job '" + job.getJobName() + "' already has git clone, skipping injection");
                     }
                     continue;
@@ -712,7 +736,7 @@ public class RunCommand implements Runnable {
             
             job.setScript(newScript);
             
-            if (verbose) {
+            if (verboseOutput) {
                 printVerboseInfo("Injected git clone for job '" + job.getJobName() + "'");
             }
         }

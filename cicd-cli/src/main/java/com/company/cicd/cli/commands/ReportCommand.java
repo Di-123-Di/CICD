@@ -266,7 +266,7 @@ public class ReportCommand implements Runnable {
      * @return the color for the status
      */
     Ansi.Color getStatusColor(String status) {
-        switch (status.toLowerCase()) {
+        switch (status.toLowerCase(java.util.Locale.ROOT)) {
             case "success":
                 return Ansi.Color.GREEN;
             case "failed":

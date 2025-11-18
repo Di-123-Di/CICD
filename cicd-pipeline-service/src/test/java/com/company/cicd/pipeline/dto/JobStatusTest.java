@@ -265,7 +265,8 @@ class JobStatusTest {
                 JobStatus.Status.PENDING,
                 JobStatus.Status.RUNNING,
                 JobStatus.Status.SUCCESS,
-                JobStatus.Status.FAILED
+                JobStatus.Status.FAILED,
+                JobStatus.Status.SKIPPED
         );
     }
 

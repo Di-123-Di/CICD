@@ -101,14 +101,34 @@ public class JobController {
             }
 
             // Add job to queue for sequential execution
-            jobQueue.offer(request);
+            boolean offered = jobQueue.offer(request);
+            if (!offered) {
+                logger.warn("Failed to add job to queue (queue may be full), jobId: {}", request.getJobId());
+                JobExecutionResponse errorResponse = new JobExecutionResponse();
+                errorResponse.setJobId(request.getJobId());
+                errorResponse.setStatus(JobStatus.FAILED);
+                errorResponse.setMessage("Failed to queue job - queue is full");
+                return ResponseEntity.status(503).body(errorResponse);
+            }
 
             // Track job as seen (not completed yet) for unit-test mode without DB
             jobCompletion.put(request.getJobId(), false);
 
             // Start sequential processing if not already running
             if (isProcessing.compareAndSet(false, true)) {
-                sequentialExecutor.submit(this::processJobsSequentially);
+                try {
+                    sequentialExecutor.submit(this::processJobsSequentially);
+                } catch (java.util.concurrent.RejectedExecutionException e) {
+                    logger.error("Failed to submit job processing task - executor may be shut down", e);
+                    // Remove job from queue since we can't process it
+                    jobQueue.remove(request);
+                    jobCompletion.remove(request.getJobId());
+                    JobExecutionResponse errorResponse = new JobExecutionResponse();
+                    errorResponse.setJobId(request.getJobId());
+                    errorResponse.setStatus(JobStatus.FAILED);
+                    errorResponse.setMessage("Failed to start job processing");
+                    return ResponseEntity.status(503).body(errorResponse);
+                }
             }
 
             // Return immediate response

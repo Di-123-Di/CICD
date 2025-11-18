@@ -139,6 +139,8 @@ public class GitUtil {
      * @return the Git repository, or null if not found
      * @throws IOException if there's an error accessing the Git repository
      */
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings(value = "BC_UNCONFIRMED_CAST_OF_RETURN_VALUE", 
+            justification = "FileRepositoryBuilder.build() returns Repository, not BaseRepositoryBuilder. This is a false positive.")
     private static Repository getRepository(Path workingDirectory) throws IOException {
         try {
             // First try to find .git starting from workingDirectory and searching up
@@ -149,6 +151,9 @@ public class GitUtil {
 
             // Build repository from the found .git directory
             FileRepositoryBuilder builder = new FileRepositoryBuilder();
+            // Note: build() returns Repository, which is the correct type
+            // The BC_UNCONFIRMED_CAST warning is a false positive - FileRepositoryBuilder.build() 
+            // is designed to return Repository, not BaseRepositoryBuilder
             Repository repository = builder
                     .setGitDir(gitDir.toFile())
                     .build();

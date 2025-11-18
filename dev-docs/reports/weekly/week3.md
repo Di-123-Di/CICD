@@ -17,18 +17,6 @@
 
 *No carry over tasks for Week 3*
 
-## New tasks
-
-| Task | Weight | Assigned |
-|------|--------|----------|
-| [[Storage] Design and implement execution history data model](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[Storage] Implement local storage for pipeline/stage/job execution records](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @linmengl28 |
-| [[CLI] Implement report command structure and argument parsing](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[CLI] Implement report views: pipeline and run reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[CLI] Implement report views: stage and job reports](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
-| [[Integration] Wire CLI report command with storage backend](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @Di-123-Di |
-| [[Testing] Add end-to-end tests for full pipeline execution flow](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | M | @Di-123-Di |
-| [[Documentation] Update README and create Week 4 weekly report](https://github.com/CS7580-SEA-2025/tb-cicd/issues/TBD) | S | @linmengl28 |
 
 ## What worked this week?
 

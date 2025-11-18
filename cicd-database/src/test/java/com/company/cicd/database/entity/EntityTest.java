@@ -19,21 +19,24 @@ public class EntityTest {
         assertThat(ExecutionStatus.RUNNING).isNotNull();
         assertThat(ExecutionStatus.SUCCESS).isNotNull();
         assertThat(ExecutionStatus.FAILED).isNotNull();
+        assertThat(ExecutionStatus.SKIPPED).isNotNull();
 
         // Test enum valueOf
         assertThat(ExecutionStatus.valueOf("PENDING")).isEqualTo(ExecutionStatus.PENDING);
         assertThat(ExecutionStatus.valueOf("RUNNING")).isEqualTo(ExecutionStatus.RUNNING);
         assertThat(ExecutionStatus.valueOf("SUCCESS")).isEqualTo(ExecutionStatus.SUCCESS);
         assertThat(ExecutionStatus.valueOf("FAILED")).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(ExecutionStatus.valueOf("SKIPPED")).isEqualTo(ExecutionStatus.SKIPPED);
 
         // Test enum values() method
         ExecutionStatus[] values = ExecutionStatus.values();
-        assertThat(values).hasSize(4);
+        assertThat(values).hasSize(5);
         assertThat(values).containsExactlyInAnyOrder(
                 ExecutionStatus.PENDING,
                 ExecutionStatus.RUNNING,
                 ExecutionStatus.SUCCESS,
-                ExecutionStatus.FAILED);
+                ExecutionStatus.FAILED,
+                ExecutionStatus.SKIPPED);
     }
 
     @Test

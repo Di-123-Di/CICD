@@ -39,19 +39,53 @@ public class DockerJobExecutor {
 
     private static final Logger logger = LoggerFactory.getLogger(DockerJobExecutor.class);
 
-    private final DockerClient dockerClient;
+    // HTTP client configuration constants
+    private static final int MAX_CONNECTIONS = 100;
+    private static final int CONNECTION_TIMEOUT_SECONDS = 30;
+    private static final int RESPONSE_TIMEOUT_MINUTES = 10;
+    
+    // Image pull and container creation constants
+    private static final long IMAGE_STABILIZATION_DELAY_MS = 300L;
+    private static final long CONTAINER_CREATE_TIMEOUT_MS = 60000L;
+    private static final int CONTAINER_CREATE_MAX_RETRIES = 3;
+    
+    // Image polling constants
+    private static final long MAX_POLL_WAIT_MS = 10L * 60L * 1000L; // 10 minutes
+    private static final long INITIAL_POLL_INTERVAL_MS = 500L;
+    private static final long MAX_POLL_INTERVAL_MS = 2000L;
+    private static final int POLL_LOG_INTERVAL = 10;
+    
+    // Container creation retry constants
+    private static final long INITIAL_BACKOFF_MS = 500L;
+    private static final long MAX_BACKOFF_MS = 2000L;
 
-    public DockerJobExecutor() {
+    private final DockerClient dockerClient;
+    private final MinioLogStorageService minioLogStorageService;
+
+    /**
+     * Constructor for Spring dependency injection.
+     * MINIO log storage service is optional - if not available, log uploads will be skipped.
+     * 
+     * @param minioLogStorageService the MINIO log storage service (optional)
+     */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public DockerJobExecutor(MinioLogStorageService minioLogStorageService) {
         // Use modern HTTP client to avoid Jersey fallback hangs
         DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
         DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
                 .dockerHost(config.getDockerHost())
                 .sslConfig(config.getSSLConfig())
-                .maxConnections(100)
-                .connectionTimeout(Duration.ofSeconds(30))
-                .responseTimeout(Duration.ofMinutes(10))
+                .maxConnections(MAX_CONNECTIONS)
+                .connectionTimeout(Duration.ofSeconds(CONNECTION_TIMEOUT_SECONDS))
+                .responseTimeout(Duration.ofMinutes(RESPONSE_TIMEOUT_MINUTES))
                 .build();
         this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
+        this.minioLogStorageService = minioLogStorageService;
+        if (minioLogStorageService != null) {
+            logger.info("MINIO log storage service initialized");
+        } else {
+            logger.info("MINIO log storage service not available, log uploads will be skipped");
+        }
     }
 
     // Constructor for testing with dependency injection
@@ -66,12 +100,13 @@ public class DockerJobExecutor {
             DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
                     .dockerHost(config.getDockerHost())
                     .sslConfig(config.getSSLConfig())
-                    .maxConnections(100)
-                    .connectionTimeout(Duration.ofSeconds(30))
-                    .responseTimeout(Duration.ofMinutes(10))
+                    .maxConnections(MAX_CONNECTIONS)
+                    .connectionTimeout(Duration.ofSeconds(CONNECTION_TIMEOUT_SECONDS))
+                    .responseTimeout(Duration.ofMinutes(RESPONSE_TIMEOUT_MINUTES))
                     .build();
             this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
         }
+        this.minioLogStorageService = null; // For testing without MINIO
     }
 
     /**
@@ -108,6 +143,9 @@ public class DockerJobExecutor {
             response.setError(executionResult.getError());
             response.setMessage(executionResult.getMessage());
 
+            // Upload logs to MINIO (for both successful and failed jobs)
+            uploadLogsToMinio(request.getJobId(), executionResult.getOutput(), executionResult.getError());
+
             // Clean up container
             cleanupContainer(containerId);
 
@@ -120,6 +158,22 @@ public class DockerJobExecutor {
             response.setStatus(JobStatus.FAILED);
             response.setError(e.getMessage());
             response.setEndTime(TimeUtil.now());
+            
+            // Try to upload logs even if job execution failed
+            // Use empty strings if output/error are null
+            String outputForUpload;
+            if (response.getOutput() != null) {
+                outputForUpload = response.getOutput();
+            } else {
+                outputForUpload = "";
+            }
+            String errorForUpload;
+            if (response.getError() != null) {
+                errorForUpload = response.getError();
+            } else {
+                errorForUpload = e.getMessage();
+            }
+            uploadLogsToMinio(request.getJobId(), outputForUpload, errorForUpload);
         }
 
         return response;
@@ -140,9 +194,6 @@ public class DockerJobExecutor {
             String scriptCommand = String.join(" && ", script);
             logger.info("Executing script command: {}", scriptCommand);
 
-            // Generate unique container name with timestamp to avoid conflicts
-            String containerName = "job-executor-" + request.getJobId() + "-" + System.currentTimeMillis();
-
             // Pull image if it doesn't exist locally
             pullImageIfNeeded(request.getImage());
 
@@ -150,17 +201,22 @@ public class DockerJobExecutor {
             logger.debug("Post-pull stabilization: inspecting image {}", request.getImage());
             try {
                 dockerClient.inspectImageCmd(request.getImage()).exec();
+            } catch (RuntimeException e) {
+                logger.warn("Image {} inspection failed after pull: {}", request.getImage(), e.getMessage());
             } catch (Exception e) {
                 logger.warn("Image {} inspection failed after pull: {}", request.getImage(), e.getMessage());
             }
             try {
                 logger.debug("Post-pull stabilization: short sleep before create");
-                Thread.sleep(300); // brief backoff to avoid pull→create edge hangs
+                Thread.sleep(IMAGE_STABILIZATION_DELAY_MS); // brief backoff to avoid pull→create edge hangs
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
             }
 
             logger.info("Creating container for job {} with image: {}", request.getJobId(), request.getImage());
+
+            // Generate unique container name with timestamp to avoid conflicts
+            String containerName = "job-executor-" + request.getJobId() + "-" + System.currentTimeMillis();
 
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
                     .withName(containerName)
@@ -187,7 +243,7 @@ public class DockerJobExecutor {
             logger.info("Executing container creation command for job {}", request.getJobId());
 
             // Execute create with timeout and limited retries to avoid indefinite hangs
-            CreateContainerResponse container = createWithRetry(containerCmd, 60000, 3);
+            CreateContainerResponse container = createWithRetry(containerCmd, CONTAINER_CREATE_TIMEOUT_MS, CONTAINER_CREATE_MAX_RETRIES);
             String containerId = container.getId();
             logger.info("Container {} created successfully for job {}", containerId, request.getJobId());
 
@@ -198,7 +254,12 @@ public class DockerJobExecutor {
             logger.info("Container {} created and started for job {}", containerId, request.getJobId());
             return containerId;
 
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
+            logger.error("Failed to create container for job {}: {}", request.getJobId(), e.getMessage());
+            throw e;
         } catch (Exception e) {
+            // Wrap checked exceptions in RuntimeException
             logger.error("Failed to create container for job {}: {}", request.getJobId(), e.getMessage());
             throw new RuntimeException("Failed to create Docker container", e);
         }
@@ -447,24 +508,33 @@ public class DockerJobExecutor {
 
             // Poll inspectImage until available or timeout
             // This works in both Docker Desktop and K8s DinD
-            long maxWaitMs = 10 * 60 * 1000; // 10 minutes max
-            long pollIntervalMs = 500; // Start with 500ms
             long startTime = System.currentTimeMillis();
             boolean imageReady = false;
+            long pollIntervalMs = INITIAL_POLL_INTERVAL_MS;
 
             logger.info("Polling for image availability: {}", imageName);
             int pollAttempts = 0;
-            while (System.currentTimeMillis() - startTime < maxWaitMs) {
+            while (System.currentTimeMillis() - startTime < MAX_POLL_WAIT_MS) {
                 // Check if pull failed - if so, stop polling immediately
                 if (pullFailed[0]) {
                     logger.error("Image pull failed for {}, stopping polling", imageName);
-                    throw new RuntimeException("Failed to pull Docker image: " + imageName,
-                            pullError[0] != null ? pullError[0] : new RuntimeException("Pull failed"));
+                    RuntimeException pullException;
+                    if (pullError[0] != null) {
+                        if (pullError[0] instanceof RuntimeException) {
+                            pullException = (RuntimeException) pullError[0];
+                        } else {
+                            pullException = new RuntimeException("Pull failed", pullError[0]);
+                        }
+                    } else {
+                        pullException = new RuntimeException("Pull failed");
+                    }
+                    throw new RuntimeException("Failed to pull Docker image: " + imageName, pullException);
                 }
 
                 pollAttempts++;
                 try {
-                    if (pollAttempts == 1 || pollAttempts % 10 == 0) {
+                    boolean shouldLogInfo = pollAttempts == 1 || pollAttempts % POLL_LOG_INTERVAL == 0;
+                    if (shouldLogInfo) {
                         // Log first attempt and every 10th attempt to avoid spam
                         logger.info("Poll attempt {}: inspecting image {}", pollAttempts, imageName);
                     } else {
@@ -479,7 +549,8 @@ public class DockerJobExecutor {
                     break;
                 } catch (NotFoundException e) {
                     // Image not ready yet, continue polling
-                    if (pollAttempts % 10 == 0) {
+                    boolean shouldLogInfo = pollAttempts % POLL_LOG_INTERVAL == 0;
+                    if (shouldLogInfo) {
                         logger.info("Poll attempt {}: Image {} not ready yet, continuing...", 
                                 pollAttempts, imageName);
                     } else {
@@ -493,8 +564,8 @@ public class DockerJobExecutor {
 
                 try {
                     Thread.sleep(pollIntervalMs);
-                    // Exponential backoff up to 2s
-                    pollIntervalMs = Math.min(pollIntervalMs * 2, 2000);
+                    // Exponential backoff up to max interval
+                    pollIntervalMs = Math.min(pollIntervalMs * 2, MAX_POLL_INTERVAL_MS);
                 } catch (InterruptedException ie) {
                     Thread.currentThread().interrupt();
                     logger.warn("Polling interrupted for image: {}", imageName);
@@ -510,15 +581,24 @@ public class DockerJobExecutor {
                     logger.info("Image {} available on final check", imageName);
                 } catch (Exception finalEx) {
                     logger.error("Image {} not available after {}ms of polling",
-                            imageName, maxWaitMs);
+                            imageName, MAX_POLL_WAIT_MS);
                     throw new RuntimeException("Failed to pull Docker image: " + imageName +
-                            " (timeout after " + maxWaitMs + "ms)", finalEx);
+                            " (timeout after " + MAX_POLL_WAIT_MS + "ms)", finalEx);
                 }
             } else if (!imageReady && pullFailed[0]) {
                 // Pull failed during polling, exception should have been thrown
                 // but handle edge case where we exited the loop without checking
-                throw new RuntimeException("Failed to pull Docker image: " + imageName,
-                        pullError[0] != null ? pullError[0] : new RuntimeException("Pull failed"));
+                RuntimeException pullException;
+                if (pullError[0] != null) {
+                    if (pullError[0] instanceof RuntimeException) {
+                        pullException = (RuntimeException) pullError[0];
+                    } else {
+                        pullException = new RuntimeException("Pull failed", pullError[0]);
+                    }
+                } else {
+                    pullException = new RuntimeException("Pull failed");
+                }
+                throw new RuntimeException("Failed to pull Docker image: " + imageName, pullException);
             }
 
         } catch (RuntimeException e) {
@@ -537,7 +617,7 @@ public class DockerJobExecutor {
             long timeoutMs,
             int maxRetries) {
         int attempt = 0;
-        long backoffMs = 500;
+        long backoffMs = INITIAL_BACKOFF_MS;
         Exception lastException = null;
 
         while (attempt <= maxRetries) {
@@ -564,9 +644,37 @@ public class DockerJobExecutor {
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
             }
-            backoffMs = Math.min(backoffMs * 2, 2000);
+            backoffMs = Math.min(backoffMs * 2, MAX_BACKOFF_MS);
         }
 
         throw new RuntimeException("Failed to create Docker container within timeout", lastException);
+    }
+
+    /**
+     * Uploads job execution logs to MINIO.
+     * This method handles errors gracefully and does not block job execution.
+     * 
+     * @param jobId the job ID
+     * @param stdout the stdout output
+     * @param stderr the stderr output
+     */
+    private void uploadLogsToMinio(String jobId, String stdout, String stderr) {
+        if (minioLogStorageService == null) {
+            logger.debug("MINIO log storage service is not available, skipping log upload for jobId: {}", jobId);
+            return;
+        }
+
+        try {
+            boolean success = minioLogStorageService.uploadLogs(jobId, stdout, stderr);
+            if (success) {
+                logger.info("Successfully uploaded logs to MINIO for jobId: {}", jobId);
+            } else {
+                logger.warn("Failed to upload logs to MINIO for jobId: {} (non-fatal)", jobId);
+            }
+        } catch (Exception e) {
+            // Log error but don't throw exception - log upload failure shouldn't block job execution
+            logger.error("Error uploading logs to MINIO for jobId: {}: {} (non-fatal)", 
+                    jobId, e.getMessage(), e);
+        }
     }
 }

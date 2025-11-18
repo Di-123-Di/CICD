@@ -4,8 +4,10 @@ import com.company.cicd.pipeline.dto.PipelineExecutionRequest;
 import com.company.cicd.pipeline.dto.PipelineExecutionResponse;
 import com.company.cicd.pipeline.dto.ReportResponse;
 import com.company.cicd.pipeline.dto.DetailedPipelineStatusResponse;
+import com.company.cicd.pipeline.dto.LogLinksResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
 import com.company.cicd.pipeline.service.ReportService;
+import com.company.cicd.pipeline.service.LogService;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,10 +37,13 @@ public class PipelineController {
 
     private final PipelineExecutionService pipelineExecutionService;
     private final ReportService reportService;
+    private final LogService logService;
 
-    public PipelineController(PipelineExecutionService pipelineExecutionService, ReportService reportService) {
+    public PipelineController(PipelineExecutionService pipelineExecutionService, ReportService reportService,
+            LogService logService) {
         this.pipelineExecutionService = pipelineExecutionService;
         this.reportService = reportService;
+        this.logService = logService;
     }
 
     /**
@@ -120,7 +125,7 @@ public class PipelineController {
      * Get the status of a pipeline execution by pipeline name and run number.
      * 
      * @param pipelineName the pipeline name
-     * @param runNumber the run number
+     * @param runNumber    the run number
      * @return the execution status
      */
     @GetMapping("/{pipelineName}/status/{runNumber}")
@@ -131,7 +136,8 @@ public class PipelineController {
         logger.debug("Getting status for pipeline: {}, run number: {}", pipelineName, runNumber);
 
         try {
-            PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName, runNumber);
+            PipelineExecutionResponse response = pipelineExecutionService.getExecutionStatusByRunNumber(pipelineName,
+                    runNumber);
 
             if (response == null) {
                 logger.warn("Execution not found: {} - {}", pipelineName, runNumber);
@@ -285,11 +291,63 @@ public class PipelineController {
     }
 
     /**
+     * Get MINIO log links for a specific job.
+     * 
+     * @param pipelineName the pipeline name
+     * @param runNo        the run number
+     * @param stageName    the stage name
+     * @param jobName      the job name
+     * @return the log links response with MINIO URLs
+     */
+    @GetMapping("/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs")
+    public ResponseEntity<LogLinksResponse> getJobLogs(
+            @PathVariable("pipelineName") String pipelineName,
+            @PathVariable("runNo") Integer runNo,
+            @PathVariable("stageName") String stageName,
+            @PathVariable("jobName") String jobName) {
+
+        logger.debug("Getting log links for pipeline: {}, run: {}, stage: {}, job: {}",
+                pipelineName, runNo, stageName, jobName);
+
+        try {
+            LogLinksResponse response = logService.getJobLogLinks(pipelineName, runNo, stageName, jobName);
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            String errorMessage = e.getMessage();
+            logger.warn("Error getting log links: {} - {} - {} - {}: {}",
+                    pipelineName, runNo, stageName, jobName, errorMessage);
+
+            // Determine appropriate status code based on error message
+            HttpStatus status;
+            if (errorMessage.contains("Job not found")) {
+                status = HttpStatus.NOT_FOUND;
+            } else if (errorMessage.contains("Logs not available")) {
+                status = HttpStatus.NOT_FOUND;
+            } else if (errorMessage.contains("Run number doesn't exist") ||
+                    errorMessage.contains("No stage found")) {
+                status = HttpStatus.NOT_FOUND;
+            } else {
+                status = HttpStatus.BAD_REQUEST;
+            }
+
+            return ResponseEntity.status(status)
+                    .body(LogLinksResponse.error(errorMessage));
+
+        } catch (Exception e) {
+            logger.error("Error getting log links for: {} - {} - {} - {}",
+                    pipelineName, runNo, stageName, jobName, e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(LogLinksResponse.error("Internal server error: " + e.getMessage()));
+        }
+    }
+
+    /**
      * Get detailed status of a pipeline execution by pipeline name and run number.
      * Returns a hierarchical view with stages and jobs.
      * 
      * @param pipelineName the pipeline name
-     * @param runNumber the run number
+     * @param runNumber    the run number
      * @return the detailed execution status
      */
     @GetMapping("/{pipelineName}/status/{runNumber}/detailed")
@@ -300,7 +358,8 @@ public class PipelineController {
         logger.debug("Getting detailed status for pipeline: {}, run number: {}", pipelineName, runNumber);
 
         try {
-            DetailedPipelineStatusResponse response = pipelineExecutionService.getDetailedStatusByRunNumber(pipelineName, runNumber);
+            DetailedPipelineStatusResponse response = pipelineExecutionService
+                    .getDetailedStatusByRunNumber(pipelineName, runNumber);
 
             if (response == null) {
                 logger.warn("Execution not found: {} - {}", pipelineName, runNumber);
@@ -326,8 +385,8 @@ public class PipelineController {
     /**
      * Get pipeline runs by repository URL.
      * For each pipeline in the repository:
-     *   - If there are actively running runs, returns all actively running runs
-     *   - If there are no actively running runs, returns the latest completed run
+     * - If there are actively running runs, returns all actively running runs
+     * - If there are no actively running runs, returns the latest completed run
      * 
      * @param repo the git repository URL (query parameter)
      * @return list of detailed pipeline status responses
@@ -355,8 +414,8 @@ public class PipelineController {
     /**
      * Get pipeline runs by pipeline name.
      * For the specified pipeline:
-     *   - If there are actively running runs, returns all actively running runs
-     *   - If there are no actively running runs, returns the latest completed run
+     * - If there are actively running runs, returns all actively running runs
+     * - If there are no actively running runs, returns the latest completed run
      * 
      * @param pipelineName the pipeline name (query parameter)
      * @return list of detailed pipeline status responses
@@ -372,7 +431,8 @@ public class PipelineController {
                 return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new java.util.ArrayList<>());
             }
 
-            List<DetailedPipelineStatusResponse> responses = pipelineExecutionService.getPipelineRunsByPipelineName(pipelineName);
+            List<DetailedPipelineStatusResponse> responses = pipelineExecutionService
+                    .getPipelineRunsByPipelineName(pipelineName);
             return ResponseEntity.ok(responses);
 
         } catch (Exception e) {

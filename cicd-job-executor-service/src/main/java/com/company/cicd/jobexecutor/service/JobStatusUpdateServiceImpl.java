@@ -41,7 +41,7 @@ public class JobStatusUpdateServiceImpl implements JobStatusUpdateService {
                 // Convert string status to ExecutionStatus enum
                 com.company.cicd.database.entity.ExecutionStatus executionStatus;
                 try {
-                    executionStatus = com.company.cicd.database.entity.ExecutionStatus.valueOf(status.toUpperCase());
+                    executionStatus = com.company.cicd.database.entity.ExecutionStatus.valueOf(status.toUpperCase(java.util.Locale.ROOT));
                 } catch (IllegalArgumentException e) {
                     logger.error("Invalid status string: {}", status, e);
                     return;

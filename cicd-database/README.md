@@ -36,7 +36,7 @@ Tracks high-level pipeline execution information:
 | `git_repo` | VARCHAR(500) | Git repository URL |
 | `start_time` | TIMESTAMP | Pipeline start time |
 | `end_time` | TIMESTAMP | Pipeline end time (null if running) |
-| `status` | VARCHAR(20) | PENDING, RUNNING, SUCCESS, FAILED |
+| `status` | VARCHAR(20) | PENDING, RUNNING, SUCCESS, FAILED, SKIPPED |
 | `created_at` | TIMESTAMP | Record creation time |
 | `updated_at` | TIMESTAMP | Record last update time |
 
@@ -50,7 +50,7 @@ Tracks stage-level execution within pipelines:
 | `stage_name` | VARCHAR(255) | Name of the stage |
 | `start_time` | TIMESTAMP | Stage start time |
 | `end_time` | TIMESTAMP | Stage end time (null if running) |
-| `status` | VARCHAR(20) | PENDING, RUNNING, SUCCESS, FAILED |
+| `status` | VARCHAR(20) | PENDING, RUNNING, SUCCESS, FAILED, SKIPPED |
 | `pipeline_execution_id` | BIGINT | Foreign key to pipeline_executions.id |
 | `created_at` | TIMESTAMP | Record creation time |
 | `updated_at` | TIMESTAMP | Record last update time |
@@ -67,7 +67,7 @@ Tracks individual job execution within stages:
 | `pipeline_name` | VARCHAR(255) | Name of the pipeline |
 | `start_time` | TIMESTAMP | Job start time |
 | `end_time` | TIMESTAMP | Job end time (null if running) |
-| `status` | VARCHAR(20) | PENDING, RUNNING, SUCCESS, FAILED |
+| `status` | VARCHAR(20) | PENDING, RUNNING, SUCCESS, FAILED, SKIPPED |
 | `stage_execution_id` | BIGINT | Foreign key to stage_executions.id |
 | `created_at` | TIMESTAMP | Record creation time |
 | `updated_at` | TIMESTAMP | Record last update time |
@@ -83,6 +83,7 @@ All execution entities use consistent status values:
 - **`RUNNING`**: Currently executing
 - **`SUCCESS`**: Completed successfully
 - **`FAILED`**: Failed with error
+- **`SKIPPED`**: Skipped due to early termination (e.g., previous job failure)
 
 **Note**: Pipeline API also uses `READY_FOR_DOCKER` as an API-only status (not stored in database).
 

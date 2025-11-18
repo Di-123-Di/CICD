@@ -102,7 +102,7 @@ class SystemFlowTest {
         // Then
         verify(dockerJobExecutor, never()).executeJobSync(any(JobExecutionRequest.class));
         verify(jobStatusUpdateService, times(1)).updateJobStatus(
-            eq("test-job-3"), eq("FAILED"), any()
+            eq("test-job-3"), eq("SKIPPED"), any()
         );
         // Note: Channel operations are handled by Spring AMQP @RabbitListener
         // No need to verify channel operations as they're automatic

@@ -127,6 +127,9 @@ public class PipelineServiceClient {
             }
         } catch (IOException e) {
             throw e;
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
+            throw e;
         } catch (Exception e) {
             throw new IOException("Request failed", e);
         }
@@ -209,6 +212,9 @@ public class PipelineServiceClient {
             }
         } catch (IOException e) {
             throw e;
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
+            throw e;
         } catch (Exception e) {
             throw new IOException("Request failed", e);
         }
@@ -276,6 +282,9 @@ public class PipelineServiceClient {
                         " - " + responseBody);
             }
         } catch (IOException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
             throw e;
         } catch (Exception e) {
             throw new IOException("Request failed", e);
@@ -346,6 +355,9 @@ public class PipelineServiceClient {
             }
         } catch (IOException e) {
             throw e;
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
+            throw e;
         } catch (Exception e) {
             throw new IOException("Request failed", e);
         }
@@ -411,6 +423,9 @@ public class PipelineServiceClient {
                         " - " + responseBody);
             }
         } catch (IOException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
             throw e;
         } catch (Exception e) {
             throw new IOException("Request failed", e);
@@ -480,6 +495,9 @@ public class PipelineServiceClient {
             }
         } catch (IOException e) {
             throw e;
+        } catch (RuntimeException e) {
+            // Re-throw RuntimeException as-is
+            throw e;
         } catch (Exception e) {
             throw new IOException("Request failed", e);
         }
@@ -491,8 +509,23 @@ public class PipelineServiceClient {
      * @return true if the service is healthy, false otherwise
      */
     public boolean isHealthy() {
+        // Check if baseUrl is empty or null before attempting to create URI
+        if (baseUrl == null || baseUrl.trim().isEmpty()) {
+            logger.warn("Health check failed: baseUrl is empty or null");
+            return false;
+        }
+
         try {
-            URL url = URI.create(baseUrl + "/api/pipelines/health").toURL();
+            String healthUrl = baseUrl + "/api/pipelines/health";
+            URI uri = URI.create(healthUrl);
+            
+            // Check if URI is absolute (has scheme)
+            if (!uri.isAbsolute()) {
+                logger.warn("Health check failed: URI is not absolute: {}", healthUrl);
+                return false;
+            }
+            
+            URL url = uri.toURL();
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(READ_TIMEOUT_HEALTH_MS);
@@ -500,6 +533,13 @@ public class PipelineServiceClient {
 
             int responseCode = connection.getResponseCode();
             return responseCode == HTTP_OK;
+        } catch (IllegalArgumentException e) {
+            // Handle invalid URI format (e.g., empty URL, relative URI)
+            logger.warn("Health check failed: Invalid URI format: {}", e.getMessage());
+            return false;
+        } catch (RuntimeException e) {
+            // Re-throw other RuntimeException as-is
+            throw e;
         } catch (Exception e) {
             logger.warn("Health check failed: {}", e.getMessage());
             return false;

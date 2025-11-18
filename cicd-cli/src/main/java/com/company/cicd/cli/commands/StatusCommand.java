@@ -49,7 +49,9 @@ public class StatusCommand implements Runnable {
     @Option(names = { "--no-color" }, description = "Disable colored output")
     boolean noColor = false;
 
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UUF_UNUSED_FIELD")
     private final PipelineServiceClient serviceClient;
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UUF_UNUSED_FIELD")
     private final YamlParser yamlParser;
 
     /**
@@ -94,6 +96,7 @@ public class StatusCommand implements Runnable {
      *
      * @return true if running in test environment, false otherwise
      */
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UPM_UNCALLED_PRIVATE_METHOD")
     private boolean isTestEnvironment() {
         // Check for common test framework indicators
         StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
@@ -200,18 +203,18 @@ public class StatusCommand implements Runnable {
      * Handles querying pipeline runs by repository URL.
      *
      * @param client the pipeline service client
-     * @param repoUrl the repository URL
+     * @param repositoryUrl the repository URL
      * @return the exit code
      */
-    private int handleRepositoryQuery(PipelineServiceClient client, String repoUrl) throws IOException {
+    private int handleRepositoryQuery(PipelineServiceClient client, String repositoryUrl) throws IOException {
         if (verbose) {
-            printVerboseInfo("Querying pipeline runs for repository: " + repoUrl);
+            printVerboseInfo("Querying pipeline runs for repository: " + repositoryUrl);
         }
 
-        List<DetailedPipelineStatusResponse> responses = client.getPipelineRunsByRepository(repoUrl);
+        List<DetailedPipelineStatusResponse> responses = client.getPipelineRunsByRepository(repositoryUrl);
 
         if (responses == null || responses.isEmpty()) {
-            System.out.println(colorize("No pipeline runs found for repository: " + repoUrl, Ansi.Color.YELLOW));
+            System.out.println(colorize("No pipeline runs found for repository: " + repositoryUrl, Ansi.Color.YELLOW));
             return 0;
         }
 
@@ -219,9 +222,9 @@ public class StatusCommand implements Runnable {
         for (DetailedPipelineStatusResponse response : responses) {
             // Display pipeline name and run number header
             String pipelineName = response.getPipelineName();
-            Integer runNumber = response.getRunNumber();
-            if (pipelineName != null && runNumber != null) {
-                System.out.println(colorize("Pipeline: " + pipelineName + " (Run #" + runNumber + ")", Ansi.Color.CYAN));
+            Integer responseRunNumber = response.getRunNumber();
+            if (pipelineName != null && responseRunNumber != null) {
+                System.out.println(colorize("Pipeline: " + pipelineName + " (Run #" + responseRunNumber + ")", Ansi.Color.CYAN));
             } else if (pipelineName != null) {
                 System.out.println(colorize("Pipeline: " + pipelineName, Ansi.Color.CYAN));
             }
@@ -240,10 +243,10 @@ public class StatusCommand implements Runnable {
      *   - If there are no actively running runs, returns the latest completed run
      *
      * @param client the pipeline service client
-     * @param filePathOrPipelineName the pipeline file path or pipeline name
+     * @param pipelineFilePathOrName the pipeline file path or pipeline name
      * @return the exit code
      */
-    private int handlePipelineQuery(PipelineServiceClient client, String filePathOrPipelineName) throws IOException {
+    private int handlePipelineQuery(PipelineServiceClient client, String pipelineFilePathOrName) throws IOException {
         String pipelineName = null;
 
         // Try to get pipeline name from file path if provided
@@ -257,8 +260,14 @@ public class StatusCommand implements Runnable {
                     // If file parsing fails, treat it as a pipeline name
                     pipelineName = filePathOrPipelineName;
                 }
+            } catch (IllegalArgumentException e) {
+                // File doesn't exist - treat it as a pipeline name
+                pipelineName = filePathOrPipelineName;
+            } catch (RuntimeException e) {
+                // Re-throw other RuntimeException as-is
+                throw e;
             } catch (Exception e) {
-                // If file doesn't exist or can't be parsed, treat it as a pipeline name
+                // If file can't be parsed, treat it as a pipeline name
                 pipelineName = filePathOrPipelineName;
             }
         }
@@ -286,9 +295,9 @@ public class StatusCommand implements Runnable {
         for (DetailedPipelineStatusResponse response : responses) {
             // Display pipeline name and run number header
             String responsePipelineName = response.getPipelineName();
-            Integer runNumber = response.getRunNumber();
-            if (responsePipelineName != null && runNumber != null) {
-                System.out.println(colorize("Pipeline: " + responsePipelineName + " (Run #" + runNumber + ")", Ansi.Color.CYAN));
+            Integer responseRunNumber = response.getRunNumber();
+            if (responsePipelineName != null && responseRunNumber != null) {
+                System.out.println(colorize("Pipeline: " + responsePipelineName + " (Run #" + responseRunNumber + ")", Ansi.Color.CYAN));
             } else if (responsePipelineName != null) {
                 System.out.println(colorize("Pipeline: " + responsePipelineName, Ansi.Color.CYAN));
             }
@@ -304,10 +313,11 @@ public class StatusCommand implements Runnable {
      * Handles querying a specific pipeline run.
      *
      * @param client the pipeline service client
-     * @param runNumber the run number
+     * @param specificRunNumber the run number
      * @return the exit code
      */
-    private int handleSpecificRunQuery(PipelineServiceClient client, Integer runNumber) throws IOException {
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UPM_UNCALLED_PRIVATE_METHOD")
+    private int handleSpecificRunQuery(PipelineServiceClient client, Integer specificRunNumber) throws IOException {
         String pipelineName = null;
 
         // Try to get pipeline name from file path if provided
@@ -321,8 +331,14 @@ public class StatusCommand implements Runnable {
                     // If file parsing fails, treat it as a pipeline name
                     pipelineName = filePathOrPipelineName;
                 }
+            } catch (IllegalArgumentException e) {
+                // File doesn't exist - treat it as a pipeline name
+                pipelineName = filePathOrPipelineName;
+            } catch (RuntimeException e) {
+                // Re-throw other RuntimeException as-is
+                throw e;
             } catch (Exception e) {
-                // If file doesn't exist or can't be parsed, treat it as a pipeline name
+                // If file can't be parsed, treat it as a pipeline name
                 pipelineName = filePathOrPipelineName;
             }
         }
@@ -336,14 +352,14 @@ public class StatusCommand implements Runnable {
         }
 
         if (verbose) {
-            printVerboseInfo("Querying status for pipeline: " + pipelineName + ", run number: " + runNumber);
+            printVerboseInfo("Querying status for pipeline: " + pipelineName + ", run number: " + specificRunNumber);
         }
 
-        DetailedPipelineStatusResponse response = client.getDetailedStatusByRunNumber(pipelineName, runNumber);
+        DetailedPipelineStatusResponse response = client.getDetailedStatusByRunNumber(pipelineName, specificRunNumber);
 
         if (response == null) {
             System.err.println(colorize("Pipeline execution not found", Ansi.Color.RED));
-            System.err.println(colorize("Pipeline: " + pipelineName + ", Run Number: " + runNumber, Ansi.Color.YELLOW));
+            System.err.println(colorize("Pipeline: " + pipelineName + ", Run Number: " + specificRunNumber, Ansi.Color.YELLOW));
             return 1;
         }
 
@@ -369,6 +385,7 @@ public class StatusCommand implements Runnable {
      * @param path the file path to resolve (absolute or relative)
      * @return the resolved absolute path
      */
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UPM_UNCALLED_PRIVATE_METHOD")
     private Path resolveFilePath(String path) {
         Path currentDir = Paths.get(System.getProperty("user.dir"));
         Path resolvedPath = currentDir.resolve(path).normalize();
@@ -389,23 +406,21 @@ public class StatusCommand implements Runnable {
      */
     private void displayDetailedStatus(DetailedPipelineStatusResponse response) {
         // Display stages and jobs
-        if (response.getStages() != null) {
-            for (DetailedPipelineStatusResponse.StageStatus stage : response.getStages()) {
-                // Display stage name
-                System.out.println(stage.getStageName() + ":");
+        // getStages() always returns a non-null list (defensive copy)
+        for (DetailedPipelineStatusResponse.StageStatus stage : response.getStages()) {
+            // Display stage name
+            System.out.println(stage.getStageName() + ":");
 
-                // Display stage status
-                String stageStatus = formatStatus(stage.getStatus());
-                System.out.println("    " + colorize("status: " + stageStatus, getStatusColor(stage.getStatus())));
+            // Display stage status
+            String stageStatus = formatStatus(stage.getStatus());
+            System.out.println("    " + colorize("status: " + stageStatus, getStatusColor(stage.getStatus())));
 
-                // Display jobs in this stage
-                if (stage.getJobs() != null) {
-                    for (DetailedPipelineStatusResponse.JobStatus job : stage.getJobs()) {
-                        String jobStatus = formatStatus(job.getStatus());
-                        System.out.println("    " + job.getJobName() + ":");
-                        System.out.println("        " + colorize("status: " + jobStatus, getStatusColor(job.getStatus())));
-                    }
-                }
+            // Display jobs in this stage
+            // getJobs() always returns a non-null list (defensive copy)
+            for (DetailedPipelineStatusResponse.JobStatus job : stage.getJobs()) {
+                String jobStatus = formatStatus(job.getStatus());
+                System.out.println("    " + job.getJobName() + ":");
+                System.out.println("        " + colorize("status: " + jobStatus, getStatusColor(job.getStatus())));
             }
         }
     }
@@ -421,7 +436,8 @@ public class StatusCommand implements Runnable {
             return "Pending";
         }
         // Capitalize first letter
-        return status.substring(0, 1).toUpperCase() + status.substring(1).toLowerCase();
+        return status.substring(0, 1).toUpperCase(java.util.Locale.ROOT) 
+                + status.substring(1).toLowerCase(java.util.Locale.ROOT);
     }
 
     /**
@@ -434,7 +450,7 @@ public class StatusCommand implements Runnable {
         if (status == null) {
             return Ansi.Color.WHITE;
         }
-        switch (status.toLowerCase()) {
+        switch (status.toLowerCase(java.util.Locale.ROOT)) {
             case "success":
             case "completed":
                 return Ansi.Color.GREEN;

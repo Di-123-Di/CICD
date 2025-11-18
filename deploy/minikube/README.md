@@ -4,6 +4,8 @@ This runbook provides step-by-step instructions for deploying the Job Executor i
 - Docker-in-Docker (DinD) as a sidecar container in the same Pod (for running job containers)
 - Local PostgreSQL and local RabbitMQ via Kubernetes Services/Endpoints
 
+**For a step-by-step testing guide with MINIO log storage setup, see [Test-Guide.md](Test-Guide.md).**
+
 ## Architecture (Mermaid)
 
 ```mermaid
@@ -94,6 +96,7 @@ Key points:
 - kubectl configured
 - Docker (for building images)
 - PostgreSQL and RabbitMQ running locally on your Mac (see Section 4 for configuration)
+- MINIO running locally on your Mac (for log storage, see [Test-Guide.md](Test-Guide.md) for setup)
 - Maven (for building the Job Executor JAR)
 
 ## 1) Start Minikube
@@ -528,7 +531,49 @@ kubectl -n cicd logs deploy/job-executor -c job-executor -f --tail=200
 
 **Note:** If your repository requires authentication, see Section 4 (Optional: Git access token) for setting up `GIT_TOKEN`.
 
-## 8) Cleanup Tips
+## 8) Accessing Job Logs
+
+The system stores job execution logs in MINIO object storage. You can access logs in multiple ways:
+
+### 8.1: Via CLI Report
+
+Reports automatically include log links for each job:
+
+```bash
+cicd report --pipeline "My Pipeline" --run 1
+# Output includes: logs: http://localhost:9000/cicd-logs/logs/...
+```
+
+### 8.2: Via REST API
+
+Get log links for a specific job:
+
+```bash
+curl http://localhost:8080/api/pipelines/My-Pipeline/runs/1/stages/build/jobs/compile/logs
+# Returns JSON with stdout_url and stderr_url
+```
+
+### 8.3: Via MINIO Console
+
+1. Open http://localhost:9001 in your browser
+2. Login with `minioadmin` / `minioadmin`
+3. Navigate to the `cicd-logs` bucket
+4. Browse to `logs/{pipelineName}/{runNo}/{stageName}/{jobName}/`
+5. Download or view `stdout.log` and `stderr.log`
+
+### 8.4: Verify Log Storage in Database
+
+Check if logs are stored:
+
+```bash
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c \
+  "SELECT job_name, stage_name, status, log_location FROM job_executions \
+   WHERE log_location IS NOT NULL ORDER BY created_at DESC LIMIT 10;"
+```
+
+**Note:** Logs are stored for both successful and failed jobs, providing complete visibility for debugging.
+
+## 9) Cleanup Tips
 
 ### Clean Up Kubernetes Resources
 
@@ -585,7 +630,7 @@ lsof -ti:8082 | xargs kill -9 2>/dev/null || true
 
 **Note:** Do not kill ports 5432, 5672, or 15672 if PostgreSQL and RabbitMQ are still needed for other services.
 
-## 9) Notes & Troubleshooting
+## 10) Notes & Troubleshooting
 
 ### Architecture Notes
 
