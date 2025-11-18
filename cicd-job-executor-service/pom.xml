@@ -236,6 +236,7 @@
             </plugin>
 
             <!-- JaCoCo Maven Plugin for Code Coverage -->
+            <!-- This plugin enforces 70% code coverage for all packages except the main application package -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
