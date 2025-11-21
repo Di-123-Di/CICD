@@ -68,7 +68,7 @@ else
 fi
 
 # Wait for MINIO to be ready
-echo "Waiting for MINIO to be ready..."
+  echo "Waiting for MINIO to be ready..."
 mc alias set local http://localhost:9000 minioadmin minioadmin 2>/dev/null || true
 for i in $(seq 1 30); do
   if mc admin info local > /dev/null 2>&1; then
@@ -431,7 +431,7 @@ Before running the smoke test, ensure the following services are running:
    fi
    
    # Check if MINIO is accessible (wait for service to respond)
-   echo "Waiting for MINIO to be ready..."
+     echo "Waiting for MINIO to be ready..."
    max_attempts=30
    attempt=0
    minio_ready=false

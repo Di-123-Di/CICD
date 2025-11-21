@@ -34,6 +34,9 @@ public class Job {
     @JsonProperty("volumeMounts")
     private Map<String, String> volumeMounts;
     
+    @JsonProperty("artifacts")
+    private List<String> artifacts;
+    
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -206,6 +209,33 @@ public class Job {
             this.volumeMounts = null;
         }
     }
+    
+    /**
+     * Gets the list of artifact specifications for this job.
+     * Artifacts can be files, directories, or patterns that should be uploaded after job completion.
+     *
+     * @return the artifacts list
+     */
+    public List<String> getArtifacts() {
+        if (artifacts != null) {
+            return new ArrayList<>(artifacts);
+        } else {
+            return null;
+        }
+    }
+    
+    /**
+     * Sets the list of artifact specifications.
+     *
+     * @param artifacts the artifacts list
+     */
+    public void setArtifacts(List<String> artifacts) {
+        if (artifacts != null) {
+            this.artifacts = new ArrayList<>(artifacts);
+        } else {
+            this.artifacts = null;
+        }
+    }
 
     @Override
     public boolean equals(Object o) {
@@ -222,12 +252,13 @@ public class Job {
                Objects.equals(needs, job.needs) &&
                Objects.equals(image, job.image) &&
                Objects.equals(workingDirectory, job.workingDirectory) &&
-               Objects.equals(volumeMounts, job.volumeMounts);
+               Objects.equals(volumeMounts, job.volumeMounts) &&
+               Objects.equals(artifacts, job.artifacts);
     }
     
     @Override
     public int hashCode() {
-        return Objects.hash(name, stage, script, needs, image, workingDirectory, volumeMounts);
+        return Objects.hash(name, stage, script, needs, image, workingDirectory, volumeMounts, artifacts);
     }
     
     @Override
@@ -240,6 +271,7 @@ public class Job {
                ", image='" + image + '\'' +
                ", workingDirectory='" + workingDirectory + '\'' +
                ", volumeMounts=" + volumeMounts +
+               ", artifacts=" + artifacts +
                '}';
     }
 }
