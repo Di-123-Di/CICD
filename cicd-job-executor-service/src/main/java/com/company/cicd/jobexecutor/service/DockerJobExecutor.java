@@ -61,15 +61,17 @@ public class DockerJobExecutor {
 
     private final DockerClient dockerClient;
     private final MinioLogStorageService minioLogStorageService;
+    private final ArtifactCollector artifactCollector;
 
     /**
      * Constructor for Spring dependency injection.
      * MINIO log storage service is optional - if not available, log uploads will be skipped.
      * 
      * @param minioLogStorageService the MINIO log storage service (optional)
+     * @param artifactCollector the artifact collector service
      */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public DockerJobExecutor(MinioLogStorageService minioLogStorageService) {
+    public DockerJobExecutor(MinioLogStorageService minioLogStorageService, ArtifactCollector artifactCollector) {
         // Use modern HTTP client to avoid Jersey fallback hangs
         DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
         DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
@@ -81,6 +83,7 @@ public class DockerJobExecutor {
                 .build();
         this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
         this.minioLogStorageService = minioLogStorageService;
+        this.artifactCollector = artifactCollector;
         if (minioLogStorageService != null) {
             logger.info("MINIO log storage service initialized");
         } else {
@@ -107,6 +110,7 @@ public class DockerJobExecutor {
             this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
         }
         this.minioLogStorageService = null; // For testing without MINIO
+        this.artifactCollector = null; // For testing without artifact collector
     }
 
     /**
@@ -145,6 +149,11 @@ public class DockerJobExecutor {
 
             // Upload logs to MINIO (for both successful and failed jobs)
             uploadLogsToMinio(request.getJobId(), executionResult.getOutput(), executionResult.getError());
+
+            // Collect and upload artifacts if job succeeded
+            if (executionResult.getStatus() == JobStatus.SUCCESS) {
+                collectAndUploadArtifacts(containerId, request);
+            }
 
             // Clean up container
             cleanupContainer(containerId);
@@ -675,6 +684,67 @@ public class DockerJobExecutor {
             // Log error but don't throw exception - log upload failure shouldn't block job execution
             logger.error("Error uploading logs to MINIO for jobId: {}: {} (non-fatal)", 
                     jobId, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Collects and uploads artifacts from the container.
+     * This method handles errors gracefully and does not block job execution.
+     * 
+     * @param containerId the container ID
+     * @param request the job execution request
+     */
+    private void collectAndUploadArtifacts(String containerId, JobExecutionRequest request) {
+        if (artifactCollector == null) {
+            logger.debug("Artifact collector is not available, skipping artifact collection for jobId: {}", 
+                    request.getJobId());
+            return;
+        }
+
+        if (minioLogStorageService == null) {
+            logger.debug("MINIO log storage service is not available, skipping artifact upload for jobId: {}", 
+                    request.getJobId());
+            return;
+        }
+
+        List<String> artifactPatterns = request.getArtifacts();
+        if (artifactPatterns == null || artifactPatterns.isEmpty()) {
+            logger.debug("No artifact patterns specified for jobId: {}", request.getJobId());
+            return;
+        }
+
+        try {
+            logger.info("Collecting artifacts for jobId: {} with patterns: {}", 
+                    request.getJobId(), artifactPatterns);
+
+            // Get working directory
+            String workingDirectory = getWorkingDirectory(request);
+
+            // Collect artifacts from container
+            List<MinioLogStorageService.ArtifactFile> artifacts = 
+                    artifactCollector.collectArtifacts(dockerClient, containerId, workingDirectory, artifactPatterns);
+
+            if (artifacts.isEmpty()) {
+                logger.info("No artifacts collected for jobId: {}", request.getJobId());
+                return;
+            }
+
+            logger.info("Collected {} artifacts for jobId: {}", artifacts.size(), request.getJobId());
+
+            // Upload artifacts to MINIO
+            List<String> artifactUrls = minioLogStorageService.uploadArtifacts(request.getJobId(), artifacts);
+
+            if (!artifactUrls.isEmpty()) {
+                logger.info("Successfully uploaded {} artifacts to MINIO for jobId: {}", 
+                        artifactUrls.size(), request.getJobId());
+            } else {
+                logger.warn("Failed to upload artifacts to MINIO for jobId: {} (non-fatal)", 
+                        request.getJobId());
+            }
+        } catch (Exception e) {
+            // Log error but don't throw exception - artifact upload failure shouldn't block job execution
+            logger.error("Error collecting/uploading artifacts for jobId: {}: {} (non-fatal)", 
+                    request.getJobId(), e.getMessage(), e);
         }
     }
 }

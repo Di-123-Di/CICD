@@ -53,6 +53,9 @@ public class JobExecutionRequest {
     @JsonProperty("environmentVariables")
     private Map<String, String> environmentVariables;
     
+    @JsonProperty("artifacts")
+    private List<String> artifacts;
+    
     // Constructors
     public JobExecutionRequest() {}
     
@@ -200,6 +203,22 @@ public class JobExecutionRequest {
             this.environmentVariables = new HashMap<>(environmentVariables);
         } else {
             this.environmentVariables = null;
+        }
+    }
+    
+    public List<String> getArtifacts() {
+        if (artifacts != null) {
+            return new ArrayList<>(artifacts);
+        } else {
+            return null;
+        }
+    }
+    
+    public void setArtifacts(List<String> artifacts) {
+        if (artifacts != null) {
+            this.artifacts = new ArrayList<>(artifacts);
+        } else {
+            this.artifacts = null;
         }
     }
 }
