@@ -1,5 +1,7 @@
 package com.company.cicd.jobexecutor.service;
 
+import com.company.cicd.database.entity.JobExecution;
+import com.company.cicd.database.repository.JobExecutionRepository;
 import com.company.cicd.jobexecutor.model.JobExecutionRequest;
 import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
@@ -62,6 +64,8 @@ public class DockerJobExecutor {
     private final DockerClient dockerClient;
     private final MinioLogStorageService minioLogStorageService;
     private final ArtifactCollector artifactCollector;
+    private final ArtifactDownloader artifactDownloader;
+    private final JobExecutionRepository jobExecutionRepository;
 
     /**
      * Constructor for Spring dependency injection.
@@ -69,9 +73,12 @@ public class DockerJobExecutor {
      * 
      * @param minioLogStorageService the MINIO log storage service (optional)
      * @param artifactCollector the artifact collector service
+     * @param artifactDownloader the artifact downloader service
+     * @param jobExecutionRepository the job execution repository
      */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
-    public DockerJobExecutor(MinioLogStorageService minioLogStorageService, ArtifactCollector artifactCollector) {
+    public DockerJobExecutor(MinioLogStorageService minioLogStorageService, ArtifactCollector artifactCollector,
+                            ArtifactDownloader artifactDownloader, JobExecutionRepository jobExecutionRepository) {
         // Use modern HTTP client to avoid Jersey fallback hangs
         DefaultDockerClientConfig config = DefaultDockerClientConfig.createDefaultConfigBuilder().build();
         DockerHttpClient httpClient = new ApacheDockerHttpClient.Builder()
@@ -84,6 +91,8 @@ public class DockerJobExecutor {
         this.dockerClient = DockerClientImpl.getInstance(config, httpClient);
         this.minioLogStorageService = minioLogStorageService;
         this.artifactCollector = artifactCollector;
+        this.artifactDownloader = artifactDownloader;
+        this.jobExecutionRepository = jobExecutionRepository;
         if (minioLogStorageService != null) {
             logger.info("MINIO log storage service initialized");
         } else {
@@ -111,6 +120,8 @@ public class DockerJobExecutor {
         }
         this.minioLogStorageService = null; // For testing without MINIO
         this.artifactCollector = null; // For testing without artifact collector
+        this.artifactDownloader = null; // For testing without artifact downloader
+        this.jobExecutionRepository = null; // For testing without repository
     }
 
     /**
@@ -136,6 +147,9 @@ public class DockerJobExecutor {
             // Create and start container (container will execute script directly)
             String containerId = createAndStartContainer(request);
             response.setMessage("Container created and started");
+
+            // Download artifacts from dependency jobs before executing script
+            downloadArtifactsFromDependencies(containerId, request);
 
             // Get execution results from container logs and exit code
             JobExecutionResponse executionResult = executeScriptInContainer(containerId, request);
@@ -684,6 +698,100 @@ public class DockerJobExecutor {
             // Log error but don't throw exception - log upload failure shouldn't block job execution
             logger.error("Error uploading logs to MINIO for jobId: {}: {} (non-fatal)", 
                     jobId, e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Downloads artifacts from dependency jobs before executing the current job.
+     * This method handles errors gracefully and does not block job execution.
+     * 
+     * @param containerId the container ID
+     * @param request the job execution request
+     */
+    private void downloadArtifactsFromDependencies(String containerId, JobExecutionRequest request) {
+        if (artifactDownloader == null) {
+            logger.debug("Artifact downloader service is not available, skipping artifact download for jobId: {}", 
+                    request.getJobId());
+            return;
+        }
+
+        List<String> needs = request.getNeeds();
+        if (needs == null || needs.isEmpty()) {
+            logger.debug("No dependencies specified, skipping artifact download for jobId: {}", 
+                    request.getJobId());
+            return;
+        }
+
+        try {
+            // Get pipeline information from database to retrieve runNo
+            Integer runNo = getRunNoFromJobId(request.getJobId());
+            if (runNo == null) {
+                logger.warn("Cannot download artifacts: runNo is null for jobId: {}", request.getJobId());
+                return;
+            }
+
+            String pipelineName = request.getPipelineName();
+            if (pipelineName == null || pipelineName.isEmpty()) {
+                logger.warn("Cannot download artifacts: pipelineName is null or empty for jobId: {}", 
+                        request.getJobId());
+                return;
+            }
+
+            String workingDirectory = getWorkingDirectory(request);
+
+            // Download artifacts from dependencies
+            boolean success = artifactDownloader.downloadArtifactsFromDependencies(
+                    dockerClient, containerId, pipelineName, runNo, needs, workingDirectory);
+
+            if (success) {
+                logger.info("Successfully downloaded artifacts from dependencies for jobId: {}", request.getJobId());
+            } else {
+                logger.warn("Some artifacts failed to download for jobId: {} (non-fatal)", request.getJobId());
+            }
+
+        } catch (Exception e) {
+            // Log error but don't throw exception - artifact download failure shouldn't block job execution
+            logger.error("Error downloading artifacts from dependencies for jobId: {}: {} (non-fatal)", 
+                    request.getJobId(), e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Gets the run number from a job ID by querying the database.
+     * 
+     * @param jobId the job ID
+     * @return the run number, or null if not found
+     */
+    private Integer getRunNoFromJobId(String jobId) {
+        if (jobExecutionRepository == null) {
+            logger.warn("Job execution repository not available, cannot get runNo from jobId: {}", jobId);
+            return null;
+        }
+
+        try {
+            JobExecution jobExecution = jobExecutionRepository.findByJobIdWithDetails(jobId)
+                    .orElse(null);
+
+            if (jobExecution == null) {
+                logger.warn("Job execution not found for jobId: {}", jobId);
+                return null;
+            }
+
+            if (jobExecution.getStageExecution() == null) {
+                logger.warn("Stage execution is null for jobId: {}", jobId);
+                return null;
+            }
+
+            if (jobExecution.getStageExecution().getPipelineExecution() == null) {
+                logger.warn("Pipeline execution is null for jobId: {}", jobId);
+                return null;
+            }
+
+            return jobExecution.getStageExecution().getPipelineExecution().getRunNo();
+
+        } catch (Exception e) {
+            logger.error("Failed to get runNo from jobId {}: {}", jobId, e.getMessage(), e);
+            return null;
         }
     }
 

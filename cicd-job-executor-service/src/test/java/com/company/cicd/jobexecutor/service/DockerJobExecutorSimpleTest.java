@@ -1597,8 +1597,8 @@ class DockerJobExecutorSimpleTest {
 
     @Test
     void testConstructor_WithNullMinioService_HandlesGracefully() {
-        // Arrange & Act - Test constructor with null MINIO service and null ArtifactCollector
-        DockerJobExecutor executor = new DockerJobExecutor(null, null);
+        // Arrange & Act - Test constructor with null services
+        DockerJobExecutor executor = new DockerJobExecutor(null, null, null, null);
 
         // Assert
         assertNotNull(executor);
