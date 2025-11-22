@@ -4,6 +4,7 @@ import com.company.cicd.pipeline.dto.JobExecutionRequest;
 import com.company.cicd.common.dto.response.JobExecutionResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -24,14 +25,20 @@ import java.util.UUID;
 public class JobExecutorServiceClient {
 
     private static final Logger logger = LoggerFactory.getLogger(JobExecutorServiceClient.class);
-    private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
-    private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
     private static final int DEFAULT_JOB_TIMEOUT_SECONDS = 300; // 5 minutes default timeout
 
     private final RestTemplate restTemplate;
+    private final String jobExecutorBaseUrl;
 
-    public JobExecutorServiceClient() {
+    public JobExecutorServiceClient(
+            @Value("${JOB_EXECUTOR_BASE_URL:http://localhost:8082/job-executor}") String jobExecutorBaseUrl) {
         this.restTemplate = new RestTemplate();
+        this.jobExecutorBaseUrl = jobExecutorBaseUrl;
+        logger.info("Job Executor Service URL configured as: {}", this.jobExecutorBaseUrl);
+    }
+
+    private String getExecuteJobEndpoint() {
+        return jobExecutorBaseUrl + "/api/jobs/execute";
     }
 
     /**
@@ -79,14 +86,16 @@ public class JobExecutorServiceClient {
             logger.info("DEBUG: Full job object: {}", job.toString());
 
             // Use volume mounts from job if explicitly specified in YAML
-            // Note: In minikube/DinD environments, volume mounts don't work, so we rely on git clone instead
+            // Note: In minikube/DinD environments, volume mounts don't work, so we rely on
+            // git clone instead
             // Removed automatic volume mount - not compatible with minikube/DinD
             Map<String, String> volumeMounts = new HashMap<>();
             if (job.getVolumeMounts() != null && !job.getVolumeMounts().isEmpty()) {
                 volumeMounts.putAll(job.getVolumeMounts());
                 logger.info("Using volume mounts from job configuration: {}", volumeMounts);
             }
-            // Jobs should use git clone instead (automatically injected by CLI if no volumeMounts)
+            // Jobs should use git clone instead (automatically injected by CLI if no
+            // volumeMounts)
             jobExecutorRequest.put("volumeMounts", volumeMounts);
 
             // Prepare HTTP request
@@ -95,9 +104,10 @@ public class JobExecutorServiceClient {
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(jobExecutorRequest, headers);
 
             // Call Job Executor Service
-            logger.info("Calling Job Executor Service at: {}", EXECUTE_JOB_ENDPOINT);
+            String executeEndpoint = getExecuteJobEndpoint();
+            logger.info("Calling Job Executor Service at: {}", executeEndpoint);
             ResponseEntity<JobExecutionResponse> response = restTemplate.postForEntity(
-                    EXECUTE_JOB_ENDPOINT,
+                    executeEndpoint,
                     request,
                     JobExecutionResponse.class);
 
@@ -141,8 +151,9 @@ public class JobExecutorServiceClient {
      */
     public boolean isAvailable() {
         try {
+            String healthEndpoint = jobExecutorBaseUrl + "/api/jobs/health";
             ResponseEntity<String> response = restTemplate.getForEntity(
-                    JOB_EXECUTOR_BASE_URL + "/api/jobs/health",
+                    healthEndpoint,
                     String.class);
             return response.getStatusCode().is2xxSuccessful();
         } catch (RuntimeException e) {

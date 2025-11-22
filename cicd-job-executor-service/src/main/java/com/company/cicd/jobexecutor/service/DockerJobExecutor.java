@@ -43,18 +43,18 @@ public class DockerJobExecutor {
     private static final int MAX_CONNECTIONS = 100;
     private static final int CONNECTION_TIMEOUT_SECONDS = 30;
     private static final int RESPONSE_TIMEOUT_MINUTES = 10;
-    
+
     // Image pull and container creation constants
     private static final long IMAGE_STABILIZATION_DELAY_MS = 300L;
     private static final long CONTAINER_CREATE_TIMEOUT_MS = 60000L;
     private static final int CONTAINER_CREATE_MAX_RETRIES = 3;
-    
+
     // Image polling constants
     private static final long MAX_POLL_WAIT_MS = 10L * 60L * 1000L; // 10 minutes
     private static final long INITIAL_POLL_INTERVAL_MS = 500L;
     private static final long MAX_POLL_INTERVAL_MS = 2000L;
     private static final int POLL_LOG_INTERVAL = 10;
-    
+
     // Container creation retry constants
     private static final long INITIAL_BACKOFF_MS = 500L;
     private static final long MAX_BACKOFF_MS = 2000L;
@@ -64,7 +64,8 @@ public class DockerJobExecutor {
 
     /**
      * Constructor for Spring dependency injection.
-     * MINIO log storage service is optional - if not available, log uploads will be skipped.
+     * MINIO log storage service is optional - if not available, log uploads will be
+     * skipped.
      * 
      * @param minioLogStorageService the MINIO log storage service (optional)
      */
@@ -158,7 +159,7 @@ public class DockerJobExecutor {
             response.setStatus(JobStatus.FAILED);
             response.setError(e.getMessage());
             response.setEndTime(TimeUtil.now());
-            
+
             // Try to upload logs even if job execution failed
             // Use empty strings if output/error are null
             String outputForUpload;
@@ -243,7 +244,8 @@ public class DockerJobExecutor {
             logger.info("Executing container creation command for job {}", request.getJobId());
 
             // Execute create with timeout and limited retries to avoid indefinite hangs
-            CreateContainerResponse container = createWithRetry(containerCmd, CONTAINER_CREATE_TIMEOUT_MS, CONTAINER_CREATE_MAX_RETRIES);
+            CreateContainerResponse container = createWithRetry(containerCmd, CONTAINER_CREATE_TIMEOUT_MS,
+                    CONTAINER_CREATE_MAX_RETRIES);
             String containerId = container.getId();
             logger.info("Container {} created successfully for job {}", containerId, request.getJobId());
 
@@ -478,8 +480,8 @@ public class DockerJobExecutor {
             PullImageCmd pullImageCmd = dockerClient.pullImageCmd(imageName);
 
             // Track pull failure state
-            final boolean[] pullFailed = {false};
-            final Throwable[] pullError = {null};
+            final boolean[] pullFailed = { false };
+            final Throwable[] pullError = { null };
 
             // Start pull in background (callback only logs progress, doesn't block)
             PullImageResultCallback callback = new PullImageResultCallback() {
@@ -551,14 +553,14 @@ public class DockerJobExecutor {
                     // Image not ready yet, continue polling
                     boolean shouldLogInfo = pollAttempts % POLL_LOG_INTERVAL == 0;
                     if (shouldLogInfo) {
-                        logger.info("Poll attempt {}: Image {} not ready yet, continuing...", 
+                        logger.info("Poll attempt {}: Image {} not ready yet, continuing...",
                                 pollAttempts, imageName);
                     } else {
-                        logger.debug("Poll attempt {}: Image {} not ready yet, polling again in {}ms", 
+                        logger.debug("Poll attempt {}: Image {} not ready yet, polling again in {}ms",
                                 pollAttempts, imageName, pollIntervalMs);
                     }
                 } catch (Exception e) {
-                    logger.warn("Poll attempt {}: Inspect check failed (may be transient): {}", 
+                    logger.warn("Poll attempt {}: Inspect check failed (may be transient): {}",
                             pollAttempts, e.getMessage(), e);
                 }
 
@@ -654,7 +656,7 @@ public class DockerJobExecutor {
      * Uploads job execution logs to MINIO.
      * This method handles errors gracefully and does not block job execution.
      * 
-     * @param jobId the job ID
+     * @param jobId  the job ID
      * @param stdout the stdout output
      * @param stderr the stderr output
      */
@@ -672,8 +674,9 @@ public class DockerJobExecutor {
                 logger.warn("Failed to upload logs to MINIO for jobId: {} (non-fatal)", jobId);
             }
         } catch (Exception e) {
-            // Log error but don't throw exception - log upload failure shouldn't block job execution
-            logger.error("Error uploading logs to MINIO for jobId: {}: {} (non-fatal)", 
+            // Log error but don't throw exception - log upload failure shouldn't block job
+            // execution
+            logger.error("Error uploading logs to MINIO for jobId: {}: {} (non-fatal)",
                     jobId, e.getMessage(), e);
         }
     }

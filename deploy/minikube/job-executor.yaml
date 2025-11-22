@@ -47,6 +47,8 @@ spec:
           env:
             - name: DOCKER_HOST
               value: tcp://localhost:2375
+            - name: TZ
+              value: "UTC"
             - name: SPRING_PROFILES_ACTIVE
               valueFrom:
                 configMapKeyRef:

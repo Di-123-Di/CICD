@@ -29,7 +29,7 @@ class JobExecutorServiceClientTest {
 
     @BeforeEach
     void setUp() {
-        jobExecutorServiceClient = new JobExecutorServiceClient();
+        jobExecutorServiceClient = new JobExecutorServiceClient("http://localhost:8082/job-executor");
         // Use reflection to inject the mocked RestTemplate
         try {
             java.lang.reflect.Field field = JobExecutorServiceClient.class.getDeclaredField("restTemplate");
@@ -54,7 +54,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -77,7 +77,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory);
@@ -100,7 +100,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, null, jobId);
@@ -123,7 +123,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, "", jobId);
@@ -148,7 +148,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -173,7 +173,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -198,7 +198,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -223,7 +223,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -248,7 +248,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -268,7 +268,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(HttpStatus.BAD_REQUEST);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When & Then
         assertThrows(IOException.class, () -> {
@@ -286,7 +286,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(null, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When & Then
         assertThrows(IOException.class, () -> {
@@ -302,7 +302,7 @@ class JobExecutorServiceClientTest {
         String jobId = "test-job-123";
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenThrow(new RuntimeException("Connection failed"));
+                .thenThrow(new RuntimeException("Connection failed"));
 
         // When & Then
         assertThrows(IOException.class, () -> {
@@ -316,7 +316,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<String> responseEntity = new ResponseEntity<>("OK", HttpStatus.OK);
 
         when(restTemplate.getForEntity(anyString(), eq(String.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         boolean result = jobExecutorServiceClient.isAvailable();
@@ -332,7 +332,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<String> responseEntity = new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
 
         when(restTemplate.getForEntity(anyString(), eq(String.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         boolean result = jobExecutorServiceClient.isAvailable();
@@ -346,7 +346,7 @@ class JobExecutorServiceClientTest {
     void testIsAvailable_Exception() {
         // Given
         when(restTemplate.getForEntity(anyString(), eq(String.class)))
-            .thenThrow(new RuntimeException("Connection failed"));
+                .thenThrow(new RuntimeException("Connection failed"));
 
         // When
         boolean result = jobExecutorServiceClient.isAvailable();
@@ -371,7 +371,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -393,7 +393,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(null, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When & Then
         assertThrows(IOException.class, () -> {
@@ -403,7 +403,8 @@ class JobExecutorServiceClientTest {
 
     @Test
     void testSubmitJob_WithVolumeMounts() throws IOException {
-        // Test branch: job.getVolumeMounts() != null && !job.getVolumeMounts().isEmpty()
+        // Test branch: job.getVolumeMounts() != null &&
+        // !job.getVolumeMounts().isEmpty()
         // Given
         JobExecutionRequest job = createTestJobRequest();
         Map<String, String> volumeMounts = new HashMap<>();
@@ -419,7 +420,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
@@ -445,7 +446,7 @@ class JobExecutorServiceClientTest {
         ResponseEntity<JobExecutionResponse> responseEntity = new ResponseEntity<>(mockResponse, HttpStatus.OK);
 
         when(restTemplate.postForEntity(anyString(), any(), eq(JobExecutionResponse.class)))
-            .thenReturn(responseEntity);
+                .thenReturn(responseEntity);
 
         // When
         String result = jobExecutorServiceClient.submitJob(job, workingDirectory, jobId);
