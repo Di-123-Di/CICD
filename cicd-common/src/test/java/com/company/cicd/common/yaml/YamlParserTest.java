@@ -869,4 +869,65 @@ public class YamlParserTest {
         assertThat(result.get(1).getName()).isEqualTo("build");
         assertThat(result.get(2).getName()).isEqualTo("test");
     }
+
+    // Artifacts parsing tests
+    @Test
+    void parseYaml_withArtifacts_parsesCorrectly() throws IOException {
+        String yaml = "pipeline:\n  name: test\n  description: test pipeline\nstages:\n  - build\ncompile:\n  - stage: build\n  - image: gradle:jdk21-corretto\n  - script:\n    - gradle build\n  - artifacts:\n    - build/distribution/app.jar\n    - build/reports/*.html";
+        Path f = tmp.resolve("artifacts.yaml");
+        Files.writeString(f, yaml);
+
+        YamlParser parser = new YamlParser();
+        ValidationResult<PipelineConfiguration> res = parser.parseFileWithLocation(f.toString());
+
+        assertThat(res.isValid()).isTrue();
+        assertThat(res.getResult()).isNotNull();
+        
+        com.company.cicd.common.model.Job job = res.getResult().getStages().get(0).getJobs().get(0);
+        assertThat(job.getArtifacts()).isNotNull();
+        assertThat(job.getArtifacts()).containsExactly("build/distribution/app.jar", "build/reports/*.html");
+    }
+
+    @Test
+    void parseYaml_withArtifactsPatterns_parsesCorrectly() throws IOException {
+        String yaml = "pipeline:\n  name: test\nstages:\n  - build\ncompile:\n  - stage: build\n  - image: gradle:jdk21-corretto\n  - script:\n    - gradle build\n  - artifacts:\n    - README.md\n    - build/\n    - build/*/docs/\n    - build/**/distribution";
+        Path f = tmp.resolve("artifacts-patterns.yaml");
+        Files.writeString(f, yaml);
+
+        YamlParser parser = new YamlParser();
+        ValidationResult<PipelineConfiguration> res = parser.parseFileWithLocation(f.toString());
+
+        assertThat(res.isValid()).isTrue();
+        com.company.cicd.common.model.Job job = res.getResult().getStages().get(0).getJobs().get(0);
+        assertThat(job.getArtifacts()).containsExactly("README.md", "build/", "build/*/docs/", "build/**/distribution");
+    }
+
+    @Test
+    void parseYaml_withoutArtifacts_parsesCorrectly() throws IOException {
+        String yaml = "pipeline:\n  name: test\nstages:\n  - build\ncompile:\n  - stage: build\n  - image: gradle:jdk21-corretto\n  - script:\n    - gradle build";
+        Path f = tmp.resolve("no-artifacts.yaml");
+        Files.writeString(f, yaml);
+
+        YamlParser parser = new YamlParser();
+        ValidationResult<PipelineConfiguration> res = parser.parseFileWithLocation(f.toString());
+
+        assertThat(res.isValid()).isTrue();
+        com.company.cicd.common.model.Job job = res.getResult().getStages().get(0).getJobs().get(0);
+        assertThat(job.getArtifacts()).isNull();
+    }
+
+    @Test
+    void parseYaml_withEmptyArtifactsList_parsesCorrectly() throws IOException {
+        String yaml = "pipeline:\n  name: test\nstages:\n  - build\ncompile:\n  - stage: build\n  - image: gradle:jdk21-corretto\n  - script:\n    - gradle build\n  - artifacts: []";
+        Path f = tmp.resolve("empty-artifacts.yaml");
+        Files.writeString(f, yaml);
+
+        YamlParser parser = new YamlParser();
+        ValidationResult<PipelineConfiguration> res = parser.parseFileWithLocation(f.toString());
+
+        assertThat(res.isValid()).isTrue();
+        com.company.cicd.common.model.Job job = res.getResult().getStages().get(0).getJobs().get(0);
+        assertThat(job.getArtifacts()).isNotNull();
+        assertThat(job.getArtifacts()).isEmpty();
+    }
 }

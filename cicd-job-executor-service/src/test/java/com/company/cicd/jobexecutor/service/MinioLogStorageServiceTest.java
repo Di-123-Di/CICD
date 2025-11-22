@@ -15,6 +15,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -521,6 +524,244 @@ class MinioLogStorageServiceTest {
         // Then
         assertFalse(result);
         verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+    }
+
+    // Artifact upload tests
+    @Test
+    void testUploadArtifacts_WithValidArtifacts_UploadsSuccessfully() throws Exception {
+        // Given
+        String jobId = "test-job-artifacts";
+        String pipelineName = "test-pipeline";
+        Integer runNo = 1;
+        String stageName = "build";
+        String jobName = "compile";
+
+        MinioLogStorageService.ArtifactFile artifact1 = new MinioLogStorageService.ArtifactFile(
+                "/workspace/build/app.jar", "jar content".getBytes());
+        MinioLogStorageService.ArtifactFile artifact2 = new MinioLogStorageService.ArtifactFile(
+                "/workspace/build/report.html", "html content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact1, artifact2);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, pipelineName, runNo, stageName, jobName);
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Mock MINIO putObject to succeed
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, pipelineName, runNo, stageName, jobName, artifacts);
+
+        // Then
+        assertThat(result).hasSize(2);
+        assertThat(result.get(0)).contains("artifacts/test-pipeline/1/build/compile");
+        assertThat(result.get(1)).contains("artifacts/test-pipeline/1/build/compile");
+
+        // Verify MINIO upload was called for both artifacts
+        verify(minioClient, times(2)).putObject(any(PutObjectArgs.class));
+
+        // Verify database was updated
+        verify(jobExecutionRepository, times(1)).findByJobId(jobId);
+        verify(jobExecutionRepository, times(1)).save(any(JobExecution.class));
+    }
+
+    @Test
+    void testUploadArtifacts_WithNullJobId_ReturnsEmptyList() throws Exception {
+        // Given
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/file.txt", "content".getBytes()));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                null, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).isEmpty();
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_WithEmptyJobId_ReturnsEmptyList() throws Exception {
+        // Given
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/file.txt", "content".getBytes()));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                "", "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).isEmpty();
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_WithNullArtifacts_ReturnsEmptyList() throws Exception {
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                "job-id", "pipeline", 1, "stage", "job", null);
+
+        // Then
+        assertThat(result).isEmpty();
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_WithEmptyArtifacts_ReturnsEmptyList() throws Exception {
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                "job-id", "pipeline", 1, "stage", "job", new ArrayList<>());
+
+        // Then
+        assertThat(result).isEmpty();
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_WithMinioError_ContinuesWithOtherArtifacts() throws Exception {
+        // Given
+        String jobId = "test-job-artifacts-error";
+        MinioLogStorageService.ArtifactFile artifact1 = new MinioLogStorageService.ArtifactFile(
+                "/workspace/file1.txt", "content1".getBytes());
+        MinioLogStorageService.ArtifactFile artifact2 = new MinioLogStorageService.ArtifactFile(
+                "/workspace/file2.txt", "content2".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact1, artifact2);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Mock MINIO to fail for first artifact, succeed for second
+        try {
+            doAnswer(invocation -> {
+                PutObjectArgs args = invocation.getArgument(0);
+                if (args.object().contains("file1.txt")) {
+                    throw new RuntimeException("MINIO error");
+                }
+                return null;
+            }).when(minioClient).putObject(any(PutObjectArgs.class));
+        } catch (Exception e) {
+            fail("Failed to setup mock: " + e.getMessage());
+        }
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then - should continue and upload second artifact
+        assertThat(result).hasSize(1);
+        verify(minioClient, times(2)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_UsingJobId_RetrievesJobExecution() throws Exception {
+        // Given
+        String jobId = "test-job-artifacts-retrieve";
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                "/workspace/file.txt", "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                .thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.findByJobId(jobId))
+                .thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Mock MINIO putObject to succeed
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(jobId, artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+        verify(jobExecutionRepository, times(1)).findByJobIdWithDetails(jobId);
+        verify(minioClient, times(1)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_UsingJobId_WithJobNotFound_ReturnsEmptyList() throws Exception {
+        // Given
+        String jobId = "non-existent";
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                "/workspace/file.txt", "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                .thenReturn(Optional.empty());
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(jobId, artifacts);
+
+        // Then
+        assertThat(result).isEmpty();
+        verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_UsingJobId_WithNullRunNo_ReturnsEmptyList() throws Exception {
+        // Given
+        String jobId = "test-job-null-runno";
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                "/workspace/file.txt", "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = new JobExecution();
+        jobExecution.setJobId(jobId);
+        jobExecution.setPipelineName("pipeline");
+        jobExecution.setStageName("stage");
+        jobExecution.setJobName("job");
+        StageExecution stageExecution = new StageExecution();
+        stageExecution.setPipelineExecution(null); // Null pipeline execution
+        jobExecution.setStageExecution(stageExecution);
+
+        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                .thenReturn(Optional.of(jobExecution));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(jobId, artifacts);
+
+        // Then
+        assertThat(result).isEmpty();
+        verify(jobExecutionRepository, never()).save(any(JobExecution.class));
+        verify(minioClient, never()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadArtifacts_UpdatesDatabaseWithArtifactUrls() throws Exception {
+        // Given
+        String jobId = "test-job-db-update";
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                "/workspace/app.jar", "jar content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Mock MINIO putObject to succeed
+        // Note: putObject throws multiple checked exceptions, so we use doAnswer
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+
+        // Verify database was updated with artifact URLs
+        ArgumentCaptor<JobExecution> jobExecutionCaptor = ArgumentCaptor.forClass(JobExecution.class);
+        verify(jobExecutionRepository).save(jobExecutionCaptor.capture());
+        JobExecution savedExecution = jobExecutionCaptor.getValue();
+        List<String> savedUrls = savedExecution.getArtifactUrls();
+        assertThat(savedUrls).hasSize(1);
+        assertThat(savedUrls.get(0)).contains("artifacts/pipeline/1/stage/job");
     }
 }
 
