@@ -306,22 +306,15 @@ public class ArtifactDownloader {
      */
     private byte[] downloadFromMinio(String objectPath) {
         try {
-            InputStream inputStream = minioClient.getObject(
+            io.minio.GetObjectResponse response = minioClient.getObject(
                     GetObjectArgs.builder()
                             .bucket(bucketName)
                             .object(objectPath)
                             .build()
             );
 
-            ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, bytesRead);
-            }
-
-            inputStream.close();
-            byte[] content = outputStream.toByteArray();
+            byte[] content = response.readAllBytes();
+            response.close();
             logger.debug("Downloaded artifact from MINIO: {} ({} bytes)", objectPath, content.length);
             return content;
 
