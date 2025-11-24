@@ -592,5 +592,88 @@ class ReportServiceIntegrationTest {
         
         assertEquals("Job not found", exception.getMessage());
     }
+
+    @Test
+    void testGetJobReport_WithArtifacts_ReturnsYamlWithArtifacts() throws Exception {
+        // Given
+        String mockResponseJson = "{\"yaml\": \"pipeline:\\n  name: test-pipeline\\n  run-no: 1\\n  stage:\\n    - name: build\\n      job:\\n        - name: compile\\n          status: success\\n          start: 2024-01-15T10:30:00Z\\n          end: 2024-01-15T10:32:00Z\\n          artifacts:\\n            - path: build/distribution/app.jar\\n              url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/build/distribution/app.jar\\n            - path: build/reports/checkstyle.html\\n              url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/build/reports/checkstyle.html\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        // When
+        String result = reportService.getJobReport("test-pipeline", 1, "build", "compile");
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.contains("artifacts:"));
+        assertTrue(result.contains("path: build/distribution/app.jar"));
+        assertTrue(result.contains("url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/build/distribution/app.jar"));
+        assertTrue(result.contains("path: build/reports/checkstyle.html"));
+        
+        var recordedRequest = mockWebServer.takeRequest();
+        assertEquals("/api/pipelines/test-pipeline/report/1/build/compile", recordedRequest.getPath());
+    }
+
+    @Test
+    void testGetStageReport_WithArtifacts_ReturnsYamlWithArtifacts() throws Exception {
+        // Given
+        String mockResponseJson = "{\"yaml\": \"pipeline:\\n  name: test-pipeline\\n  run-no: 1\\n  stage:\\n    - name: build\\n      jobs:\\n        - name: compile\\n          artifacts:\\n            - path: app.jar\\n              url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/app.jar\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        // When
+        String result = reportService.getStageReport("test-pipeline", 1, "build");
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.contains("artifacts:"));
+        assertTrue(result.contains("path: app.jar"));
+        
+        var recordedRequest = mockWebServer.takeRequest();
+        assertEquals("/api/pipelines/test-pipeline/report/1/build", recordedRequest.getPath());
+    }
+
+    @Test
+    void testGetRunReport_WithArtifacts_ReturnsYamlWithArtifacts() throws Exception {
+        // Given
+        String mockResponseJson = "{\"yaml\": \"pipeline:\\n  name: test-pipeline\\n  run-no: 1\\n  stages:\\n    - name: build\\n      jobs:\\n        - name: compile\\n          artifacts:\\n            - path: app.jar\\n              url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/app.jar\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        // When
+        String result = reportService.getRunReport("test-pipeline", 1);
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.contains("artifacts:"));
+        assertTrue(result.contains("path: app.jar"));
+        
+        var recordedRequest = mockWebServer.takeRequest();
+        assertEquals("/api/pipelines/test-pipeline/report/1", recordedRequest.getPath());
+    }
+
+    @Test
+    void testGetJobReport_WithoutArtifacts_ReturnsYamlWithoutArtifacts() throws Exception {
+        // Given
+        String mockResponseJson = "{\"yaml\": \"pipeline:\\n  name: test-pipeline\\n  run-no: 1\\n  stage:\\n    - name: build\\n      job:\\n        - name: compile\\n          status: success\\n          start: 2024-01-15T10:30:00Z\\n          end: 2024-01-15T10:32:00Z\"}";
+        mockWebServer.enqueue(new MockResponse()
+                .setResponseCode(200)
+                .setBody(mockResponseJson)
+                .addHeader("Content-Type", "application/json"));
+
+        // When
+        String result = reportService.getJobReport("test-pipeline", 1, "build", "compile");
+
+        // Then
+        assertNotNull(result);
+        assertFalse(result.contains("artifacts:"));
+        assertTrue(result.contains("status: success"));
+    }
 }
 

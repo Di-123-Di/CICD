@@ -7,6 +7,7 @@ import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
 import com.github.dockerjava.api.DockerClient;
 import com.github.dockerjava.api.command.CreateContainerResponse;
+import com.github.dockerjava.api.command.ExecCreateCmdResponse;
 import com.github.dockerjava.api.command.PullImageCmd;
 import com.github.dockerjava.api.command.PullImageResultCallback;
 import com.github.dockerjava.api.exception.NotFoundException;
@@ -213,10 +214,6 @@ public class DockerJobExecutor {
                 throw new IllegalArgumentException("Script cannot be null or empty");
             }
 
-            // Join script commands with && for bash execution
-            String scriptCommand = String.join(" && ", script);
-            logger.info("Executing script command: {}", scriptCommand);
-
             // Pull image if it doesn't exist locally
             pullImageIfNeeded(request.getImage());
 
@@ -241,11 +238,14 @@ public class DockerJobExecutor {
             // Generate unique container name with timestamp to avoid conflicts
             String containerName = "job-executor-" + request.getJobId() + "-" + System.currentTimeMillis();
 
+            // IMPORTANT: Keep container running with tail -f /dev/null
+            // Actual script will be executed via docker exec
+            // This ensures container stays alive for artifact collection
             var containerCmd = dockerClient.createContainerCmd(request.getImage())
                     .withName(containerName)
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
-                    .withCmd("sh", "-c", scriptCommand) // Execute script directly using sh for better compatibility
+                    .withCmd("tail", "-f", "/dev/null") // Keep container alive
                     .withTty(false)
                     .withStdinOpen(false);
 
@@ -289,8 +289,8 @@ public class DockerJobExecutor {
     }
 
     /**
-     * Execute the script in the running container using logContainerCmd for
-     * real-time output.
+     * Execute the script in the running container using Docker Exec.
+     * Container remains running after script completion for artifact collection.
      */
     private JobExecutionResponse executeScriptInContainer(String containerId, JobExecutionRequest request) {
         JobExecutionResponse response = new JobExecutionResponse(request.getJobId(), JobStatus.RUNNING);
@@ -302,40 +302,44 @@ public class DockerJobExecutor {
             String scriptCommand = String.join(" && ", script);
             logger.info("DEBUG DockerJobExecutor: job {} joined command: {}", request.getJobId(), scriptCommand);
 
+            // Create exec command to run script in the container
+            ExecCreateCmdResponse execCreateResponse = dockerClient.execCreateCmd(containerId)
+                    .withCmd("sh", "-c", scriptCommand)
+                    .withAttachStdout(true)
+                    .withAttachStderr(true)
+                    .withWorkingDir(getWorkingDirectory(request))
+                    .exec();
+
+            logger.info("Created exec {} for container {} job {}", 
+                    execCreateResponse.getId(), containerId, request.getJobId());
+
             // Collect output using StringBuilder
             StringBuilder output = new StringBuilder();
             StringBuilder error = new StringBuilder();
 
-            // Collect logs and wait for container completion using callback
-            dockerClient.logContainerCmd(containerId)
-                    .withStdOut(true)
-                    .withStdErr(true)
-                    .withFollowStream(true)
-                    .withTimestamps(false)
+            // Execute and collect output in real-time
+            dockerClient.execStartCmd(execCreateResponse.getId())
                     .exec(new com.github.dockerjava.api.async.ResultCallback.Adapter<com.github.dockerjava.api.model.Frame>() {
                         @Override
                         public void onNext(com.github.dockerjava.api.model.Frame item) {
                             String content = new String(item.getPayload(), StandardCharsets.UTF_8);
                             if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDOUT) {
                                 output.append(content);
-                                // Print to stdout in real-time - visible in Terminal 2 via docker-compose logs
+                                // Print to stdout in real-time
                                 System.out.print(content);
                             } else if (item.getStreamType() == com.github.dockerjava.api.model.StreamType.STDERR) {
                                 error.append(content);
-                                // Print to stderr in real-time - visible in Terminal 2 via docker-compose logs
+                                // Print to stderr in real-time
                                 System.err.print(content);
                             }
                         }
                     }).awaitCompletion();
 
-            // Get container exit code after completion
-            Long exitCodeLong = dockerClient.inspectContainerCmd(containerId).exec().getState().getExitCodeLong();
-            Integer exitCode;
-            if (exitCodeLong != null) {
-                exitCode = exitCodeLong.intValue();
-            } else {
-                exitCode = null;
-            }
+            // Get exec exit code
+            com.github.dockerjava.api.command.InspectExecResponse execInspect = 
+                    dockerClient.inspectExecCmd(execCreateResponse.getId()).exec();
+            Integer exitCode = execInspect.getExitCodeLong() != null ? 
+                    execInspect.getExitCodeLong().intValue() : null;
 
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {
@@ -350,8 +354,8 @@ public class DockerJobExecutor {
             response.setOutput(output.toString());
             response.setError(error.toString());
 
-            logger.info("Script execution completed for job {}, exit code: {}",
-                    request.getJobId(), exitCode);
+            logger.info("Script execution completed for job {}, exit code: {}, container {} is still running",
+                    request.getJobId(), exitCode, containerId);
 
         } catch (Exception e) {
             logger.error("Error executing script in container {} for job {}: {}",

@@ -36,6 +36,7 @@ import static org.mockito.Mockito.lenient;
  * Tests the complete workflow of downloading artifacts from dependency jobs.
  */
 @ExtendWith(MockitoExtension.class)
+@org.mockito.junit.jupiter.MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
 class ArtifactDownloadIntegrationTest {
 
     @Mock
