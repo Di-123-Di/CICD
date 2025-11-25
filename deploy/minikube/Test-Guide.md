@@ -94,7 +94,6 @@ This single command will:
 
 **Check all pods:**
 ```bash
-<<<<<<< HEAD
 kubectl -n cicd get pods
 ```
 
@@ -105,14 +104,18 @@ kubectl -n cicd get svc
 
 **Verify Pipeline Service health:**
 ```bash
+# Note: Port forwarding is required for CLI access (see Step 3)
+# This is a temporary port-forward for health check only
 kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
 curl http://localhost:8080/api/pipelines/health
-kill %1  # Stop port-forward
+kill %1  # Stop temporary port-forward
 ```
 
 **Verify Job Executor health (optional - for manual testing):**
 ```bash
-# Port forwarding is optional - Pipeline Service can access Job Executor via Kubernetes service name
+# Note: Job Executor port forwarding is NOT required for normal operation
+# Pipeline Service communicates with Job Executor via RabbitMQ (not direct HTTP)
+# This is only for manual testing/debugging
 kubectl -n cicd port-forward svc/job-executor 8082:8082 &
 curl http://localhost:8082/job-executor/api/jobs/health
 kill %1  # Stop port-forward
@@ -131,20 +134,24 @@ kubectl -n cicd logs deploy/job-executor -c job-executor --tail=50 | grep -i "ra
 
 ## Step 3: Set Up Port Forwarding for CLI Access
 
-**⚠️ Note:** Port forwarding is needed to access the Pipeline Service from your local machine (for CLI access).
+**⚠️ IMPORTANT: Port forwarding on port 8080 is REQUIRED for CLI access.**
 
-### Terminal 1: Set Up Pipeline Service Port Forwarding
+The CLI (`./cicd` commands) runs on your local machine and needs to communicate with the Pipeline Service running in Kubernetes. Since the Pipeline Service is only accessible within the Kubernetes cluster, you must set up port forwarding to expose it to your local machine.
+
+### Terminal 1: Set Up Pipeline Service Port Forwarding (REQUIRED)
 
 ```bash
 # First, check if port-forward is already running
 lsof -i:8080 || jobs
 
-# If not running, start port-forward
+# If not running, start port-forward (REQUIRED for CLI commands)
 kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
 ```
 
-**Note:** 
-- Port forwarding runs continuously in the background. Keep it running if you need to access the Pipeline Service from your local machine (e.g., for CLI commands).
+**Important Notes:** 
+- **Port forwarding on 8080 is REQUIRED** - Without it, CLI commands (`./cicd run`, `./cicd status`, `./cicd report`) will fail because they cannot reach the Pipeline Service.
+- Port forwarding runs continuously in the background. **Keep it running** while you use CLI commands.
+- If you stop port forwarding, CLI commands will stop working until you restart it.
 - **Port 8082 (Job Executor) does NOT need port forwarding** - Pipeline Service communicates with Job Executor via **RabbitMQ** (not direct HTTP). Jobs are published to RabbitMQ queue, and Job Executor consumes them from the queue. The only direct HTTP call is for the `clear-failure-tracking` endpoint (a minor cleanup operation), which uses the Kubernetes service name `job-executor:8082` and works within the cluster without port forwarding.
 
 
@@ -290,8 +297,9 @@ rabbitmqadmin list queues
 ### Access Logs via API
 
 ```bash
-# Set up port forwarding first (if not already running)
-kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
+# Note: Port forwarding on 8080 must be set up first (see Step 3)
+# If not already running, start it with:
+# kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
 
 # Get log links for a specific job (replace with your run number, stage/job names)
 curl http://localhost:8080/api/pipelines/<YOUR_PIPELINE_NAME>/runs/<RUN_NUMBER>/stages/<STAGE_NAME>/jobs/<JOB_NAME>/logs
@@ -858,7 +866,7 @@ For a complete automated smoke test that sets up the environment and runs exampl
 
 **Prerequisites:**
 - All services deployed to Kubernetes (via `make k8s-up`)
-- Port forwarding set up for Pipeline Service (Step 3)
+- **Port forwarding on 8080 set up for Pipeline Service (Step 3) - REQUIRED for CLI access**
 
 **Run Smoke Test:**
 
@@ -985,9 +993,12 @@ When you need to clean up the environment and test from scratch, use the followi
 
 ### Stop Port Forwarding
 
+**⚠️ Warning:** Stopping port forwarding on 8080 will disable CLI access. Only stop it if you no longer need to run CLI commands.
+
 If port forwarding is running, find and kill the process:
 ```bash
-# Stop Pipeline Service port forwarding (required for CLI access)
+# Stop Pipeline Service port forwarding (REQUIRED for CLI access)
+# ⚠️ Warning: This will disable CLI commands until you restart port forwarding
 lsof -ti:8080 | xargs kill -9 2>/dev/null || echo "Pipeline Service port-forward not running"
 
 # Stop Job Executor port forwarding (optional - only if you set it up for manual testing)
@@ -1067,7 +1078,7 @@ lsof -ti:8080 -ti:8082 -ti:5432 -ti:5672 -ti:15672 -ti:9000 -ti:9001 | xargs kil
 
 ---
 
-## Step 11: Test Pipeline Service in Kubernetes (Complete Flow)
+## Step 12: Test Pipeline Service in Kubernetes (Complete Flow)
 
 This section provides a complete end-to-end test of the Pipeline Service deployed in Kubernetes.
 
@@ -1078,7 +1089,7 @@ This section provides a complete end-to-end test of the Pipeline Service deploye
 3. External services (PostgreSQL, RabbitMQ) are configured and accessible
 4. MINIO is running for log storage
 
-### Step 11.1: Verify All Services Are Running
+### Step 12.1: Verify All Services Are Running
 
 ```bash
 # Check all pods
@@ -1099,12 +1110,14 @@ kubectl -n cicd get svc
 # - rabbitmq-external (ClusterIP)
 ```
 
-### Step 11.2: Verify Pipeline Service Health
+### Step 12.2: Verify Pipeline Service Health
 
 ```bash
-# Test health endpoint via port-forward
-kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
-sleep 2
+# Note: Port forwarding on 8080 must be set up first (see Step 3)
+# If not already running, start it with:
+# kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
+
+# Test health endpoint
 curl http://localhost:8080/api/pipelines/health
 
 # Expected output: "Pipeline Service is running"
@@ -1112,11 +1125,12 @@ curl http://localhost:8080/api/pipelines/health
 # Test actuator health endpoint
 curl http://localhost:8080/api/actuator/health
 
-# Stop port-forward
-kill %1
+# Note: Do NOT stop port-forward if you need CLI access
+# Only stop it if you're done with CLI commands:
+# kill %1
 ```
 
-### Step 11.3: Verify Connectivity from Pipeline Service Pod
+### Step 12.3: Verify Connectivity from Pipeline Service Pod
 
 ```bash
 # Test PostgreSQL connection
@@ -1133,11 +1147,12 @@ kubectl -n cicd logs deploy/pipeline-service | grep -i "rabbitmq\|published.*rab
 kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i "listening.*queue\|consumer" | tail -5
 ```
 
-### Step 11.4: Execute Pipeline via CLI
+### Step 12.4: Execute Pipeline via CLI
 
-**Set up port forwarding for CLI access:**
+**Set up port forwarding for CLI access (REQUIRED):**
 ```bash
-# Port forward Pipeline Service to localhost
+# Port forward Pipeline Service to localhost (REQUIRED for CLI commands)
+# If not already running, start it with:
 kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
 ```
 
@@ -1147,7 +1162,7 @@ cd <PROJECT_ROOT>
 ./cicd run --file <PIPELINE_DIRECTORY>/<PIPELINE_FILE>
 ```
 
-### Step 11.5: Monitor Pipeline Service Logs
+### Step 12.5: Monitor Pipeline Service Logs
 
 ```bash
 # Monitor Pipeline Service logs in real-time
@@ -1160,7 +1175,7 @@ kubectl -n cicd logs deploy/pipeline-service -f --tail=200
 - Status updates received via RabbitMQ
 - Database operations
 
-### Step 11.6: Verify End-to-End Flow
+### Step 12.6: Verify End-to-End Flow
 
 ```bash
 # 1. Check pipeline execution in database
@@ -1178,7 +1193,7 @@ rabbitmqadmin list queues
 kubectl -n cicd logs deploy/job-executor -c job-executor --tail=50 | grep -i "job\|status"
 ```
 
-### Step 11.7: Test Health Checks
+### Step 12.7: Test Health Checks
 
 ```bash
 # Check readiness probe
@@ -1193,7 +1208,7 @@ kubectl -n cicd get pod -l app=pipeline-service -o jsonpath='{.items[0].status.c
 kubectl -n cicd describe pod -l app=pipeline-service | grep -A 10 "Events:"
 ```
 
-### Step 11.8: Test Resource Limits
+### Step 12.8: Test Resource Limits
 
 ```bash
 # Check resource usage
@@ -1207,7 +1222,7 @@ kubectl -n cicd get pod -l app=pipeline-service -o jsonpath='{.items[0].spec.con
 - CPU usage should be within 200m-500m range
 - Memory usage should be within 256Mi-512Mi range
 
-### Step 11.9: Test Service Discovery
+### Step 12.9: Test Service Discovery
 
 ```bash
 # Test service name resolution from Pipeline Service pod
@@ -1216,7 +1231,7 @@ kubectl -n cicd exec deploy/pipeline-service -- nslookup postgresql-external
 kubectl -n cicd exec deploy/pipeline-service -- nslookup rabbitmq-external
 ```
 
-### Step 11.10: Test Failure Recovery
+### Step 12.10: Test Failure Recovery
 
 ```bash
 # Delete the Pipeline Service pod to test restart
