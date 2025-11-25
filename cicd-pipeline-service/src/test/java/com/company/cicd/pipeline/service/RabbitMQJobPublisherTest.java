@@ -760,7 +760,7 @@ class RabbitMQJobPublisherTest {
 
         RabbitMQJobPublisher.JobMessage jobMessage = new RabbitMQJobPublisher.JobMessage(
             jobId, jobName, stage, pipelineName, image, script, needs,
-            workingDirectory, volumeMounts, executionId, runNumber, branch, commit
+            workingDirectory, volumeMounts, executionId, runNumber, branch, commit, null
         );
 
         assertEquals(jobId, jobMessage.getJobId());
@@ -776,6 +776,7 @@ class RabbitMQJobPublisherTest {
         assertEquals(runNumber, jobMessage.getRunNumber());
         assertEquals(branch, jobMessage.getBranch());
         assertEquals(commit, jobMessage.getCommit());
+        assertNull(jobMessage.getArtifacts());
     }
 
     @Test
@@ -786,12 +787,13 @@ class RabbitMQJobPublisherTest {
 
         RabbitMQJobPublisher.JobMessage jobMessage = new RabbitMQJobPublisher.JobMessage(
             jobId, "test-job", "build", "test-pipeline", image, script, null,
-            null, null, "exec-123", 1, null, null
+            null, null, "exec-123", 1, null, null, null
         );
 
         assertEquals(jobId, jobMessage.getJobId());
         assertNull(jobMessage.getNeeds());
         assertNull(jobMessage.getWorkingDirectory());
+        assertNull(jobMessage.getArtifacts());
         assertNull(jobMessage.getVolumeMounts());
         assertNull(jobMessage.getBranch());
         assertNull(jobMessage.getCommit());

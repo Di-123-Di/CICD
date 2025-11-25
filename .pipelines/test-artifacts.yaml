@@ -1,0 +1,32 @@
+pipeline:
+  name: test-artifacts
+  description: Test artifact collection after fix
+
+stages:
+  - build
+  - deploy
+
+jobs:
+  - name: build-job
+    stage: build
+    image: maven:3.8.6-openjdk-8
+    script:
+      - git clone -b main https://github.com/Di-123-Di/Distributed-Ski-Resort-System.git /workspace/source
+      - cd /workspace/source
+      - mvn clean package -DskipTests
+    artifacts:
+      - "**/target/*.jar"
+
+  - name: deploy-job
+    stage: deploy
+    image: maven:3.8.6-openjdk-8
+    script:
+      - git clone -b main https://github.com/Di-123-Di/Distributed-Ski-Resort-System.git /workspace/source
+      - cd /workspace/source
+      - mkdir -p dist
+      - find . -name "*.jar" -path "*/target/*" -exec cp {} dist/ \;
+      - ls -la dist/
+    artifacts:
+      - dist/
+      - dist/*.jar
+

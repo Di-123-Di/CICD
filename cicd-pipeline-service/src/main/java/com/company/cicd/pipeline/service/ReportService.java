@@ -11,6 +11,7 @@ import com.company.cicd.pipeline.dto.ReportResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -151,6 +152,8 @@ public class ReportService {
                     if (logLink != null) {
                         yaml.append("           logs: ").append(logLink).append("\n");
                     }
+                    // Add artifacts if available
+                    appendArtifacts(yaml, job, "           ");
                 }
             }
         }
@@ -211,6 +214,8 @@ public class ReportService {
             if (logLink != null) {
                 yaml.append("          logs: ").append(logLink).append("\n");
             }
+            // Add artifacts if available
+            appendArtifacts(yaml, job, "          ");
         }
 
         return ReportResponse.success(yaml.toString());
@@ -275,6 +280,8 @@ public class ReportService {
         if (logLink != null) {
             yaml.append("          logs: ").append(logLink).append("\n");
         }
+        // Add artifacts if available
+        appendArtifacts(yaml, job, "          ");
 
         return ReportResponse.success(yaml.toString());
     }
@@ -309,5 +316,77 @@ public class ReportService {
 
         // logLocation now stores the full URL, so return it directly
         return logLocation;
+    }
+
+    /**
+     * Appends artifact information to the YAML report for a job.
+     * Only includes artifacts section if the job has artifacts.
+     *
+     * @param yaml the YAML string builder
+     * @param job the job execution
+     * @param indent the indentation prefix for YAML formatting
+     */
+    private void appendArtifacts(StringBuilder yaml, JobExecution job, String indent) {
+        List<String> artifactUrls = job.getArtifactUrls();
+        if (artifactUrls == null || artifactUrls.isEmpty()) {
+            return;
+        }
+
+        yaml.append(indent).append("artifacts:\n");
+        for (String artifactUrl : artifactUrls) {
+            String artifactPath = extractArtifactPath(artifactUrl, job.getJobName());
+            yaml.append(indent).append("  - path: ").append(artifactPath).append("\n");
+            yaml.append(indent).append("    url: ").append(artifactUrl).append("\n");
+        }
+    }
+
+    /**
+     * Extracts the relative path from an artifact URL.
+     * Artifact URL format: http://host:port/bucket/artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{relativePath}
+     * 
+     * @param artifactUrl the full artifact URL
+     * @param jobName the job name (used to locate the path segment)
+     * @return the relative path (e.g., "build/distribution/app.jar") or the filename if extraction fails
+     */
+    private String extractArtifactPath(String artifactUrl, String jobName) {
+        if (artifactUrl == null || artifactUrl.isEmpty()) {
+            return "unknown";
+        }
+
+        try {
+            URI uri = new URI(artifactUrl);
+            String path = uri.getPath();
+            
+            // Remove leading slash
+            if (path.startsWith("/")) {
+                path = path.substring(1);
+            }
+
+            // Find the position after the job name in the path
+            // Format: {bucket}/artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{relativePath}
+            String searchPattern = "/" + jobName + "/";
+            int jobNameIndex = path.indexOf(searchPattern);
+            
+            if (jobNameIndex >= 0) {
+                // Extract everything after jobName/
+                String relativePath = path.substring(jobNameIndex + searchPattern.length());
+                return relativePath.isEmpty() ? "unknown" : relativePath;
+            }
+
+            // Fallback: try to extract the last part of the path
+            int lastSlash = path.lastIndexOf('/');
+            if (lastSlash >= 0) {
+                return path.substring(lastSlash + 1);
+            }
+
+            return path;
+        } catch (Exception e) {
+            // If URL parsing fails, try to extract filename from URL
+            int lastSlash = artifactUrl.lastIndexOf('/');
+            if (lastSlash >= 0 && lastSlash < artifactUrl.length() - 1) {
+                return artifactUrl.substring(lastSlash + 1);
+            }
+            return "unknown";
+        }
     }
 }
