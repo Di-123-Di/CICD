@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pipeline-service-config
+  namespace: cicd
+data:
+  SPRING_PROFILES_ACTIVE: "docker"
+  # Use Kubernetes service name for PostgreSQL (resolved via Service/Endpoints)
+  SPRING_DATASOURCE_URL: "jdbc:postgresql://postgresql-external:5432/cicd_db?options=-c%20timezone%3DUTC&prepareThreshold=0&useTimezone=true&serverTimezone=UTC"
+  # Use Kubernetes service name for RabbitMQ (resolved via Service/Endpoints)
+  RABBITMQ_HOST: "rabbitmq-external"
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_VIRTUAL_HOST: "/"
+  # Use Kubernetes service name for Job Executor Service
+  # Note: Jobs are sent via RabbitMQ, not direct HTTP. This URL is only used for
+  # the clear-failure-tracking endpoint (minor cleanup operation).
+  JOB_EXECUTOR_BASE_URL: "http://job-executor:8082/job-executor"
+  # MINIO connection - use host.minikube.internal to access host machine (for pod uploads)
+  MINIO_ENDPOINT: "http://host.minikube.internal:9000"
+  MINIO_BUCKET: "cicd-logs"
+  # Pipeline service configuration
+  PIPELINE_SERVICE_EXECUTION_TIMEOUT: "300"
+  PIPELINE_SERVICE_MAX_CONCURRENT_EXECUTIONS: "10"
+  PIPELINE_SERVICE_JOB_TIMEOUT: "60"
+

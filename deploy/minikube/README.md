@@ -644,6 +644,35 @@ lsof -ti:8082 | xargs kill -9 2>/dev/null || true
 
 ### Troubleshooting Connection Issues
 
+**Docker daemon not accessible (DOCKER_HOST issue):**
+
+If you see errors like "Docker is not running" or "error during connect: host is down" when running `docker info`:
+
+1. **Check if DOCKER_HOST is set:**
+   ```bash
+   echo $DOCKER_HOST
+   ```
+
+2. **If DOCKER_HOST points to a remote daemon (e.g., `tcp://192.168.x.x:2376`):**
+   This happens when you previously ran `eval $(minikube docker-env)` and the minikube Docker daemon is no longer accessible.
+
+3. **Reset Docker context to use local Docker Desktop:**
+   ```bash
+   # Unset minikube docker environment
+   eval $(minikube docker-env -u)
+   
+   # Or manually unset the variables
+   unset DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH MINIKUBE_ACTIVE_DOCKERD
+   ```
+
+4. **Verify Docker Desktop is accessible:**
+   ```bash
+   docker info
+   # Should show "Operating System: Docker Desktop" not a remote IP
+   ```
+
+5. **Note:** The Makefile (`make k8s-up`) automatically sets minikube docker-env when building images, so you don't need to set it manually. Only unset it if you're having connection issues.
+
 **PostgreSQL connection fails:**
 1. Verify PostgreSQL is running: `brew services list | grep postgresql`
 2. Check if PostgreSQL listens on all interfaces: `grep listen_addresses /opt/homebrew/var/postgresql@*/postgresql.conf`

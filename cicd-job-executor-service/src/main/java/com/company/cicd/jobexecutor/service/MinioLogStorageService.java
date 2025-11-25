@@ -62,10 +62,11 @@ public class MinioLogStorageService {
     }
 
     /**
-     * Uploads job execution logs to MINIO and updates the database with log location.
+     * Uploads job execution logs to MINIO and updates the database with log
+     * location.
      * This method retrieves pipeline information from the database using jobId.
      * 
-     * @param jobId the job ID
+     * @param jobId  the job ID
      * @param stdout the stdout output from job execution
      * @param stderr the stderr output from job execution
      * @return true if upload and database update were successful, false otherwise
@@ -77,7 +78,8 @@ public class MinioLogStorageService {
         }
 
         // Get job execution from database to retrieve pipeline information
-        // Use findByIdWithDetails to eagerly fetch relationships and avoid lazy loading issues
+        // Use findByIdWithDetails to eagerly fetch relationships and avoid lazy loading
+        // issues
         JobExecution jobExecution = jobExecutionRepository.findByJobIdWithDetails(jobId)
                 .orElse(null);
 
@@ -101,19 +103,20 @@ public class MinioLogStorageService {
     }
 
     /**
-     * Uploads job execution logs to MINIO and updates the database with log location.
+     * Uploads job execution logs to MINIO and updates the database with log
+     * location.
      * 
-     * @param jobId the job ID
+     * @param jobId        the job ID
      * @param pipelineName the pipeline name
-     * @param runNo the pipeline run number
-     * @param stageName the stage name
-     * @param jobName the job name
-     * @param stdout the stdout output from job execution
-     * @param stderr the stderr output from job execution
+     * @param runNo        the pipeline run number
+     * @param stageName    the stage name
+     * @param jobName      the job name
+     * @param stdout       the stdout output from job execution
+     * @param stderr       the stderr output from job execution
      * @return true if upload and database update were successful, false otherwise
      */
-    public boolean uploadLogs(String jobId, String pipelineName, Integer runNo, 
-                              String stageName, String jobName, String stdout, String stderr) {
+    public boolean uploadLogs(String jobId, String pipelineName, Integer runNo,
+            String stageName, String jobName, String stdout, String stderr) {
         if (jobId == null || jobId.isEmpty()) {
             logger.warn("Cannot upload logs: jobId is null or empty");
             return false;
@@ -140,10 +143,10 @@ public class MinioLogStorageService {
         }
 
         // Build log path: logs/{pipelineName}/{runNo}/{stageName}/{jobName}/
-        String logPathPrefix = String.format("logs/%s/%d/%s/%s/", 
-                sanitizePath(pipelineName), runNo, 
+        String logPathPrefix = String.format("logs/%s/%d/%s/%s/",
+                sanitizePath(pipelineName), runNo,
                 sanitizePath(stageName), sanitizePath(jobName));
-        
+
         String stdoutPath = logPathPrefix + "stdout.log";
         String stderrPath = logPathPrefix + "stderr.log";
 
@@ -174,16 +177,34 @@ public class MinioLogStorageService {
             return false;
         }
 
-        // Update database with full log URL (pointing to stdout.log)
+        // Update database with full log URL
+        // Priority: stdout.log if exists, otherwise stderr.log if exists
         if (uploadSuccess) {
             try {
-                // Build full URL: {MINIO_ENDPOINT}/{BUCKET}/{logPathPrefix}stdout.log
-                String fullLogUrl = buildFullLogUrl(logPathPrefix);
+                // Determine which log file was actually uploaded
+                boolean stdoutUploaded = stdout != null && !stdout.isEmpty();
+                boolean stderrUploaded = stderr != null && !stderr.isEmpty();
+
+                String fullLogUrl;
+                if (stdoutUploaded) {
+                    // Prefer stdout.log if it exists
+                    fullLogUrl = buildFullLogUrl(logPathPrefix, "stdout.log");
+                    logger.debug("Using stdout.log URL for jobId: {}", jobId);
+                } else if (stderrUploaded) {
+                    // Fallback to stderr.log if stdout is empty but stderr exists
+                    fullLogUrl = buildFullLogUrl(logPathPrefix, "stderr.log");
+                    logger.info("Stdout is empty for jobId: {}, using stderr.log URL instead", jobId);
+                } else {
+                    // Both are empty, still save a URL (pointing to stdout.log for consistency)
+                    fullLogUrl = buildFullLogUrl(logPathPrefix, "stdout.log");
+                    logger.warn("Both stdout and stderr are empty for jobId: {}, saving stdout.log URL anyway", jobId);
+                }
+
                 updateDatabaseLogLocation(jobId, fullLogUrl);
                 logger.info("Successfully updated database with log URL for jobId: {}", jobId);
                 return true;
             } catch (Exception e) {
-                logger.error("Failed to update database with log URL for jobId: {}: {}", 
+                logger.error("Failed to update database with log URL for jobId: {}: {}",
                         jobId, e.getMessage(), e);
                 // Logs are uploaded but database update failed - still return false
                 return false;
@@ -195,40 +216,65 @@ public class MinioLogStorageService {
 
     /**
      * Uploads content to MINIO at the specified path.
+     * Retries up to 3 times if time synchronization error occurs.
      * 
      * @param objectPath the MINIO object path
-     * @param content the content to upload
-     * @throws Exception if upload fails
+     * @param content    the content to upload
+     * @throws Exception if upload fails after retries
      */
     private void uploadToMinio(String objectPath, String content) throws Exception {
-        try {
-            byte[] contentBytes = content.getBytes(StandardCharsets.UTF_8);
-            InputStream inputStream = new ByteArrayInputStream(contentBytes);
+        int maxRetries = 3;
+        long retryDelayMs = 1000; // 1 second delay between retries
 
-            minioClient.putObject(
-                    PutObjectArgs.builder()
-                            .bucket(bucketName)
-                            .object(objectPath)
-                            .stream(inputStream, contentBytes.length, -1)
-                            .contentType("text/plain")
-                            .build()
-            );
+        for (int attempt = 1; attempt <= maxRetries; attempt++) {
+            try {
+                byte[] contentBytes = content.getBytes(StandardCharsets.UTF_8);
+                InputStream inputStream = new ByteArrayInputStream(contentBytes);
 
-            logger.debug("Successfully uploaded to MINIO: {}", objectPath);
-        } catch (MinioException e) {
-            logger.error("MINIO error uploading {}: {}", objectPath, e.getMessage());
-            throw new Exception("Failed to upload to MINIO: " + e.getMessage(), e);
-        } catch (Exception e) {
-            logger.error("Unexpected error uploading {}: {}", objectPath, e.getMessage());
-            throw new Exception("Failed to upload to MINIO: " + e.getMessage(), e);
+                minioClient.putObject(
+                        PutObjectArgs.builder()
+                                .bucket(bucketName)
+                                .object(objectPath)
+                                .stream(inputStream, contentBytes.length, -1)
+                                .contentType("text/plain")
+                                .build());
+
+                logger.debug("Successfully uploaded to MINIO: {}", objectPath);
+                return; // Success, exit retry loop
+            } catch (MinioException e) {
+                String errorMsg = e.getMessage();
+                boolean isTimeSyncError = errorMsg != null &&
+                        errorMsg.contains("time") &&
+                        (errorMsg.contains("difference") || errorMsg.contains("too large"));
+
+                if (isTimeSyncError && attempt < maxRetries) {
+                    logger.warn("MINIO time synchronization error (attempt {}/{}): {}. Retrying in {}ms...",
+                            attempt, maxRetries, errorMsg, retryDelayMs);
+                    try {
+                        Thread.sleep(retryDelayMs);
+                        retryDelayMs *= 2; // Exponential backoff
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw new Exception("Upload interrupted during retry", ie);
+                    }
+                    continue; // Retry
+                } else {
+                    logger.error("MINIO error uploading {}: {}", objectPath, errorMsg);
+                    throw new Exception("Failed to upload to MINIO: " + errorMsg, e);
+                }
+            } catch (Exception e) {
+                logger.error("Unexpected error uploading {}: {}", objectPath, e.getMessage());
+                throw new Exception("Failed to upload to MINIO: " + e.getMessage(), e);
+            }
         }
     }
 
     /**
      * Updates the job_executions table with the full log URL.
      * 
-     * @param jobId the job ID
-     * @param logUrl the full log URL (e.g., http://localhost:9000/cicd-logs/logs/pipeline/1/stage/job/stdout.log)
+     * @param jobId  the job ID
+     * @param logUrl the full log URL (e.g.,
+     *               http://localhost:9000/cicd-logs/logs/pipeline/1/stage/job/stdout.log)
      */
     @Transactional
     private void updateDatabaseLogLocation(String jobId, String logUrl) {
@@ -247,7 +293,7 @@ public class MinioLogStorageService {
             jobExecutionRepository.save(jobExecution);
             logger.debug("Updated log URL for jobId: {} to {}", jobId, logUrl);
         } catch (Exception e) {
-            logger.error("Failed to update log URL in database for jobId: {}: {}", 
+            logger.error("Failed to update log URL in database for jobId: {}: {}",
                     jobId, e.getMessage(), e);
             throw e;
         }
@@ -255,14 +301,15 @@ public class MinioLogStorageService {
 
     /**
      * Builds the full MINIO URL for the log location.
-     * The URL points to stdout.log for direct access.
      * Uses MINIO_PUBLIC_ENDPOINT for user-accessible URLs (e.g., from browser),
      * which may differ from MINIO_ENDPOINT used for internal pod access.
      * 
      * @param logPathPrefix the log path prefix (e.g., "logs/pipeline/1/stage/job/")
-     * @return the full MINIO URL (e.g., "http://localhost:9000/cicd-logs/logs/pipeline/1/stage/job/stdout.log")
+     * @param logFileName   the log file name (e.g., "stdout.log" or "stderr.log")
+     * @return the full MINIO URL (e.g.,
+     *         "http://localhost:9000/cicd-logs/logs/pipeline/1/stage/job/stdout.log")
      */
-    private String buildFullLogUrl(String logPathPrefix) {
+    private String buildFullLogUrl(String logPathPrefix, String logFileName) {
         // Remove trailing slash if present
         String cleanPath;
         if (logPathPrefix.endsWith("/")) {
@@ -270,14 +317,26 @@ public class MinioLogStorageService {
         } else {
             cleanPath = logPathPrefix;
         }
-        
+
         // Build full URL using public endpoint (accessible from browser)
         // MINIO_PUBLIC_ENDPOINT defaults to MINIO_ENDPOINT if not set
-        return String.format("%s/%s/%s/stdout.log", minioPublicEndpoint, bucketName, cleanPath);
+        return String.format("%s/%s/%s/%s", minioPublicEndpoint, bucketName, cleanPath, logFileName);
     }
 
     /**
-     * Gets the run number from a job execution by traversing the relationship chain.
+     * Builds the full MINIO URL for the log location (backward compatibility).
+     * Defaults to stdout.log.
+     * 
+     * @param logPathPrefix the log path prefix (e.g., "logs/pipeline/1/stage/job/")
+     * @return the full MINIO URL pointing to stdout.log
+     */
+    private String buildFullLogUrl(String logPathPrefix) {
+        return buildFullLogUrl(logPathPrefix, "stdout.log");
+    }
+
+    /**
+     * Gets the run number from a job execution by traversing the relationship
+     * chain.
      * JobExecution -> StageExecution -> PipelineExecution -> runNo
      * 
      * @param jobExecution the job execution entity
@@ -299,7 +358,7 @@ public class MinioLogStorageService {
 
             return pipelineExecution.getRunNo();
         } catch (Exception e) {
-            logger.error("Failed to get runNo from job execution for jobId: {}: {}", 
+            logger.error("Failed to get runNo from job execution for jobId: {}: {}",
                     jobExecution.getJobId(), e.getMessage(), e);
             return null;
         }
@@ -607,4 +666,3 @@ public class MinioLogStorageService {
         }
     }
 }
-
