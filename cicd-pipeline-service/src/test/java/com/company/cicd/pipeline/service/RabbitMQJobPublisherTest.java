@@ -791,7 +791,7 @@ class RabbitMQJobPublisherTest {
 
                 RabbitMQJobPublisher.JobMessage jobMessage = new RabbitMQJobPublisher.JobMessage(
                                 jobId, jobName, stage, pipelineName, image, script, needs,
-                                workingDirectory, volumeMounts, executionId, runNumber, branch, commit);
+                                workingDirectory, volumeMounts, executionId, runNumber, branch, commit, null);
 
                 assertEquals(jobId, jobMessage.getJobId());
                 assertEquals(jobName, jobMessage.getJobName());
@@ -806,6 +806,7 @@ class RabbitMQJobPublisherTest {
                 assertEquals(runNumber, jobMessage.getRunNumber());
                 assertEquals(branch, jobMessage.getBranch());
                 assertEquals(commit, jobMessage.getCommit());
+                assertNull(jobMessage.getArtifacts());
         }
 
         @Test
@@ -816,7 +817,7 @@ class RabbitMQJobPublisherTest {
 
                 RabbitMQJobPublisher.JobMessage jobMessage = new RabbitMQJobPublisher.JobMessage(
                                 jobId, "test-job", "build", "test-pipeline", image, script, null,
-                                null, null, "exec-123", 1, null, null);
+                                null, null, "exec-123", 1, null, null, null);
 
                 assertEquals(jobId, jobMessage.getJobId());
                 assertNull(jobMessage.getNeeds());
@@ -824,6 +825,7 @@ class RabbitMQJobPublisherTest {
                 assertNull(jobMessage.getVolumeMounts());
                 assertNull(jobMessage.getBranch());
                 assertNull(jobMessage.getCommit());
+                assertNull(jobMessage.getArtifacts());
         }
 
         @Test
@@ -930,5 +932,44 @@ class RabbitMQJobPublisherTest {
                 // Job should be marked as skipped (due to early termination), not published to
                 // RabbitMQ
                 assertEquals(JobStatus.Status.SKIPPED, rabbitMQJobPublisher.getJobStatus(result2));
+        }
+
+        @Test
+        void testJobMessage_WithArtifacts() {
+                // Given
+                String jobId = "job-123";
+                String jobName = "test-job";
+                String stage = "build";
+                String pipelineName = "test-pipeline";
+                String image = "openjdk:21";
+                List<String> script = List.of("echo 'Hello'");
+                List<String> needs = null;
+                String workingDirectory = "/workspace";
+                Map<String, String> volumeMounts = null;
+                String executionId = "exec-123";
+                Integer runNumber = 1;
+                String branch = "main";
+                String commit = "abc123";
+
+                // When
+                RabbitMQJobPublisher.JobMessage jobMessage = new RabbitMQJobPublisher.JobMessage(
+                                jobId, jobName, stage, pipelineName, image, script, needs,
+                                workingDirectory, volumeMounts, executionId, runNumber, branch, commit, null);
+
+                // Then
+                assertEquals(jobId, jobMessage.getJobId());
+                assertEquals(jobName, jobMessage.getJobName());
+                assertEquals(stage, jobMessage.getStage());
+                assertEquals(pipelineName, jobMessage.getPipelineName());
+                assertEquals(image, jobMessage.getImage());
+                assertEquals(script, jobMessage.getScript());
+                assertEquals(needs, jobMessage.getNeeds());
+                assertEquals(workingDirectory, jobMessage.getWorkingDirectory());
+                assertEquals(volumeMounts, jobMessage.getVolumeMounts());
+                assertEquals(executionId, jobMessage.getExecutionId());
+                assertEquals(runNumber, jobMessage.getRunNumber());
+                assertEquals(branch, jobMessage.getBranch());
+                assertEquals(commit, jobMessage.getCommit());
+                assertNull(jobMessage.getArtifacts());
         }
 }

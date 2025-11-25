@@ -128,6 +128,13 @@
             <version>8.5.7</version>
         </dependency>
 
+        <!-- Apache Commons Compress for tar archive extraction -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-compress</artifactId>
+            <version>1.25.0</version>
+        </dependency>
+
         <!-- JAXB dependencies for Java 11+ -->
         <dependency>
             <groupId>javax.xml.bind</groupId>

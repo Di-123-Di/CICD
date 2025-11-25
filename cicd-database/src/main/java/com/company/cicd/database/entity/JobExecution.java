@@ -16,10 +16,12 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import com.company.cicd.common.util.TimeUtil;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 /**
  * Entity representing a job execution within a stage.
@@ -83,6 +85,9 @@ public class JobExecution {
 
     @Column(name = "log_location", length = 500)
     private String logLocation;
+
+    @Column(name = "artifact_urls", columnDefinition = "TEXT")
+    private String artifactUrls; // Stored as JSON array string
 
     // Default constructor
     public JobExecution() {
@@ -210,6 +215,83 @@ public class JobExecution {
 
     public void setLogLocation(String logLocation) {
         this.logLocation = logLocation;
+    }
+
+    /**
+     * Gets the artifact URLs as a list.
+     * 
+     * @return list of artifact URLs, or empty list if none
+     */
+    public List<String> getArtifactUrls() {
+        if (artifactUrls == null || artifactUrls.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        try {
+            // Simple JSON array parsing (e.g., ["url1", "url2"])
+            // Remove brackets and split by comma
+            String content = artifactUrls.trim();
+            if (content.startsWith("[") && content.endsWith("]")) {
+                content = content.substring(1, content.length() - 1);
+            }
+            if (content.isEmpty()) {
+                return new ArrayList<>();
+            }
+            List<String> urls = new ArrayList<>();
+            // Split by comma and remove quotes
+            String[] parts = content.split(",");
+            for (String part : parts) {
+                String trimmed = part.trim();
+                if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+                    trimmed = trimmed.substring(1, trimmed.length() - 1);
+                }
+                if (!trimmed.isEmpty()) {
+                    urls.add(trimmed);
+                }
+            }
+            return urls;
+        } catch (Exception e) {
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * Sets the artifact URLs from a list.
+     * 
+     * @param artifactUrls list of artifact URLs
+     */
+    public void setArtifactUrls(List<String> artifactUrls) {
+        if (artifactUrls == null || artifactUrls.isEmpty()) {
+            this.artifactUrls = null;
+            return;
+        }
+        // Convert list to JSON array string
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < artifactUrls.size(); i++) {
+            if (i > 0) {
+                sb.append(",");
+            }
+            sb.append("\"").append(artifactUrls.get(i).replace("\"", "\\\"")).append("\"");
+        }
+        sb.append("]");
+        this.artifactUrls = sb.toString();
+    }
+
+    /**
+     * Gets the artifact URLs as raw JSON string.
+     * 
+     * @return JSON string representation of artifact URLs
+     */
+    public String getArtifactUrlsJson() {
+        return artifactUrls;
+    }
+
+    /**
+     * Sets the artifact URLs from raw JSON string.
+     * 
+     * @param artifactUrlsJson JSON string representation of artifact URLs
+     */
+    public void setArtifactUrlsJson(String artifactUrlsJson) {
+        this.artifactUrls = artifactUrlsJson;
     }
 
     /**

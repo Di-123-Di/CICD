@@ -1,11 +1,30 @@
-# Minikube Deployment Guide
+# Minikube Deployment and Testing Guide
 
 This guide provides instructions for deploying and testing the CI/CD system in Minikube.
+
+## How to Use This Guide
+
+**Before using this guide**, you need to replace the following placeholders with your actual values:
+
+| Placeholder | Description | Example |
+|-------------|-------------|---------|
+| `<PROJECT_ROOT>` | Your CI/CD project root directory | `/Users/yourname/my-cicd` |
+| `<EXAMPLE_PROJECT_PATH>` | Your test project path | `/Users/yourname/MyProject` |
+| `<YOUR_POSTGRES_PASSWORD>` | Your PostgreSQL sudo password | `your_password` |
+| `<POSTGRES_LAUNCHD_PATH>` | PostgreSQL launchd plist path | `/Library/LaunchDaemons/com.edb.launchd.postgresql-16.plist` |
+| `<YOUR_GIT_REPO_URL>` | Your Git repository URL | `https://github.com/username/repo` |
+| `<YOUR_PIPELINE_NAME>` | Your pipeline name (must match `pipeline.name` in YAML) | `my-build-pipeline` |
+| `<YOUR_FAILURE_PIPELINE>` | Your failure test pipeline name | `my-failure-pipeline` |
+| `<RUN_NUMBER>` | Pipeline run number (auto-generated, starts from 1) | `1`, `2`, `3` |
+| `<STAGE_NAME>` | Your stage name (defined in pipeline YAML) | `build`, `test`, `deploy` |
+| `<JOB_NAME>` | Your job name (defined in pipeline YAML) | `maven-compile`, `unit-test` |
+
+**Note:** Your pipeline YAML files should be placed in the `<EXAMPLE_PROJECT_PATH>/.pipelines/` directory.
 
 **⚠️ Important:** When copying scripts from this guide, make sure to:
 - Copy only the content **inside** the code blocks (between ```bash and ```)
 - Do **NOT** copy the markdown code block markers (```bash or ```)
-- Or use the script extraction method: `sed -n '/^```bash$/,/^```$/p' "Test-Guide.md" | sed '1d;$d'`
+- Replace all placeholders (like `<PROJECT_ROOT>`, `<YOUR_PIPELINE_NAME>`, etc.) with your actual values before running commands
 
 ## Prerequisites
 
@@ -21,7 +40,7 @@ open -a Docker
 **Start PostgreSQL:**
 ```bash
 # Start PostgreSQL (adjust path if needed)
-echo '<POSTGRES_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRES_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
+echo '<YOUR_POSTGRES_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRES_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
 ```
 
 **Start RabbitMQ:**
@@ -31,65 +50,14 @@ rabbitmq-server -detached
 
 **Start MINIO (for log storage):**
 
-Run this command:
+Run the MINIO startup script:
 ```bash
-bash /tmp/start_minio.sh
-```
-
-Or if the script doesn't exist, run:
-```bash
-cat > /tmp/start_minio.sh << 'EOF'
-# Check if MINIO is installed
-if ! command -v minio &> /dev/null; then
-  echo "MINIO is not installed. Installing via Homebrew..."
-  brew install minio
-fi
-
-# Check if MINIO client is installed
-if ! command -v mc &> /dev/null; then
-  echo "MINIO client (mc) is not installed. Installing via Homebrew..."
-  brew install minio/stable/mc
-fi
-
-# Create data directory
-mkdir -p ~/minio-data
-
-# Check if MINIO is running
-if ps aux | grep -v grep | grep -q "minio server"; then
-  echo "MINIO is already running"
-else
-  echo "Starting MINIO server..."
-  MINIO_ROOT_USER=minioadmin MINIO_ROOT_PASSWORD=minioadmin minio server ~/minio-data --console-address :9001 > /dev/null 2>&1 &
-  MINIO_PID=$!
-  sleep 5
-  if ! kill -0 "$MINIO_PID" 2>/dev/null; then
-    echo "Warning: MINIO process may have failed to start"
-  fi
-fi
-
-# Wait for MINIO to be ready
-echo "Waiting for MINIO to be ready..."
-mc alias set local http://localhost:9000 minioadmin minioadmin 2>/dev/null || true
-for i in $(seq 1 30); do
-  if mc admin info local > /dev/null 2>&1; then
-    echo "MINIO is ready"
-    break
-  fi
-  [ $((i % 5)) -eq 0 ] && echo "Waiting... (attempt $i/30)"
-  sleep 2
-done
-
-# Create bucket and set permissions
-echo "Setting up cicd-logs bucket..."
-mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
-mc anonymous set download local/cicd-logs 2>/dev/null
-echo "✅ MINIO setup complete"
-EOF
-chmod +x /tmp/start_minio.sh
-bash /tmp/start_minio.sh
+cd <PROJECT_ROOT>/deploy/minikube
+./start_minio.sh
 ```
 
 **Note:** 
+- The script is located at `deploy/minikube/start_minio.sh`
 - MINIO data is stored in the `~/minio-data/` directory, **no need to recreate it for each test**
 - If MINIO is already running, the script will skip the startup step
 - The bucket only needs to be created once, data will be saved in the local directory
@@ -126,6 +94,7 @@ This single command will:
 
 **Check all pods:**
 ```bash
+<<<<<<< HEAD
 kubectl -n cicd get pods
 ```
 
@@ -189,17 +158,27 @@ kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
 You can run pipelines from any directory. The system automatically detects the Git repository from the pipeline file's location.
 
 ```bash
-# Run both pipelines in parallel
-./cicd run --file <PIPELINE_DIRECTORY>/<PIPELINE_FILE_1> & \
-./cicd run --file <PIPELINE_DIRECTORY>/<PIPELINE_FILE_2> & \
+# Run both pipelines in parallel with separated output
+./cicd run --file <EXAMPLE_PROJECT_PATH>/.pipelines/<YOUR_PIPELINE_NAME>.yaml > /tmp/<YOUR_PIPELINE_NAME>.log 2>&1 & \
+./cicd run --file <EXAMPLE_PROJECT_PATH>/.pipelines/<YOUR_FAILURE_PIPELINE>.yaml > /tmp/<YOUR_FAILURE_PIPELINE>.log 2>&1 & \
 wait
+echo "=== Success Pipeline Output ==="
+cat /tmp/<YOUR_PIPELINE_NAME>.log
+echo ""
+echo "=== Failure Pipeline Output ==="
+cat /tmp/<YOUR_FAILURE_PIPELINE>.log
 ```
 
 Or run each pipeline separately:
 
 ```bash
-# Run pipeline example
-./cicd run --file <PIPELINE_DIRECTORY>/<PIPELINE_FILE>
+# Run success example
+./cicd run --file <EXAMPLE_PROJECT_PATH>/.pipelines/<YOUR_PIPELINE_NAME>.yaml
+```
+
+```bash
+# Run failure example (demonstrates logs feature with real compilation errors)
+./cicd run --file <EXAMPLE_PROJECT_PATH>/.pipelines/<YOUR_FAILURE_PIPELINE>.yaml
 ```
 
 **Note:** You should use `workingDirectory: "/workspace"` in the pipeline YAML (not `/workspace/source`).
@@ -214,7 +193,7 @@ Or run each pipeline separately:
 Query the status of all pipelines configured for a repository:
 
 ```bash
-./cicd status --repo <GITHUB_REPO_URL>
+./cicd status --repo <YOUR_GIT_REPO_URL>
 ```
 
 **Note:** If the repository has multiple YAML files, this will return results for all pipelines in that repository.
@@ -227,7 +206,7 @@ There are two ways to query a specific pipeline run:
 
 ```bash
 # Use absolute path
-./cicd status <PIPELINE_DIRECTORY>/<PIPELINE_FILE> --run 1
+./cicd status <EXAMPLE_PROJECT_PATH>/.pipelines/<YOUR_PIPELINE_NAME>.yaml --run <RUN_NUMBER>
 ```
 
 **Note:** The system automatically detects Git information from the pipeline file's location. The Git repository is found by searching upward from the pipeline file's directory.
@@ -235,10 +214,10 @@ There are two ways to query a specific pipeline run:
 **Method 2: Using pipeline name**
 
 ```bash
-./cicd status <PIPELINE_NAME> --run 1
+./cicd status <YOUR_PIPELINE_NAME> --run <RUN_NUMBER>
 ```
 
-**Note:** Method 2 finds the pipeline by name. The pipeline name comes from the `pipeline.name` field in the YAML file. For example `<PIPELINE_NAME_1>` or `<PIPELINE_NAME_2>`.
+**Note:** Method 2 finds the pipeline by name. The pipeline name comes from the `pipeline.name` field in the YAML file. For example `<YOUR_PIPELINE_NAME>` or `<YOUR_FAILURE_PIPELINE>`.
 
 
 ---
@@ -277,10 +256,10 @@ kubectl -n cicd exec deploy/job-executor -c dind -- docker ps
 kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i "exit code\|completed\|status"
 
 # 2. Query execution records in database (verify complete flow)
-PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT job_id, job_name, stage_name, status, start_time, end_time, log_location FROM job_executions WHERE pipeline_name IN ('<PIPELINE_NAME_1>', '<PIPELINE_NAME_2>') ORDER BY created_at DESC LIMIT 10;"
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT job_id, job_name, stage_name, status, start_time, end_time, log_location FROM job_executions WHERE pipeline_name IN ('<YOUR_PIPELINE_NAME>', '<YOUR_FAILURE_PIPELINE>') ORDER BY created_at DESC LIMIT 10;"
 
 # 3. View Pipeline execution records
-PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT id, pipeline_name, status, run_no, created_at FROM pipeline_executions WHERE pipeline_name IN ('<PIPELINE_NAME_1>', '<PIPELINE_NAME_2>') ORDER BY created_at DESC LIMIT 5;"
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT id, pipeline_name, status, run_no, created_at FROM pipeline_executions WHERE pipeline_name IN ('<YOUR_PIPELINE_NAME>', '<YOUR_FAILURE_PIPELINE>') ORDER BY created_at DESC LIMIT 5;"
 
 # 4. Check RabbitMQ queue status (verify messages have been consumed)
 rabbitmqadmin list queues
@@ -295,14 +274,17 @@ rabbitmqadmin list queues
 
 ```bash
 # Generate report with log links
-./cicd report --pipeline <PIPELINE_NAME> --run 1
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run <RUN_NUMBER>
+
+# Example: Generate report for run 1
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run 1
 
 # The report should show logs: <MINIO_URL> for each job
 # Example output:
 # jobs:
 #   - name: <JOB_NAME>
 #     status: success
-#     logs: http://localhost:9000/cicd-logs/logs/<PIPELINE_NAME>/1/<STAGE_NAME>/<JOB_NAME>/stdout.log
+#     logs: http://localhost:9000/cicd-logs/logs/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/stdout.log
 ```
 
 ### Access Logs via API
@@ -311,14 +293,17 @@ rabbitmqadmin list queues
 # Set up port forwarding first (if not already running)
 kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
 
-# Get log links for a specific job
-curl http://localhost:8080/api/pipelines/<PIPELINE_NAME>/runs/<RUN_NO>/stages/<STAGE_NAME>/jobs/<JOB_NAME>/logs
+# Get log links for a specific job (replace with your run number, stage/job names)
+curl http://localhost:8080/api/pipelines/<YOUR_PIPELINE_NAME>/runs/<RUN_NUMBER>/stages/<STAGE_NAME>/jobs/<JOB_NAME>/logs
+
+# Example: Get logs for a job in build stage (run 1)
+curl http://localhost:8080/api/pipelines/<YOUR_PIPELINE_NAME>/runs/1/stages/build/jobs/<JOB_NAME>/logs
 
 # Expected JSON response:
 # {
-#   "log_location": "logs/<PIPELINE_NAME>/<RUN_NO>/<STAGE_NAME>/<JOB_NAME>/",
-#   "stdout_url": "http://localhost:9000/cicd-logs/logs/<PIPELINE_NAME>/<RUN_NO>/<STAGE_NAME>/<JOB_NAME>/stdout.log",
-#   "stderr_url": "http://localhost:9000/cicd-logs/logs/<PIPELINE_NAME>/<RUN_NO>/<STAGE_NAME>/<JOB_NAME>/stderr.log"
+#   "log_location": "logs/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/",
+#   "stdout_url": "http://localhost:9000/cicd-logs/logs/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/stdout.log",
+#   "stderr_url": "http://localhost:9000/cicd-logs/logs/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/stderr.log"
 # }
 ```
 
@@ -332,7 +317,488 @@ curl http://localhost:8080/api/pipelines/<PIPELINE_NAME>/runs/<RUN_NO>/stages/<S
 
 
 
-## Step 9: Check Kubernetes Running Status
+## Step 9: Test Artifacts Feature
+
+The CI/CD system supports uploading and using artifacts from previous jobs in the pipeline. Artifacts can be specified using files, directories, and pattern matching.
+
+### Artifacts Configuration
+
+Artifacts are specified in the pipeline YAML file using the `artifacts` field. The system supports:
+
+1. **Single file**: Specify a file name (e.g., `README.md`)
+2. **Directory**: Specify a directory name with trailing `/` (e.g., `build/`) - uploads recursively
+3. **Pattern matching**:
+   - `*` matches any characters (e.g., `READ*` matches all files starting with READ, `*.java` matches all .java files)
+   - `build/*/doc/` matches `doc` directories one level deep from `build` (e.g., `build/java/doc/`, `build/python/doc/`)
+   - `**` matches directories at any depth (e.g., `build/**/doc/` matches all `doc` subdirectories regardless of depth)
+   - `build/**/distribution` matches all subdirectories named `distribution` regardless of nesting level
+
+### Test Pipelines
+
+Two test pipeline files are available in the DistributedSkiResortSystem project:
+
+1. **<YOUR_PIPELINE_NAME>.yaml** - Demonstrates successful artifact upload with real Maven build
+   - Tests all three artifact pattern types (single file, directory, wildcards)
+   - See "Detailed Artifact Pattern Testing" section below for comprehensive testing guide
+2. **<YOUR_FAILURE_PIPELINE>.yaml** - Demonstrates failed job where artifacts are NOT uploaded
+
+These pipelines use real Maven commands to compile, test, and package the project, generating actual artifacts.
+
+### Run Success Pipeline
+
+```bash
+# Run the success pipeline (compiles, tests, and packages Maven project)
+./cicd run --file <EXAMPLE_PROJECT_PATH>/.pipelines/<YOUR_PIPELINE_NAME>.yaml
+
+# Check pipeline status
+./cicd status <YOUR_PIPELINE_NAME> --run <RUN_NUMBER>
+```
+
+### Run Failure Pipeline
+
+```bash
+# Run the failure pipeline (intentionally fails compilation)
+./cicd run --file <EXAMPLE_PROJECT_PATH>/.pipelines/<YOUR_FAILURE_PIPELINE>.yaml
+
+# Check pipeline status (should show failed status)
+./cicd status <YOUR_FAILURE_PIPELINE> --run <RUN_NUMBER>
+```
+
+### Verify Artifacts Upload
+
+**Check Job Artifacts**
+
+Use this query to view artifacts for a specific job. It intelligently shows:
+- If job is completed: shows the just-completed job's artifacts
+- If job is still running: shows the previous completed run's artifacts  
+- Supports querying by run number or automatically finds the latest
+
+```bash
+
+# Option 1: View all jobs' artifacts for a specific pipeline (latest run)
+# Shows artifact status for every job in the pipeline
+# Uses run number from artifact URLs to identify jobs from the same run
+PGPASSWORD=cicd_password psql -h localhost -U cicd_user -d cicd_db << 'EOF'
+WITH latest_run_info AS (
+    -- Extract run number from the most recent job with artifacts
+    SELECT 
+        (regexp_match(artifact_urls::text, '/<YOUR_PIPELINE_NAME>/(\d+)/'))[1]::int as run_no,
+        start_time as reference_time
+    FROM job_executions
+    WHERE pipeline_name = '<YOUR_PIPELINE_NAME>'  -- Change pipeline name here
+    AND artifact_urls IS NOT NULL 
+    AND artifact_urls != '[]'
+    ORDER BY start_time DESC
+    LIMIT 1
+),
+pipeline_jobs AS (
+    -- Get all jobs from the same run (using run_no from pipeline_executions table)
+    SELECT 
+        je.job_name,
+        je.stage_name,
+        je.status,
+        je.start_time,
+        je.artifact_urls
+    FROM job_executions je
+    JOIN stage_executions se ON je.stage_execution_id = se.id
+    JOIN pipeline_executions pe ON se.pipeline_execution_id = pe.id
+    WHERE pe.pipeline_name = '<YOUR_PIPELINE_NAME>'  -- Change pipeline name here
+    AND pe.run_no = (SELECT run_no FROM latest_run_info)  -- Explicitly filter by run number
+    ORDER BY je.start_time ASC
+)
+SELECT 
+    '=== ' || job_name || ' (Stage: ' || stage_name || ') ===' as job_section,
+    CASE 
+        WHEN status = 'RUNNING' OR status = 'PENDING' THEN 
+            'Status: ' || status || ' (artifacts not yet collected)'
+        WHEN status = 'SUCCESS' OR status = 'FAILED' THEN
+            'Status: ' || status || E'\nArtifact Count: ' || 
+            CASE 
+                WHEN artifact_urls IS NULL OR artifact_urls = '[]' THEN '0'
+                ELSE jsonb_array_length(artifact_urls::jsonb)::text
+            END || E'\nArtifact URLs:\n' ||
+            CASE
+                WHEN artifact_urls IS NULL OR artifact_urls = '[]' THEN '  (No artifacts collected)'
+                ELSE jsonb_pretty(artifact_urls::jsonb)
+            END
+        ELSE 'Status: ' || status
+    END as job_details
+FROM pipeline_jobs;
+EOF
+
+# Option 2:Query specific pipeline and job (finds latest completed run automatically)
+# Change '<YOUR_PIPELINE_NAME>' and 'package' to your pipeline/job names
+PGPASSWORD=cicd_password psql -h localhost -U cicd_user -d cicd_db << 'EOF'
+\x on
+WITH target_job AS (
+    -- Find the most recent completed job for this pipeline/job combination
+    SELECT 
+        job_id,
+        job_name,
+        stage_name,
+        pipeline_name,
+        status,
+        start_time,
+        artifact_urls
+    FROM job_executions
+    WHERE pipeline_name = '<YOUR_PIPELINE_NAME>'  -- Change pipeline name here
+    AND job_name = 'compile'                            -- Change job name here
+    AND status IN ('SUCCESS', 'FAILED')                 -- Only completed jobs
+    ORDER BY start_time DESC
+    LIMIT 1
+)
+SELECT 
+    job_name,
+    stage_name,
+    status,
+    start_time::timestamp(0) as completed_at,
+    CASE 
+        WHEN artifact_urls IS NULL THEN 0
+        WHEN artifact_urls = '[]' THEN 0
+        ELSE jsonb_array_length(artifact_urls::jsonb)
+    END as artifact_count,
+    CASE
+        WHEN artifact_urls IS NULL OR artifact_urls = '[]' THEN 'No artifacts collected'
+        ELSE jsonb_pretty(artifact_urls::jsonb)
+    END as artifact_urls
+FROM target_job;
+EOF
+```
+
+
+**Browse Artifacts in Minio Console** (Recommended for easy access):
+
+1. Open http://localhost:9001 in your browser
+2. Login with `minioadmin` / `minioadmin`
+3. Navigate to: `cicd-logs` bucket → `artifacts/` → `<pipeline-name>/` → `<run-number>/` → `<stage>/` → `<job-name>/`
+4. Click on any file to download
+
+**Or use Minio CLI**:
+
+```bash
+# List artifacts for a specific job
+# Replace <RUN_NUMBER> with your actual run number, and use your actual stage/job names
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/
+
+# Example: List artifacts for compile job in build stage (run 1)
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/1/build/compile/
+
+# List all runs for a pipeline
+mc ls local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/
+```
+
+**Use CLI Report Command**:
+
+```bash
+# View job artifacts through CLI report
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run <RUN_NUMBER> --stage <STAGE_NAME> --job <JOB_NAME>
+
+# Example: View artifacts for compile job in build stage (run 1)
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run 1 --stage build --job compile
+
+# This will display:
+# - Job status
+# - Artifact count
+# - List of artifact URLs with file paths
+```
+
+### Detailed Artifact Pattern Testing
+
+The `<YOUR_PIPELINE_NAME>.yaml` is designed to test all three artifact pattern types comprehensively using a real Maven project.
+
+#### Pattern Type 1: Single File (Compile Job)
+
+**What it tests**: Specifying individual files by name
+
+```yaml
+compile:
+  - stage: build
+  - artifacts:
+    - README.md    # Single file at workspace root
+    - pom.xml      # Maven configuration file
+```
+
+**Expected results**:
+- 2 artifacts uploaded
+- Files can be directly accessed from Minio
+- Text files (can be opened in browser/editor)
+
+**Verification**:
+```bash
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "
+SELECT 
+    job_name, 
+    stage_name,
+    CASE 
+        WHEN artifact_urls IS NULL OR artifact_urls = '[]' THEN '0 artifacts'
+        ELSE jsonb_array_length(artifact_urls::jsonb) || ' artifacts'
+    END as count
+FROM job_executions 
+WHERE pipeline_name = '<YOUR_PIPELINE_NAME>' 
+AND job_name = 'compile'
+ORDER BY start_time DESC LIMIT 1;"
+```
+
+#### Pattern Type 2: Directory (Test Job)
+
+**What it tests**: Uploading entire directories recursively
+
+```yaml
+test:
+  - stage: test
+  - artifacts:
+    - server-spring/target/classes/  # Directory with trailing /
+```
+
+**Expected results**:
+- All files and subdirectories within `target/classes/` are uploaded recursively
+- Directory structure is preserved in Minio
+- Includes all compiled `.class` files (binary format)
+
+**Key point**: The trailing `/` is important - it indicates a directory pattern
+
+#### Pattern Type 3: Pattern Matching (Test Job)
+
+##### 3a. Single Star (`*`) - Same Level Matching
+
+**What it tests**: Wildcard matching at the same directory level
+
+```yaml
+test:
+  - artifacts:
+    - server-spring/target/*.jar  # All JARs directly in target/
+```
+
+**Key point**: Single `*` only matches **one directory level**
+
+**Example**:
+```
+Pattern: server-spring/target/*.jar
+  ✅ Matches: server-spring/target/server-spring-1.0-SNAPSHOT.jar
+  ❌ Doesn't match: server-spring/target/classes/foo.jar (too deep)
+```
+
+##### 3b. Double Star (`**`) - Any Depth Matching
+
+**What it tests**: Wildcard matching at any depth
+
+```yaml
+test:
+  - artifacts:
+    - "server-spring/**/neu/**/*.java"  # All .java files in neu package at any depth
+```
+
+**Key point**: Double `**` matches **unlimited directory levels**
+
+**Example comparison**:
+```
+Single star:  server-spring/target/*.jar
+  ✅ Matches: server-spring/target/app.jar
+  ❌ Doesn't match: server-spring/target/lib/app.jar (two levels deep)
+
+Double star:  server-spring/**/neu/**/*.java  
+  ✅ Matches: server-spring/src/main/java/neu/cs6650/service/SkierService.java
+  ✅ Matches: server-spring/target/classes/neu/cs6650/service/SkierService.java
+  ✅ Works at any depth under neu/ package
+```
+
+#### Complete Verification Commands
+
+**Quick overview of all jobs**:
+```bash
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "
+SELECT 
+    job_name, 
+    stage_name,
+    status,
+    CASE 
+        WHEN artifact_urls IS NULL OR artifact_urls = '[]' THEN '0'
+        ELSE jsonb_array_length(artifact_urls::jsonb)::text
+    END as artifact_count
+FROM job_executions 
+WHERE pipeline_name = '<YOUR_PIPELINE_NAME>' 
+ORDER BY start_time DESC
+LIMIT 4;"
+```
+
+**Expected artifact counts per job**:
+| Job     | Stage   | Pattern Type | Expected Count | Notes |
+|---------|---------|--------------|----------------|-------|
+| compile | build   | Single File  | 2              | README.md, pom.xml (text files) |
+| test    | test    | Directory + Single Star + Double Star | 8-15 | .class files (binary), .jar files, .java source files |
+
+**View sample artifact URLs**:
+```bash
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "
+SELECT 
+    job_name,
+    jsonb_array_length(artifact_urls::jsonb) as count,
+    (artifact_urls::jsonb->0)::text as first_artifact
+FROM job_executions 
+WHERE pipeline_name = '<YOUR_PIPELINE_NAME>' 
+AND artifact_urls IS NOT NULL 
+AND artifact_urls != '[]'
+ORDER BY start_time DESC 
+LIMIT 4;"
+```
+
+**Browse artifacts in Minio**:
+```bash
+# List all artifacts for the latest run
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/<run_number>/
+
+# Check specific job artifacts (replace with your run number, stage/job names)
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/
+
+# Example: Check compile job artifacts in build stage (run 1)
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/1/build/compile/
+```
+
+#### Important Notes
+
+⚠️ **About .class files**: 
+- Java `.class` files are compiled bytecode (binary format), NOT executable programs
+- They cannot be opened directly with text editors on macOS/Windows
+- They are meant to be packaged in JAR files for deployment
+- Use Java decompiler tools (like `javap`) to inspect them if needed
+
+✅ **Useful artifacts to download**:
+- From **compile** job: `README.md` and `pom.xml` (text files - can be opened in browser/editor)
+- From **test** job: 
+  - `.jar` files (can be executed/deployed)
+  - `.class` files (compiled bytecode for verification)
+  - `.java` source files (can be viewed in text editor)
+
+#### Troubleshooting Artifact Collection
+
+If artifacts are missing:
+
+1. **Check artifact collector logs**:
+```bash
+kubectl logs -n cicd <job-executor-pod> -c job-executor | grep -A 10 "Collecting artifacts"
+```
+
+2. **Verify pattern matching**:
+```bash
+# Look for log messages like:
+# "Found X matching paths for pattern Y"
+# "Collected Z artifacts from container"
+```
+
+3. **Check Minio directly**:
+```bash
+mc ls -r local/cicd-logs/artifacts/ | grep <YOUR_PIPELINE_NAME>
+```
+
+### Test Artifact Download in Dependent Jobs
+
+To verify artifacts are uploaded correctly:
+
+```bash
+# Check job executor logs for artifact upload messages
+kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i "artifact\|upload" | tail -20
+
+# Look for messages like:
+# "Successfully uploaded artifact: ... to artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/..."
+# "Successfully updated database with X artifact URLs for jobId: ..."
+```
+
+### Verify Artifacts in Reports
+
+**Via CLI Report:**
+
+```bash
+# Job-level report with artifacts (replace with your run number, stage/job names)
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run <RUN_NUMBER> --stage <STAGE_NAME> --job <JOB_NAME>
+
+# Stage-level report (shows artifacts for all jobs in a stage)
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run <RUN_NUMBER> --stage <STAGE_NAME>
+
+# Run-level report (shows artifacts for all jobs in all stages)
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run <RUN_NUMBER>
+
+# Example: Job-level report for compile job in build stage (run 1)
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run 1 --stage build --job compile
+
+# Example: Stage-level report for build stage (run 1)
+./cicd report --pipeline <YOUR_PIPELINE_NAME> --run 1 --stage build
+```
+
+**Via REST API:**
+
+```bash
+# Get job report with artifacts (replace with your run number, stage/job names)
+curl http://localhost:8080/api/pipelines/<YOUR_PIPELINE_NAME>/report/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>
+
+# Example: Get report for compile job in build stage (run 1)
+curl http://localhost:8080/api/pipelines/<YOUR_PIPELINE_NAME>/report/1/build/compile
+
+# Expected JSON response includes YAML with artifacts section (example):
+# {
+#   "yaml": "pipeline:\n  name: <YOUR_PIPELINE_NAME>\n  ...\n  artifacts:\n    - path: README.md\n      url: http://localhost:9000/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/README.md\n    - path: pom.xml\n      url: http://localhost:9000/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/pom.xml"
+# }
+```
+
+### Artifact Upload Behavior
+
+**Important Notes:**
+- Artifacts are uploaded **only if the job succeeds** (completes with exit code 0)
+- Failed jobs do not upload artifacts (demonstrated by `<YOUR_FAILURE_PIPELINE>.yaml`)
+- Artifacts are uploaded to MINIO after job completion
+- Artifact URLs are stored in the database and included in reports
+- The success pipeline demonstrates real Maven artifacts: compiled classes, test reports, JAR/WAR files
+
+### Compare Success vs Failure Pipeline
+
+**Success Pipeline Results:**
+```bash
+# Check artifacts for successful jobs
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT job_name, stage_name, status, artifact_urls FROM job_executions WHERE pipeline_name = '<YOUR_PIPELINE_NAME>' AND artifact_urls IS NOT NULL ORDER BY start_time;"
+```
+
+**Failure Pipeline Results:**
+```bash
+# Check that failed job has no artifacts
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT job_name, stage_name, status, artifact_urls FROM job_executions WHERE pipeline_name = '<YOUR_FAILURE_PIPELINE>' ORDER BY start_time;"
+# Expected: compile-fail job should have status=FAILED and artifact_urls=NULL
+```
+
+### Troubleshooting Artifacts
+
+**Check if artifacts were uploaded:**
+
+```bash
+# Check MINIO directly for success pipeline
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/
+
+# Check specific job artifacts (replace with your run number, stage/job names)
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/<STAGE_NAME>/<JOB_NAME>/
+
+# Example: Check compile job and test job artifacts (run 1)
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/1/build/compile/
+mc ls -r local/cicd-logs/artifacts/<YOUR_PIPELINE_NAME>/1/test/test/
+
+# Check MINIO for failure pipeline (should be empty or not exist)
+mc ls -r local/cicd-logs/artifacts/<YOUR_FAILURE_PIPELINE>/<RUN_NUMBER>/ 2>&1 || echo "No artifacts directory (expected for failed pipeline)"
+
+# Check database for all artifacts
+PGPASSWORD=cicd_password PAGER=cat psql -h localhost -U cicd_user -d cicd_db -c "SELECT job_id, job_name, pipeline_name, status, artifact_urls FROM job_executions WHERE artifact_urls IS NOT NULL ORDER BY start_time DESC LIMIT 10;"
+```
+
+**Check artifact upload process:**
+
+```bash
+# View job executor logs for artifact upload
+kubectl -n cicd logs deploy/job-executor -c job-executor | grep -i "artifact\|upload" | tail -30
+
+# Look for messages like:
+# "Successfully uploaded artifact: ... to artifacts/<YOUR_PIPELINE_NAME>/<RUN_NUMBER>/..."
+# "Successfully updated database with X artifact URLs for jobId: ..."
+```
+
+---
+
+## Step 10: Check Kubernetes Running Status
 
 ### Method 1: Using Kubernetes Dashboard (Web UI)
 
@@ -384,7 +850,7 @@ kubectl -n cicd get endpoints
 
 ---
 
-## Step 10: Quick Smoke Test Using Makefile
+## Step 11: Quick Smoke Test Using Makefile
 
 For a complete automated smoke test that sets up the environment and runs example pipelines:
 
@@ -403,7 +869,7 @@ Before running the smoke test, ensure the following services are running:
 1. **PostgreSQL:**
    ```bash
    # Start PostgreSQL (adjust path if needed)
-   echo '<POSTGRES_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRES_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
+   echo '<YOUR_POSTGRES_PASSWORD>' | sudo -S launchctl bootstrap system <POSTGRES_LAUNCHD_PATH> 2>/dev/null || echo "PostgreSQL already running or started"
    ```
 
 2. **RabbitMQ:**
@@ -459,7 +925,7 @@ Before running the smoke test, ensure the following services are running:
    fi
    
    # Check if MINIO is accessible (wait for service to respond)
-   echo "Waiting for MINIO to be ready..."
+     echo "Waiting for MINIO to be ready..."
    max_attempts=30
    attempt=0
    minio_ready=false
@@ -768,4 +1234,4 @@ kubectl -n cicd logs deploy/pipeline-service --tail=100
 ## Related Documentation
 
 - **[README.md](README.md)** - Complete Minikube deployment runbook
-- **[Di's Guide.md](Di's Guide.md)** - Personal deployment guide with specific configurations
+- **[Test-Guide.md](Test-Guide.md)** - This guide

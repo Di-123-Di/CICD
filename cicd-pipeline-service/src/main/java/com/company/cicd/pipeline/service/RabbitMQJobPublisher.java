@@ -216,8 +216,8 @@ public class RabbitMQJobPublisher {
                     executionId,
                     runNumber,
                     getBranchOrDefault(gitMetadata),
-                    getCommitOrDefault(gitMetadata));
-
+                    getCommitOrDefault(gitMetadata),
+                    jobRequest.getArtifacts());
             // Send message to RabbitMQ
             rabbitTemplate.convertAndSend(
                     PipelineRabbitMQConfig.JOB_EXCHANGE_NAME,
@@ -299,8 +299,8 @@ public class RabbitMQJobPublisher {
                     executionId,
                     runNumber,
                     getBranchOrDefault(gitMetadata),
-                    getCommitOrDefault(gitMetadata));
-
+                    getCommitOrDefault(gitMetadata),
+                    jobRequest.getArtifacts());
             // Send message to RabbitMQ
             rabbitTemplate.convertAndSend(
                     PipelineRabbitMQConfig.JOB_EXCHANGE_NAME,
@@ -591,11 +591,13 @@ public class RabbitMQJobPublisher {
         private Integer runNumber;
         private String branch;
         private String commit;
+        private List<String> artifacts;
 
         public JobMessage(String jobId, String jobName, String stage, String pipelineName,
                 String image, List<String> script, List<String> needs,
                 String workingDirectory, Map<String, String> volumeMounts,
-                String executionId, Integer runNumber, String branch, String commit) {
+                String executionId, Integer runNumber, String branch, String commit,
+                List<String> artifacts) {
             this.jobId = jobId;
             this.jobName = jobName;
             this.stage = stage;
@@ -621,6 +623,11 @@ public class RabbitMQJobPublisher {
             this.runNumber = runNumber;
             this.branch = branch;
             this.commit = commit;
+            if (artifacts != null) {
+                this.artifacts = new ArrayList<>(artifacts);
+            } else {
+                this.artifacts = null;
+            }
         }
 
         // Getters
@@ -686,6 +693,14 @@ public class RabbitMQJobPublisher {
 
         public String getCommit() {
             return commit;
+        }
+
+        public List<String> getArtifacts() {
+            if (artifacts != null) {
+                return new ArrayList<>(artifacts);
+            } else {
+                return null;
+            }
         }
     }
 
