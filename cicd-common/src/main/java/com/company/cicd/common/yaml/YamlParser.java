@@ -222,10 +222,12 @@ public class YamlParser {
                 Object needsObj = jobMap.get("needs");
                 String workingDirectory = (String) jobMap.get("workingDirectory");
                 Object volumeMountsObj = jobMap.get("volumeMounts");
+                Object artifactsObj = jobMap.get("artifacts");
                 
                 List<String> script = null;
                 List<String> needs = null;
                 Map<String, String> volumeMounts = null;
+                List<String> artifacts = null;
                 
                 if (scriptObj instanceof String) {
                     // Single script command
@@ -248,6 +250,12 @@ public class YamlParser {
                     volumeMounts = volumeMountsMap;
                 }
                 
+                if (artifactsObj instanceof List) {
+                    @SuppressWarnings("unchecked")
+                    List<String> artifactsList = (List<String>) artifactsObj;
+                    artifacts = artifactsList;
+                }
+                
                 if (stageName != null) {
                     // Create Job object
                     Job job = new Job(jobName, stageName, script);
@@ -263,6 +271,9 @@ public class YamlParser {
                     if (volumeMounts != null) {
                         job.setVolumeMounts(volumeMounts);
                     }
+                    if (artifacts != null) {
+                        job.setArtifacts(artifacts);
+                    }
 
                     // Add to stage
                     stageJobs.computeIfAbsent(stageName, k -> new ArrayList<>()).add(job);
@@ -277,6 +288,7 @@ public class YamlParser {
                 String image = null;
                 List<String> script = null;
                 List<String> needs = null;
+                List<String> artifacts = null;
 
                 for (Object item : jobList) {
                     if (item instanceof Map) {
@@ -305,6 +317,14 @@ public class YamlParser {
                                 needs = needsList;
                             }
                         }
+                        if (jobMap.containsKey("artifacts")) {
+                            Object artifactsObj = jobMap.get("artifacts");
+                            if (artifactsObj instanceof List) {
+                                @SuppressWarnings("unchecked")
+                                List<String> artifactsList = (List<String>) artifactsObj;
+                                artifacts = artifactsList;
+                            }
+                        }
                     }
                 }
 
@@ -316,6 +336,9 @@ public class YamlParser {
                     }
                     if (needs != null) {
                         job.setNeeds(needs);
+                    }
+                    if (artifacts != null) {
+                        job.setArtifacts(artifacts);
                     }
 
                     // Add to stage

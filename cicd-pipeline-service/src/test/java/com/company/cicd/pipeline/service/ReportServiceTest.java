@@ -742,4 +742,143 @@ class ReportServiceTest {
                                 () -> logService.getJobLogLinks("test-pipeline", 1, "build", "compile"));
                 assertTrue(exception.getMessage().contains("Logs not available"));
         }
+
+        @Test
+        void testGetJobReport_WithArtifacts() throws Exception {
+                // Arrange
+                List<String> artifactUrls = Arrays.asList(
+                                "http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/build/distribution/app.jar",
+                                "http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/build/reports/checkstyle.html");
+                jobExecution.setArtifactUrls(artifactUrls);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "compile"))
+                                .thenReturn(Optional.of(jobExecution));
+
+                // Act
+                ReportResponse response = reportService.getJobReport("test-pipeline", 1, "build", "compile");
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                String yaml = response.getYaml();
+                assertTrue(yaml.contains("artifacts:"));
+                assertTrue(yaml.contains("path: build/distribution/app.jar"));
+                assertTrue(yaml.contains("url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/build/distribution/app.jar"));
+                assertTrue(yaml.contains("path: build/reports/checkstyle.html"));
+                assertTrue(yaml.contains("url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/build/reports/checkstyle.html"));
+        }
+
+        @Test
+        void testGetJobReport_WithoutArtifacts() throws Exception {
+                // Arrange - no artifacts
+                jobExecution.setArtifactUrls(null);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionAndJobName(stageExecution, "compile"))
+                                .thenReturn(Optional.of(jobExecution));
+
+                // Act
+                ReportResponse response = reportService.getJobReport("test-pipeline", 1, "build", "compile");
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                assertFalse(response.getYaml().contains("artifacts:"));
+        }
+
+        @Test
+        void testGetStageReport_WithArtifacts() throws Exception {
+                // Arrange
+                List<String> artifactUrls = Arrays.asList(
+                                "http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/app.jar");
+                jobExecution.setArtifactUrls(artifactUrls);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionAndStageName(pipelineExecution, "build"))
+                                .thenReturn(Optional.of(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                                .thenReturn(Arrays.asList(jobExecution));
+
+                // Act
+                ReportResponse response = reportService.getStageReport("test-pipeline", 1, "build");
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                String yaml = response.getYaml();
+                assertTrue(yaml.contains("artifacts:"));
+                assertTrue(yaml.contains("path: app.jar"));
+                assertTrue(yaml.contains("url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/app.jar"));
+        }
+
+        @Test
+        void testGetRunReport_WithArtifacts() throws Exception {
+                // Arrange
+                List<String> artifactUrls = Arrays.asList(
+                                "http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/app.jar");
+                jobExecution.setArtifactUrls(artifactUrls);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionOrderByStartTime(pipelineExecution))
+                                .thenReturn(Arrays.asList(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                                .thenReturn(Arrays.asList(jobExecution));
+
+                // Act
+                ReportResponse response = reportService.getRunReport("test-pipeline", 1);
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                String yaml = response.getYaml();
+                assertTrue(yaml.contains("artifacts:"));
+                assertTrue(yaml.contains("path: app.jar"));
+                assertTrue(yaml.contains("url: http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/app.jar"));
+        }
+
+        @Test
+        void testGetRunReport_MultipleJobsWithArtifacts() throws Exception {
+                // Arrange
+                List<String> artifactUrls1 = Arrays.asList(
+                                "http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/compile/app.jar");
+                jobExecution.setArtifactUrls(artifactUrls1);
+
+                JobExecution job2 = new JobExecution();
+                job2.setJobName("test");
+                job2.setStatus(ExecutionStatus.SUCCESS);
+                job2.setStartTime(LocalDateTime.of(2024, 1, 1, 10, 10));
+                job2.setEndTime(LocalDateTime.of(2024, 1, 1, 10, 15));
+                job2.setStageExecution(stageExecution);
+                List<String> artifactUrls2 = Arrays.asList(
+                                "http://localhost:9000/cicd-logs/artifacts/test-pipeline/1/build/test/report.html");
+                job2.setArtifactUrls(artifactUrls2);
+
+                when(pipelineExecutionRepository.findByPipelineNameAndRunNo("test-pipeline", 1))
+                                .thenReturn(Optional.of(pipelineExecution));
+                when(stageExecutionRepository.findByPipelineExecutionOrderByStartTime(pipelineExecution))
+                                .thenReturn(Arrays.asList(stageExecution));
+                when(jobExecutionRepository.findByStageExecutionOrderByStartTime(stageExecution))
+                                .thenReturn(Arrays.asList(jobExecution, job2));
+
+                // Act
+                ReportResponse response = reportService.getRunReport("test-pipeline", 1);
+
+                // Assert
+                assertNotNull(response);
+                assertTrue(response.isSuccess());
+                String yaml = response.getYaml();
+                // Check that both jobs have artifacts
+                assertTrue(yaml.contains("artifacts:"));
+                assertTrue(yaml.contains("path: app.jar"));
+                assertTrue(yaml.contains("path: report.html"));
+        }
 }

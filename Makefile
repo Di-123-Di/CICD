@@ -10,8 +10,10 @@ PROJECT_ROOT := $(shell pwd)
 DEPLOY_DIR := $(PROJECT_ROOT)/deploy/minikube
 CLI_DIR := $(PROJECT_ROOT)
 JOB_EXECUTOR_SERVICE_DIR := $(PROJECT_ROOT)/cicd-job-executor-service
+PIPELINE_SERVICE_DIR := $(PROJECT_ROOT)/cicd-pipeline-service
 NAMESPACE := cicd
 JOB_EXECUTOR_IMAGE := cicd-job-executor:local
+PIPELINE_SERVICE_IMAGE := cicd-pipeline-service:local
 SAMPLE_PIPELINE_NAME := make-smoke-test-pipeline
 SAMPLE_PIPELINE_FILE := /tmp/make-smoke-test-pipeline.yaml
 # Test repository for smoke tests (can be overridden via environment variable)
@@ -24,8 +26,8 @@ help:
 	@echo "Usage: make <command>"
 	@echo ""
 	@echo "Commands:"
-	@echo "  k8s-up         : Builds Docker image, loads to Minikube, applies K8s manifests,"
-	@echo "                   sets up external services. Ensures Job Executor is ready."
+	@echo "  k8s-up         : Builds Docker images, loads to Minikube, applies K8s manifests,"
+	@echo "                   sets up external services. Ensures Job Executor and Pipeline Service are ready."
 	@echo "  k8s-down       : Deletes K8s resources (deployments, services, configmaps,"
 	@echo "                   secrets, namespaces) and releases ports."
 	@echo "  k8s-smoke      : Runs a complete smoke test: sets up environment (k8s-up),"
@@ -46,11 +48,38 @@ check-prerequisites:
 	@echo "=== Checking Prerequisites ==="
 	@echo ""
 	@echo "1. Docker:"
-	@if docker info >/dev/null 2>&1; then \
-		echo "  ✅ Docker is running"; \
+	@if command -v docker >/dev/null 2>&1; then \
+		DOCKER_HOST_VAR=$$(echo $$DOCKER_HOST); \
+		if [ -n "$$DOCKER_HOST_VAR" ]; then \
+			echo "  ⚠️  DOCKER_HOST is set to: $$DOCKER_HOST_VAR"; \
+			echo "     This may point to an unavailable remote Docker daemon."; \
+			echo "     Checking if it's accessible..."; \
+		fi; \
+		if docker info >/dev/null 2>&1; then \
+			echo "  ✅ Docker is running"; \
+		else \
+			echo "  ❌ Docker daemon is not accessible"; \
+			DOCKER_ERROR=$$(docker info 2>&1 | grep -i "error\|connect\|host is down" | head -2 || echo "Connection failed"); \
+			if [ -n "$$DOCKER_HOST_VAR" ]; then \
+				echo "     Error: $$DOCKER_ERROR"; \
+				echo ""; \
+				echo "     Solution: Reset Docker context to use local Docker Desktop"; \
+				echo "     Run this command, then try again:"; \
+				echo "     eval \$$(minikube docker-env -u)"; \
+				echo "     Or: unset DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH"; \
+			else \
+				echo "     Error: $$DOCKER_ERROR"; \
+				echo ""; \
+				echo "     Troubleshooting:"; \
+				echo "     - Make sure Docker Desktop is running: open -a Docker"; \
+				echo "     - Wait a few seconds after opening Docker Desktop"; \
+				echo "     - Check Docker status: docker ps"; \
+			fi; \
+			exit 1; \
+		fi; \
 	else \
-		echo "  ❌ Docker is not running - Please start Docker Desktop"; \
-		echo "     Run: open -a Docker"; \
+		echo "  ❌ Docker command not found"; \
+		echo "     Please install Docker Desktop"; \
 		exit 1; \
 	fi
 	@echo ""
@@ -96,28 +125,54 @@ k8s-up: check-prerequisites
 	@echo "✅ Minikube is running"
 	@echo ""
 	@echo "--- [k8s-up] 2. Building Job Executor JAR ---"
-	@cd $(JOB_EXECUTOR_SERVICE_DIR) && mvn clean package -DskipTests -q
-	@echo "✅ Job Executor JAR built"
+	@if [ ! -f "$(JOB_EXECUTOR_SERVICE_DIR)/target/cicd-job-executor-service-1.0.0-SNAPSHOT.jar" ]; then \
+		echo "  JAR not found, building..."; \
+		cd $(JOB_EXECUTOR_SERVICE_DIR) && mvn clean package -DskipTests -q; \
+	else \
+		echo "  JAR exists, skipping build (use 'make clean' to force rebuild)"; \
+	fi
+	@echo "✅ Job Executor JAR ready"
 	@echo ""
-	@echo "--- [k8s-up] 3. Building Docker image and loading to Minikube ---"
+	@echo "--- [k8s-up] 3. Building Pipeline Service JAR ---"
+	@if [ ! -f "$(PIPELINE_SERVICE_DIR)/target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar" ]; then \
+		echo "  JAR not found, building..."; \
+		cd $(PIPELINE_SERVICE_DIR) && mvn clean package -DskipTests -q; \
+	else \
+		echo "  JAR exists, skipping build (use 'make clean' to force rebuild)"; \
+	fi
+	@echo "✅ Pipeline Service JAR ready"
+	@echo ""
+	@echo "--- [k8s-up] 4. Building Docker images and loading to Minikube ---"
+	@echo "  Building images (this may take a few minutes on first run)..."
 	@eval $$(minikube docker-env) && \
-		docker build -t $(JOB_EXECUTOR_IMAGE) $(JOB_EXECUTOR_SERVICE_DIR) -q
-	@echo "✅ Docker image built and available in Minikube"
+		docker build -t $(JOB_EXECUTOR_IMAGE) $(JOB_EXECUTOR_SERVICE_DIR) -q && \
+		docker build -t $(PIPELINE_SERVICE_IMAGE) $(PIPELINE_SERVICE_DIR) -q
+	@echo "✅ Docker images built and available in Minikube"
 	@echo ""
-	@echo "--- [k8s-up] 4. Applying Kubernetes manifests ---"
+	@echo "--- [k8s-up] 5. Applying Kubernetes manifests ---"
 	@kubectl apply -f $(DEPLOY_DIR)/namespace.yaml >/dev/null 2>&1
 	@kubectl apply -f $(DEPLOY_DIR)/config.yaml >/dev/null 2>&1
 	@kubectl apply -f $(DEPLOY_DIR)/job-executor.yaml >/dev/null 2>&1
+	@kubectl apply -f $(DEPLOY_DIR)/pipeline-service-config.yaml >/dev/null 2>&1
+	@kubectl apply -f $(DEPLOY_DIR)/pipeline-service-secrets.yaml >/dev/null 2>&1
+	@kubectl apply -f $(DEPLOY_DIR)/pipeline-service.yaml >/dev/null 2>&1
 	@echo "✅ Kubernetes manifests applied"
 	@echo ""
-	@echo "--- [k8s-up] 5. Setting up external services (PostgreSQL/RabbitMQ Endpoints) ---"
+	@echo "--- [k8s-up] 6. Setting up external services (PostgreSQL/RabbitMQ Endpoints) ---"
 	@cd $(DEPLOY_DIR) && ./setup-external-services.sh 2>&1 | grep -v "^===" | grep -v "^Next steps" | grep -v "^kubectl" | head -20 || true
 	@echo "✅ External services configured"
 	@echo ""
-	@echo "--- [k8s-up] 6. Waiting for Job Executor pod to be ready ---"
+	@echo "--- [k8s-up] 7. Waiting for Job Executor pod to be ready ---"
+	@echo "  This may take 30-60 seconds (Spring Boot startup + database migrations)..."
 	@kubectl -n $(NAMESPACE) wait --for=condition=ready pod -l app=job-executor --timeout=300s >/dev/null 2>&1 || \
 		(echo "⚠️  Job Executor pod may not be ready yet. Check with: kubectl -n $(NAMESPACE) get pods"; exit 1)
 	@echo "✅ Job Executor pod is ready"
+	@echo ""
+	@echo "--- [k8s-up] 8. Waiting for Pipeline Service pod to be ready ---"
+	@echo "  This may take 30-60 seconds (Spring Boot startup + database migrations)..."
+	@kubectl -n $(NAMESPACE) wait --for=condition=ready pod -l app=pipeline-service --timeout=300s >/dev/null 2>&1 || \
+		(echo "⚠️  Pipeline Service pod may not be ready yet. Check with: kubectl -n $(NAMESPACE) get pods"; exit 1)
+	@echo "✅ Pipeline Service pod is ready"
 	@echo ""
 	@echo "=== [k8s-up] Minikube K8s environment setup complete ==="
 
@@ -126,6 +181,9 @@ k8s-down:
 	@echo "=== [k8s-down] Tearing down Minikube K8s resources ==="
 	@echo ""
 	@echo "--- [k8s-down] 1. Deleting Kubernetes deployments and services ---"
+	@-kubectl delete -f $(DEPLOY_DIR)/pipeline-service.yaml >/dev/null 2>&1 || true
+	@-kubectl delete -f $(DEPLOY_DIR)/pipeline-service-config.yaml >/dev/null 2>&1 || true
+	@-kubectl delete -f $(DEPLOY_DIR)/pipeline-service-secrets.yaml >/dev/null 2>&1 || true
 	@-kubectl delete -f $(DEPLOY_DIR)/job-executor.yaml >/dev/null 2>&1 || true
 	@-kubectl delete -f $(DEPLOY_DIR)/config.yaml >/dev/null 2>&1 || true
 	@-kubectl delete -f $(DEPLOY_DIR)/external-services.yaml >/dev/null 2>&1 || true
@@ -151,14 +209,22 @@ k8s-smoke-only:
 	@echo "=== [k8s-smoke] Running K8s smoke test ==="
 	@echo ""
 	@echo "--- [k8s-smoke] 1. Checking if Pipeline Service is running ---"
-	@if ! curl -s http://localhost:8080/actuator/health >/dev/null 2>&1; then \
-		echo "⚠️  Pipeline Service is not running on port 8080"; \
-		echo "    Please start Pipeline Service in another terminal:"; \
-		echo "    cd $(PROJECT_ROOT)/cicd-pipeline-service && mvn spring-boot:run"; \
+	@PIPELINE_SERVICE_READY=$$(kubectl -n $(NAMESPACE) get pod -l app=pipeline-service -o jsonpath='{.items[0].status.conditions[?(@.type=="Ready")].status}' 2>/dev/null) || PIPELINE_SERVICE_READY=""; \
+	if [ "$$PIPELINE_SERVICE_READY" = "True" ]; then \
+		echo "✅ Pipeline Service is ready in Kubernetes"; \
+		echo "    Setting up port forwarding for CLI access..."; \
+		-kubectl -n $(NAMESPACE) port-forward svc/pipeline-service 8080:8080 >/dev/null 2>&1 & \
+		sleep 2; \
+	elif curl -s http://localhost:8080/api/pipelines/health >/dev/null 2>&1; then \
+		echo "✅ Pipeline Service is running locally"; \
+	else \
+		echo "⚠️  Pipeline Service is not ready in Kubernetes or running locally"; \
+		echo "    Please ensure Pipeline Service is deployed to Kubernetes or running locally"; \
+		echo "    For Kubernetes: make k8s-up (should deploy Pipeline Service)"; \
+		echo "    For local: cd $(PROJECT_ROOT)/cicd-pipeline-service && mvn spring-boot:run"; \
 		echo ""; \
 		read -p "Press Enter to continue after starting Pipeline Service, or Ctrl+C to cancel..."; \
 	fi
-	@echo "✅ Pipeline Service is accessible"
 	@echo ""
 	@echo "--- [k8s-smoke] 2. Ensuring CLI is built ---"
 	@if [ ! -f "$(CLI_DIR)/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar" ]; then \
@@ -262,4 +328,10 @@ clean:
 	@echo "=== [clean] Cleaning up build artifacts ==="
 	@cd $(PROJECT_ROOT) && mvn clean -q
 	@echo "✅ Build artifacts cleaned"
+
+# Target to force rebuild (cleans and rebuilds)
+rebuild: clean
+	@echo "=== [rebuild] Force rebuilding all artifacts ==="
+	@cd $(PROJECT_ROOT) && mvn clean package -DskipTests -q
+	@echo "✅ All artifacts rebuilt"
 

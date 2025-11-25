@@ -708,25 +708,26 @@ public class RunCommand implements Runnable {
             // Build git clone command
             List<String> gitCloneCommands = new ArrayList<>();
             
-            // Clean up any existing source directory
-            gitCloneCommands.add("rm -rf " + workingDir + "/source 2>/dev/null || true");
+            // Clean up working directory contents (but not the directory itself)
+            gitCloneCommands.add("rm -rf " + workingDir + "/* " + workingDir + "/.* 2>/dev/null || true");
+            
+            // Change to working directory first
+            gitCloneCommands.add("cd " + workingDir);
             
             // Build git clone command with branch/commit if specified
+            // Clone directly into current directory (.)
             StringBuilder gitCloneCmd = new StringBuilder("git clone");
             if (gitBranch != null && !gitBranch.trim().isEmpty()) {
                 gitCloneCmd.append(" -b ").append(gitBranch);
             }
-            gitCloneCmd.append(" ").append(gitRepo).append(" ").append(workingDir).append("/source");
+            gitCloneCmd.append(" ").append(gitRepo).append(" .");
             
             gitCloneCommands.add(gitCloneCmd.toString());
             
             // If specific commit hash is provided, checkout that commit
             if (gitHash != null && !gitHash.trim().isEmpty()) {
-                gitCloneCommands.add("cd " + workingDir + "/source && git checkout " + gitHash);
+                gitCloneCommands.add("git checkout " + gitHash);
             }
-            
-            // Change to source directory for subsequent commands
-            gitCloneCommands.add("cd " + workingDir + "/source");
 
             // Prepend git clone commands to existing script
             List<String> newScript = new ArrayList<>(gitCloneCommands);

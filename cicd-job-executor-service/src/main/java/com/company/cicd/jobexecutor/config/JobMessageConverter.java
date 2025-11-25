@@ -122,6 +122,10 @@ public class JobMessageConverter implements MessageConverter {
                 volumeMounts = new java.util.HashMap<>();
             }
             
+            // Parse artifacts array
+            @SuppressWarnings("unchecked")
+            List<String> artifacts = (List<String>) messageMap.get("artifacts");
+            
             // Create JobExecutionRequest
             JobExecutionRequest jobRequest = new JobExecutionRequest();
             jobRequest.setJobId(jobId);
@@ -134,6 +138,7 @@ public class JobMessageConverter implements MessageConverter {
             // Set working directory to container path, not host path
             jobRequest.setWorkingDirectory("/workspace");
             jobRequest.setVolumeMounts(volumeMounts);
+            jobRequest.setArtifacts(artifacts);
             
             // Set additional fields that might be needed
             if (executionId != null) {

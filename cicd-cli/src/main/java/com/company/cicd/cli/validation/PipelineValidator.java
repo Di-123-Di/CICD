@@ -3,6 +3,7 @@ package com.company.cicd.cli.validation;
 import com.company.cicd.common.model.Job;
 import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.model.Stage;
+import com.company.cicd.common.validation.ArtifactPatternValidator;
 import com.company.cicd.common.validation.ValidationError;
 import com.company.cicd.common.validation.ValidationResult;
 import org.jgrapht.Graph;
@@ -111,6 +112,9 @@ public class PipelineValidator {
 
         // Validate circular dependencies
         errors.addAll(validateCircularDependencies(config));
+
+        // Validate artifacts
+        errors.addAll(validateArtifacts(config));
 
         boolean isValid = errors.isEmpty();
         logger.debug("Enhanced validation completed. Valid: {}, Errors: {}", isValid, errors.size());
@@ -710,5 +714,73 @@ public class PipelineValidator {
         } catch (NumberFormatException e) {
             return false;
         }
+    }
+
+    /**
+     * Validates artifact specifications for all jobs.
+     */
+    private List<ValidationError> validateArtifacts(PipelineConfiguration config) {
+        List<ValidationError> errors = new ArrayList<>();
+        ArtifactPatternValidator patternValidator = new ArtifactPatternValidator();
+        
+        List<Stage> stages = config.getStages();
+        if (stages == null) {
+            return errors; // No stages to validate
+        }
+
+        for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
+            Stage stage = stages.get(stageIndex);
+            if (stage != null && stage.getJobs() != null) {
+                List<Job> jobs = stage.getJobs();
+                for (int jobIndex = 0; jobIndex < jobs.size(); jobIndex++) {
+                    Job job = jobs.get(jobIndex);
+                    if (job != null) {
+                        List<String> artifacts = job.getArtifacts();
+                        if (artifacts != null) {
+                            // Validate that artifacts is a list with at least one element
+                            if (artifacts.isEmpty()) {
+                                int artifactsLine = getJobFieldLine(job.getName(), "artifacts");
+                                ValidationError error = new ValidationError(
+                                    filename, artifactsLine, 1,
+                                    "job `" + job.getName() + "` has empty `artifacts` list. Must contain at least one specification",
+                                    ValidationError.ErrorType.INVALID_VALUE
+                                );
+                                errors.add(error);
+                            } else {
+                                // Validate each artifact specification
+                                for (int artifactIndex = 0; artifactIndex < artifacts.size(); artifactIndex++) {
+                                    String artifact = artifacts.get(artifactIndex);
+                                    if (artifact == null || artifact.trim().isEmpty()) {
+                                        int artifactsLine = getJobFieldLine(job.getName(), "artifacts");
+                                        ValidationError error = new ValidationError(
+                                            filename, artifactsLine, 1,
+                                            "job `" + job.getName() + "` has empty artifact specification at index " + artifactIndex,
+                                            ValidationError.ErrorType.INVALID_VALUE
+                                        );
+                                        errors.add(error);
+                                    } else {
+                                        // Validate pattern syntax
+                                        ValidationResult<Void> patternResult = patternValidator.validatePattern(artifact);
+                                        if (!patternResult.isValid()) {
+                                            int artifactsLine = getJobFieldLine(job.getName(), "artifacts");
+                                            for (ValidationError patternError : patternResult.getErrors()) {
+                                                ValidationError error = new ValidationError(
+                                                    filename, artifactsLine, 1,
+                                                    "job `" + job.getName() + "` has invalid artifact pattern `" + artifact + "`: " + patternError.getMessage(),
+                                                    ValidationError.ErrorType.INVALID_VALUE
+                                                );
+                                                errors.add(error);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return errors;
     }
 }

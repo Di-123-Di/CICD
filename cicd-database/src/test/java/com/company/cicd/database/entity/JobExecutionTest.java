@@ -4,6 +4,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
 
@@ -191,5 +194,132 @@ public class JobExecutionTest {
         assertThat(jobExecution.getJobName()).isEqualTo(longJobName);
         assertThat(jobExecution.getStageName()).isEqualTo(longStageName);
         assertThat(jobExecution.getPipelineName()).isEqualTo(longPipelineName);
+    }
+
+    @Test
+    void testArtifactUrlsWithValidList() {
+        List<String> artifactUrls = Arrays.asList(
+            "http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file.jar",
+            "http://minio:9000/bucket/artifacts/pipeline/1/stage/job/report.html"
+        );
+
+        jobExecution.setArtifactUrls(artifactUrls);
+        List<String> retrieved = jobExecution.getArtifactUrls();
+
+        assertThat(retrieved).isNotNull();
+        assertThat(retrieved).hasSize(2);
+        assertThat(retrieved).containsExactlyElementsOf(artifactUrls);
+    }
+
+    @Test
+    void testArtifactUrlsWithNull() {
+        jobExecution.setArtifactUrls(null);
+        List<String> retrieved = jobExecution.getArtifactUrls();
+
+        assertThat(retrieved).isNotNull();
+        assertThat(retrieved).isEmpty();
+    }
+
+    @Test
+    void testArtifactUrlsWithEmptyList() {
+        jobExecution.setArtifactUrls(new ArrayList<>());
+        List<String> retrieved = jobExecution.getArtifactUrls();
+
+        assertThat(retrieved).isNotNull();
+        assertThat(retrieved).isEmpty();
+    }
+
+    @Test
+    void testArtifactUrlsWithSingleUrl() {
+        List<String> artifactUrls = Arrays.asList("http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file.jar");
+
+        jobExecution.setArtifactUrls(artifactUrls);
+        List<String> retrieved = jobExecution.getArtifactUrls();
+
+        assertThat(retrieved).hasSize(1);
+        assertThat(retrieved).containsExactly("http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file.jar");
+    }
+
+    @Test
+    void testArtifactUrlsJsonWithValidJson() {
+        String json = "[\"http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file.jar\"]";
+        jobExecution.setArtifactUrlsJson(json);
+
+        assertThat(jobExecution.getArtifactUrlsJson()).isEqualTo(json);
+        List<String> retrieved = jobExecution.getArtifactUrls();
+        assertThat(retrieved).hasSize(1);
+    }
+
+    @Test
+    void testArtifactUrlsJsonWithNull() {
+        jobExecution.setArtifactUrlsJson(null);
+        assertThat(jobExecution.getArtifactUrlsJson()).isNull();
+        assertThat(jobExecution.getArtifactUrls()).isEmpty();
+    }
+
+    @Test
+    void testArtifactUrlsJsonWithEmptyString() {
+        jobExecution.setArtifactUrlsJson("");
+        List<String> retrieved = jobExecution.getArtifactUrls();
+        assertThat(retrieved).isEmpty();
+    }
+
+    @Test
+    void testArtifactUrlsJsonWithEmptyArray() {
+        jobExecution.setArtifactUrlsJson("[]");
+        List<String> retrieved = jobExecution.getArtifactUrls();
+        assertThat(retrieved).isEmpty();
+    }
+
+    @Test
+    void testArtifactUrlsJsonWithMultipleUrls() {
+        String json = "[\"http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file1.jar\",\"http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file2.html\"]";
+        jobExecution.setArtifactUrlsJson(json);
+        List<String> retrieved = jobExecution.getArtifactUrls();
+        assertThat(retrieved).hasSize(2);
+    }
+
+    @Test
+    void testArtifactUrlsWithSpecialCharacters() {
+        List<String> artifactUrls = Arrays.asList(
+            "http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file with spaces.jar",
+            "http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file\"quoted\".jar"
+        );
+
+        jobExecution.setArtifactUrls(artifactUrls);
+        List<String> retrieved = jobExecution.getArtifactUrls();
+
+        assertThat(retrieved).hasSize(2);
+        // URLs with special characters should be properly escaped in JSON
+        String json = jobExecution.getArtifactUrlsJson();
+        assertThat(json).contains("file with spaces.jar");
+    }
+
+    @Test
+    void testArtifactUrlsRoundTrip() {
+        List<String> originalUrls = Arrays.asList(
+            "http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file1.jar",
+            "http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file2.html",
+            "http://minio:9000/bucket/artifacts/pipeline/1/stage/job/file3.xml"
+        );
+
+        jobExecution.setArtifactUrls(originalUrls);
+        String json = jobExecution.getArtifactUrlsJson();
+        
+        // Create new instance and set from JSON
+        JobExecution newExecution = new JobExecution();
+        newExecution.setArtifactUrlsJson(json);
+        List<String> retrieved = newExecution.getArtifactUrls();
+
+        assertThat(retrieved).containsExactlyElementsOf(originalUrls);
+    }
+
+    @Test
+    void testArtifactUrlsWithMalformedJson() {
+        // Test that malformed JSON is handled gracefully
+        jobExecution.setArtifactUrlsJson("not a json array");
+        List<String> retrieved = jobExecution.getArtifactUrls();
+        // Should return empty list or handle gracefully
+        assertThat(retrieved).isNotNull();
     }
 }

@@ -38,6 +38,9 @@ public class JobExecutionRequest {
     @JsonProperty("volumeMounts")
     private Map<String, String> volumeMounts;
 
+    @JsonProperty("artifacts")
+    private List<String> artifacts;
+
     /**
      * Default constructor for Jackson deserialization.
      */
@@ -166,6 +169,32 @@ public class JobExecutionRequest {
         }
     }
 
+    /**
+     * Gets the artifact patterns.
+     *
+     * @return the artifact patterns
+     */
+    public List<String> getArtifacts() {
+        if (artifacts != null) {
+            return new ArrayList<>(artifacts);
+        } else {
+            return null;
+        }
+    }
+
+    /**
+     * Sets the artifact patterns.
+     *
+     * @param artifacts the artifact patterns
+     */
+    public void setArtifacts(List<String> artifacts) {
+        if (artifacts != null) {
+            this.artifacts = new ArrayList<>(artifacts);
+        } else {
+            this.artifacts = null;
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -182,12 +211,13 @@ public class JobExecutionRequest {
                 Objects.equals(needs, that.needs) &&
                 Objects.equals(workingDirectory, that.workingDirectory) &&
                 Objects.equals(environment, that.environment) &&
-                Objects.equals(volumeMounts, that.volumeMounts);
+                Objects.equals(volumeMounts, that.volumeMounts) &&
+                Objects.equals(artifacts, that.artifacts);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(jobName, stage, image, script, needs, workingDirectory, environment, volumeMounts);
+        return Objects.hash(jobName, stage, image, script, needs, workingDirectory, environment, volumeMounts, artifacts);
     }
 
     @Override
@@ -201,6 +231,7 @@ public class JobExecutionRequest {
                 ", workingDirectory='" + workingDirectory + '\'' +
                 ", environment=" + environment +
                 ", volumeMounts=" + volumeMounts +
+                ", artifacts=" + artifacts +
                 '}';
     }
 }
