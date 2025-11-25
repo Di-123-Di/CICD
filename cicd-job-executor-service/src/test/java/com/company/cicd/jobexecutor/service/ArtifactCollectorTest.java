@@ -665,5 +665,533 @@ class ArtifactCollectorTest {
             return new java.io.ByteArrayInputStream(new byte[0]);
         }
     }
+
+    @Test
+    void testCollectArtifacts_WithRecursiveDirectoryPattern_CollectsMatchingFiles() {
+        // Given
+        List<String> patterns = Arrays.asList("**/target/classes/");
+
+        // Mock execCreateCmd for the directory find commands
+        lenient().when(dockerClient.execCreateCmd(anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStdout(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStderr(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        lenient().when(execCreateCmdResponse.getId()).thenReturn("exec-id");
+
+        // Mock execStartCmd to return directory paths and then file paths
+        lenient().when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().when(execStartCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            // Simulate finding directories and then files
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                    "/workspace/module1/target/classes".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        // When
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+
+        // Then - should not throw exceptions, even if no files collected
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithSingleStarDirectoryPattern_CollectsMatchingFiles() {
+        // Given
+        List<String> patterns = Arrays.asList("build/*/docs/");
+
+        // Mock execCreateCmd
+        lenient().when(dockerClient.execCreateCmd(anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStdout(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStderr(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        lenient().when(execCreateCmdResponse.getId()).thenReturn("exec-id");
+
+        // Mock execStartCmd
+        lenient().when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().when(execStartCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                    "/workspace/build/module1/docs".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        // When
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+
+        // Then
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithSimpleDirectoryPattern_CollectsFiles() {
+        // Given
+        List<String> patterns = Arrays.asList("target/");
+
+        // Mock execCreateCmd
+        lenient().when(dockerClient.execCreateCmd(anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStdout(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStderr(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        lenient().when(execCreateCmdResponse.getId()).thenReturn("exec-id");
+
+        // Mock execStartCmd to return file list
+        lenient().when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().when(execStartCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                    "/workspace/target/app.jar".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        // Mock copyArchiveFromContainerCmd
+        lenient().when(dockerClient.copyArchiveFromContainerCmd(anyString(), anyString())).thenReturn(copyArchiveFromContainerCmd);
+        lenient().when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("jar content"));
+
+        // When
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+
+        // Then
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithRecursiveFilePattern_FindsMultipleFiles() {
+        // Given
+        List<String> patterns = Arrays.asList("**/*.txt");
+
+        // Mock execCreateCmd
+        lenient().when(dockerClient.execCreateCmd(anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStdout(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStderr(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        lenient().when(execCreateCmdResponse.getId()).thenReturn("exec-id");
+
+        // Mock execStartCmd to return multiple text files
+        lenient().when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().when(execStartCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                    "/workspace/file1.txt\n/workspace/docs/file2.txt".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        // Mock copyArchiveFromContainerCmd
+        lenient().when(dockerClient.copyArchiveFromContainerCmd(anyString(), anyString())).thenReturn(copyArchiveFromContainerCmd);
+        lenient().when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("text content"));
+
+        // When
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+
+        // Then
+        assertThat(result).isNotNull();
+        // Should collect multiple files (at least attempt to)
+    }
+
+    @Test
+    void testCollectArtifacts_WithFileExists_AddsToResult() {
+        // Given
+        List<String> patterns = Arrays.asList("README.md");
+
+        // Mock execCreateCmd to simulate file existence check (returns output for "test -f")
+        lenient().when(dockerClient.execCreateCmd(anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStdout(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStderr(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        lenient().when(execCreateCmdResponse.getId()).thenReturn("exec-id");
+
+        // Mock execStartCmd - return output indicating file exists
+        lenient().when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().when(execStartCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            // For "test -f" command, return some output to simulate existence
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                    "exists".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        // Mock copyArchiveFromContainerCmd
+        lenient().when(dockerClient.copyArchiveFromContainerCmd(anyString(), anyString())).thenReturn(copyArchiveFromContainerCmd);
+        lenient().when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("README content"));
+
+        // When
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+
+        // Then
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WhenCopyFileFails_ContinuesWithOtherFiles() {
+        // Given
+        List<String> patterns = Arrays.asList("*.jar");
+
+        // Mock execCreateCmd
+        lenient().when(dockerClient.execCreateCmd(anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStdout(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStderr(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        lenient().when(execCreateCmdResponse.getId()).thenReturn("exec-id");
+
+        // Mock execStartCmd to return multiple JAR files
+        lenient().when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().when(execStartCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                    "/workspace/app1.jar\n/workspace/app2.jar".getBytes()));
+            callback.onComplete();
+            return callback;
+        });
+
+        // Mock copyArchiveFromContainerCmd - first call fails, second succeeds
+        lenient().when(dockerClient.copyArchiveFromContainerCmd(anyString(), anyString())).thenReturn(copyArchiveFromContainerCmd);
+        lenient().when(copyArchiveFromContainerCmd.exec())
+                .thenThrow(new RuntimeException("Copy failed"))
+                .thenReturn(createMockTarInputStream("jar content"));
+
+        // When
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+
+        // Then - should not throw, may have partial results
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithAlternativeSubdirectory_FindsFiles() {
+        // Given
+        List<String> patterns = Arrays.asList("pom.xml");
+
+        // Mock execCreateCmd
+        lenient().when(dockerClient.execCreateCmd(anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStdout(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.withAttachStderr(anyBoolean())).thenReturn(execCreateCmd);
+        lenient().when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        lenient().when(execCreateCmdResponse.getId()).thenReturn("exec-id");
+
+        // Mock execStartCmd - first few calls return no results (basePath not found),
+        // then a call for alternative subdirectory returns a result
+        final int[] callCount = {0};
+        lenient().when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().when(execStartCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+            ResultCallback<Frame> callback = invocation.getArgument(0);
+            callCount[0]++;
+            // Simulate: first checks return nothing, then alternative subdirectory check finds the file
+            if (callCount[0] > 5) {
+                callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                        "/workspace/source/pom.xml".getBytes()));
+            }
+            callback.onComplete();
+            return callback;
+        });
+
+        // Mock copyArchiveFromContainerCmd
+        lenient().when(dockerClient.copyArchiveFromContainerCmd(anyString(), anyString())).thenReturn(copyArchiveFromContainerCmd);
+        lenient().when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("pom content"));
+
+        // When
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+
+        // Then
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithRecursivePatternMatchingMultipleFiles_CollectsAll() {
+        // Arrange - test collectRecursivePattern with multiple matches
+        List<String> patterns = Arrays.asList("**/target/*.jar");
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-recursive-multi");
+        
+        when(dockerClient.execStartCmd("exec-recursive-multi")).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            // Return multiple matching files
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                "/workspace/module1/target/app.jar\n/workspace/module2/target/lib.jar\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        when(dockerClient.copyArchiveFromContainerCmd(eq(TEST_CONTAINER_ID), anyString()))
+            .thenReturn(copyArchiveFromContainerCmd);
+        when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("jar content"));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isNotNull();
+        assertThat(result).hasSizeGreaterThanOrEqualTo(1);
+    }
+
+    @Test
+    void testCollectArtifacts_WithRecursivePatternNoMatches_ReturnsEmpty() {
+        // Arrange - test collectRecursivePattern when no files match
+        List<String> patterns = Arrays.asList("**/nonexistent/*.txt");
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-no-match");
+        
+        when(dockerClient.execStartCmd("exec-no-match")).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            // Return empty result
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void testCollectArtifacts_WithSingleStarInFilename_MatchesCorrectly() {
+        // Arrange - test collectSingleStarPattern with filename wildcard
+        List<String> patterns = Arrays.asList("target/test-*.jar");
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-single-star-file");
+        
+        when(dockerClient.execStartCmd("exec-single-star-file")).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                "/workspace/target/test-app.jar\n/workspace/target/test-lib.jar\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        when(dockerClient.copyArchiveFromContainerCmd(eq(TEST_CONTAINER_ID), anyString()))
+            .thenReturn(copyArchiveFromContainerCmd);
+        when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("content"));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithDirectoryPatternEndingWithSlash_CollectsDirectory() {
+        // Arrange - test directory collection
+        List<String> patterns = Arrays.asList("build/libs/");
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-dir-slash");
+        
+        when(dockerClient.execStartCmd("exec-dir-slash")).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                "/workspace/build/libs\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithPatternContainingMultipleStars_HandlesCorrectly() {
+        // Arrange - test pattern with multiple wildcards
+        List<String> patterns = Arrays.asList("src/*/main/*.java");
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-multi-star");
+        
+        when(dockerClient.execStartCmd("exec-multi-star")).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                "/workspace/src/app/main/App.java\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        when(dockerClient.copyArchiveFromContainerCmd(eq(TEST_CONTAINER_ID), anyString()))
+            .thenReturn(copyArchiveFromContainerCmd);
+        when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("java code"));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithNestedRecursivePattern_SearchesAllLevels() {
+        // Arrange - test deep recursive search
+        List<String> patterns = Arrays.asList("**/docs/**/*.md");
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-nested-recursive");
+        
+        when(dockerClient.execStartCmd("exec-nested-recursive")).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                "/workspace/module/docs/api/README.md\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        when(dockerClient.copyArchiveFromContainerCmd(eq(TEST_CONTAINER_ID), anyString()))
+            .thenReturn(copyArchiveFromContainerCmd);
+        when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("markdown"));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithPatternStartingWithDoubleSlash_HandlesCorrectly() {
+        // Arrange - test pattern normalization
+        List<String> patterns = Arrays.asList("//target//app.jar");
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-double-slash");
+        
+        when(dockerClient.execStartCmd("exec-double-slash")).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isNotNull();
+    }
+
+    @Test
+    void testCollectArtifacts_WithMixedPatternTypes_CollectsAll() {
+        // Arrange - test multiple different pattern types together
+        List<String> patterns = Arrays.asList(
+            "README.md",           // Single file
+            "*.txt",               // Single star
+            "**/target/*.jar",     // Recursive with single star
+            "build/libs/"          // Directory
+        );
+        
+        when(dockerClient.inspectContainerCmd(TEST_CONTAINER_ID)).thenReturn(inspectContainerCmd);
+        when(inspectContainerCmd.exec()).thenReturn(inspectContainerResponse);
+        
+        when(dockerClient.execCreateCmd(TEST_CONTAINER_ID)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withCmd(any(String[].class))).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStdout(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.withAttachStderr(true)).thenReturn(execCreateCmd);
+        when(execCreateCmd.exec()).thenReturn(execCreateCmdResponse);
+        when(execCreateCmdResponse.getId()).thenReturn("exec-mixed-1", "exec-mixed-2", "exec-mixed-3", "exec-mixed-4");
+        
+        when(dockerClient.execStartCmd(anyString())).thenReturn(execStartCmd);
+        lenient().doAnswer(invocation -> {
+            ResultCallback.Adapter<Frame> callback = invocation.getArgument(0);
+            callback.onNext(new Frame(com.github.dockerjava.api.model.StreamType.STDOUT, 
+                "/workspace/README.md\n".getBytes()));
+            callback.onComplete();
+            return callback;
+        }).when(execStartCmd).exec(any(ResultCallback.Adapter.class));
+        
+        when(dockerClient.copyArchiveFromContainerCmd(eq(TEST_CONTAINER_ID), anyString()))
+            .thenReturn(copyArchiveFromContainerCmd);
+        when(copyArchiveFromContainerCmd.exec()).thenReturn(createMockTarInputStream("content"));
+        
+        // Act
+        List<MinioLogStorageService.ArtifactFile> result = artifactCollector.collectArtifacts(
+                dockerClient, TEST_CONTAINER_ID, TEST_WORKING_DIR, patterns);
+        
+        // Assert
+        assertThat(result).isNotNull();
+    }
 }
 

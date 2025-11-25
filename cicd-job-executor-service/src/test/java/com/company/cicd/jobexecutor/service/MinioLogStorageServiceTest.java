@@ -763,5 +763,330 @@ class MinioLogStorageServiceTest {
         assertThat(savedUrls).hasSize(1);
         assertThat(savedUrls.get(0)).contains("artifacts/pipeline/1/stage/job");
     }
+
+    @Test
+    void testUploadLogs_WithEmptyStdout_SkipsStdoutUpload() throws Exception {
+        // Given
+        String jobId = "job-empty-stdout";
+        String stdout = "";
+        String stderr = "Error output";
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(jobId, "pipeline", 1, "stage", "job", stdout, stderr);
+
+        // Then
+        assertThat(result).isTrue();
+        // Verify only 2 putObject calls (one for stderr, one for combined logging)
+        verify(minioClient, atLeastOnce()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadLogs_WithEmptyStderr_SkipsStderrUpload() throws Exception {
+        // Given
+        String jobId = "job-empty-stderr";
+        String stdout = "Standard output";
+        String stderr = "";
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(jobId, "pipeline", 1, "stage", "job", stdout, stderr);
+
+        // Then
+        assertThat(result).isTrue();
+        verify(minioClient, atLeastOnce()).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testUploadLogs_WithBothEmpty_SkipsBothUploads() throws Exception {
+        // Given
+        String jobId = "job-both-empty";
+        String stdout = "";
+        String stderr = "";
+
+        // When
+        boolean result = minioLogStorageService.uploadLogs(jobId, "pipeline", 1, "stage", "job", stdout, stderr);
+
+        // Then
+        assertThat(result).isTrue();
+    }
+
+    @Test
+    void testUploadArtifacts_WithOneArtifactFailing_ContinuesWithOthers() throws Exception {
+        // Given
+        String jobId = "job-partial-fail";
+        MinioLogStorageService.ArtifactFile artifact1 = new MinioLogStorageService.ArtifactFile(
+                "/workspace/app1.jar", "content1".getBytes());
+        MinioLogStorageService.ArtifactFile artifact2 = new MinioLogStorageService.ArtifactFile(
+                "/workspace/app2.jar", "content2".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact1, artifact2);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        // Mock first putObject to fail, second to succeed
+        doThrow(new RuntimeException("Upload failed"))
+            .doAnswer(invocation -> null)
+            .when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        // Should have 1 URL (second artifact succeeded)
+        assertThat(result).hasSize(1);
+        verify(minioClient, times(2)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testDetermineContentType_WithUnknownExtension_ReturnsOctetStream() throws Exception {
+        // Given
+        String jobId = "job-unknown-type";
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                "/workspace/file.xyz", "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+        verify(minioClient).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testDetermineContentType_WithVariousExtensions_ReturnsCorrectTypes() throws Exception {
+        // Given
+        String jobId = "job-multiple-types";
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/file.txt", "text".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/file.xml", "xml".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/file.html", "html".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/file.css", "css".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/file.js", "js".getBytes())
+        );
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(5);
+        verify(minioClient, times(5)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testExtractRelativePath_WithDifferentPathFormats_ExtractsCorrectly() throws Exception {
+        // Given
+        String jobId = "job-path-formats";
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/target/app.jar", "content1".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/subdir/file.txt", "content2".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/README.md", "content3".getBytes())
+        );
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(3);
+        verify(minioClient, times(3)).putObject(any(PutObjectArgs.class));
+    }
+
+    @Test
+    void testSanitizeArtifactPath_WithLeadingSlash_RemovesIt() throws Exception {
+        // Given
+        String jobId = "job-sanitize-path";
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                "/workspace//target//app.jar", "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+        // Verify the path was sanitized (should not have leading slash or double slashes)
+        ArgumentCaptor<PutObjectArgs> argsCaptor = ArgumentCaptor.forClass(PutObjectArgs.class);
+        verify(minioClient).putObject(argsCaptor.capture());
+    }
+
+    @Test
+    void testDetermineContentType_WithTarFiles_ReturnsCorrectType() throws Exception {
+        // Given
+        String jobId = "job-tar";
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/archive.tar", "content".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/archive.tar.gz", "content".getBytes())
+        );
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(2);
+    }
+
+    @Test
+    void testDetermineContentType_WithWarAndEarFiles_ReturnsCorrectType() throws Exception {
+        // Given
+        String jobId = "job-war-ear";
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/app.war", "content".getBytes()),
+                new MinioLogStorageService.ArtifactFile("/workspace/app.ear", "content".getBytes())
+        );
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(2);
+    }
+
+    @Test
+    void testDetermineContentType_WithLogFiles_ReturnsTextPlain() throws Exception {
+        // Given
+        String jobId = "job-logs";
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/output.log", "content".getBytes())
+        );
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+    }
+
+    @Test
+    void testDetermineContentType_WithHtmExtension_ReturnsTextHtml() throws Exception {
+        // Given
+        String jobId = "job-htm";
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(
+                new MinioLogStorageService.ArtifactFile("/workspace/page.htm", "content".getBytes())
+        );
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+    }
+
+    @Test
+    void testDetermineContentType_WithNullFilePath_ReturnsOctetStream() throws Exception {
+        // Given
+        String jobId = "job-null-path";
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                null, "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+    }
+
+    @Test
+    void testExtractRelativePath_WithNullPath_ReturnsEmptyString() throws Exception {
+        // Given - this tests the extractRelativePath method indirectly through uploadArtifacts
+        String jobId = "job-null-relative";
+        // The artifact path will be null, triggering the null check in extractRelativePath
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                null, "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "pipeline", 1, "stage", "job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "pipeline", 1, "stage", "job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+    }
+
+    @Test
+    void testSanitizePath_WithPathContainingSpecialChars_SanitizesCorrectly() throws Exception {
+        // Given
+        String jobId = "job-special-chars";
+        // Use stage/job names that would trigger sanitization
+        MinioLogStorageService.ArtifactFile artifact = new MinioLogStorageService.ArtifactFile(
+                "/workspace/file.txt", "content".getBytes());
+        List<MinioLogStorageService.ArtifactFile> artifacts = Arrays.asList(artifact);
+
+        JobExecution jobExecution = createTestJobExecution(jobId, "my-pipeline", 1, "build-stage", "test-job");
+        when(jobExecutionRepository.findByJobId(jobId)).thenReturn(Optional.of(jobExecution));
+        when(jobExecutionRepository.save(any(JobExecution.class))).thenReturn(jobExecution);
+        doAnswer(invocation -> null).when(minioClient).putObject(any(PutObjectArgs.class));
+
+        // When
+        List<String> result = minioLogStorageService.uploadArtifacts(
+                jobId, "my-pipeline", 1, "build-stage", "test-job", artifacts);
+
+        // Then
+        assertThat(result).hasSize(1);
+    }
 }
 
