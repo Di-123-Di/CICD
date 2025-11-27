@@ -70,14 +70,20 @@ Our system consists of two specialized services, each with specific responsibili
 - **Technology**: Spring Boot 3.2.5 with Java 21
 - **Functions**: YAML parsing, validation, dependency resolution, job queuing, report generation
 - **Connections**: PostgreSQL, RabbitMQ
-- **Deployment**: Standalone JAR
+- **Deployment**: 
+  - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-pipeline-service:latest`)
+  - **Local (Development)**: Standalone JAR
+  - **Docker Compose (Alternative)**: Using Docker Hub images
 
 #### **Job Executor Service**
 - **Purpose**: Job execution and Docker container management
 - **Technology**: Spring Boot 3.2.5 with Java 21
-- **Functions**: Job execution from queue, Docker container orchestration, result collection
-- **Connections**: RabbitMQ, PostgreSQL, Docker Engine
-- **Deployment**: Standalone JAR or Docker container for better isolation and portability
+- **Functions**: Job execution from queue, Docker container orchestration, result collection, log storage
+- **Connections**: RabbitMQ, PostgreSQL, Docker Engine (DinD sidecar), MINIO (log storage)
+- **Deployment**: 
+  - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-job-executor-service:latest`) with DinD sidecar
+  - **Local (Development)**: Standalone JAR or Docker container
+  - **Docker Compose (Alternative)**: Using Docker Hub images
 
 ### Programming Language
 - **Java 21 (LTS)**
@@ -155,6 +161,16 @@ Our system consists of two specialized services, each with specific responsibili
   - Used for job execution isolation and portability
   - Required for integration testing
   - Supports multiple base images (Ubuntu, Alpine, CentOS)
+- **Kubernetes/Minikube**: Local K8s cluster for deployment
+  - Minikube for local development and testing
+  - Kubernetes manifests for production-like deployment
+  - DinD (Docker-in-Docker) for job container execution
+
+### Object Storage
+- **MINIO**: Object storage for persistent log storage
+  - Stores job execution logs (stdout/stderr)
+  - Accessible via web console and direct URLs
+  - Persistent storage even after job containers terminate
 
 ### Monitoring and Logging
 - **Micrometer 1.11+**: Application metrics and monitoring
@@ -216,20 +232,26 @@ tb-cicd/                       # Maven multi-module project
 │   │       └── integration/   # Docker integration tests
 │   ├── src/main/resources/
 │   │   └── application.yml    # Spring Boot configuration
-│   ├── docker-compose.yml     # Local development setup
+│   ├── docker-compose.yml     # Local development setup (in job-executor-service)
 │   ├── Dockerfile             # Service container image
 │   └── pom.xml                # Job Executor POM
-├── docker-compose.yml        # Main Docker Compose configuration
-├── docker-compose.linux.yml  # Linux-specific configuration
-├── docker-compose.macos.yml # macOS-specific configuration
-├── docker-compose.windows.yml # Windows-specific configuration
-├── .env                      # Environment variables (auto-generated)
-└── env.example               # Environment variables template
+├── docker-compose.dockerhub.yml  # Docker Compose configuration using Docker Hub images
+├── env.example               # Environment variables template
 ├── scripts/                  # Build and deployment scripts
-│   ├── build.sh              # Build all modules
-│   ├── test.sh               # Run all tests
-│   ├── install-macos.sh      # macOS installation script
-│   └── install.sh            # Linux installation script
+│   ├── build-and-push-docker-images.sh  # Build and push Docker images to Docker Hub
+│   ├── deploy-k8s-with-dockerhub.sh      # Deploy to Kubernetes using Docker Hub images
+│   └── install-cli-from-release.sh      # Install CLI from GitHub Releases
+├── deploy/                   # Deployment configurations
+│   └── minikube/            # Kubernetes (Minikube) deployment
+│       ├── pipeline-service.yaml         # Pipeline Service K8s manifest (local build)
+│       ├── pipeline-service.dockerhub.yaml # Pipeline Service K8s manifest (Docker Hub)
+│       ├── job-executor.yaml              # Job Executor K8s manifest (local build)
+│       ├── job-executor.dockerhub.yaml    # Job Executor K8s manifest (Docker Hub)
+│       ├── setup-external-services.sh     # Setup PostgreSQL/RabbitMQ endpoints
+│       └── start_minio.sh                 # Start MINIO for log storage
+├── setup-database.sh         # Database setup script
+├── install-macos.sh          # CLI installation (macOS, requires Maven)
+├── install.sh                # CLI installation (Linux, requires Maven)
 ├── dev-docs/                 # Documentation
 │   ├── design/               # System design documents
 │   │   ├── high-level-design.md
@@ -250,7 +272,9 @@ tb-cicd/                       # Maven multi-module project
 │   └── workflows/
 │       ├── pr-validation.yml  # Pull request validation
 │       ├── main-validation.yml # Main branch validation
-│       └── release.yml        # Release pipeline
+│       ├── release.yml        # Release pipeline
+│       ├── docker-publish.yml # Build and publish Docker images to Docker Hub (on release)
+│       └── cli-release.yml    # Build and publish CLI to GitHub Releases (on release)
 ├── cicd                      # CLI executable (generated from cicd-cli)
 ├── cicd.bat                  # Windows CLI executable
 ├── mvnw                      # Maven wrapper
@@ -294,25 +318,83 @@ The CI/CD system uses GitHub Actions for automated testing, building, and deploy
   - **Build Artifacts**: Production JAR builds for distribution
   - **Artifact Upload**: Uploads release artifacts to GitHub Actions
 
+#### 4. Docker Image Publishing (`.github/workflows/docker-publish.yml`)
+- **Triggers**: GitHub Release published, version tags (v*), manual dispatch
+- **Jobs**:
+  - **Build and Push**: Builds Docker images and pushes to Docker Hub
+  - **Images**: `linmengl28/cicd-pipeline-service:latest` and `linmengl28/cicd-job-executor-service:latest`
+  - **Note**: Replaces `latest` tag on each release (no version tags)
+
+#### 5. CLI Release (`.github/workflows/cli-release.yml`)
+- **Triggers**: GitHub Release published, version tags (v*), manual dispatch
+- **Jobs**:
+  - **Build CLI**: Builds CLI JAR and creates release archives
+  - **GitHub Release**: Creates GitHub Release with CLI downloads (tar.gz, zip)
+  - **Distribution**: Enables users to download pre-built CLI without Maven
+
 ---
 
-## Local Execution Requirements
+## Deployment Options
 
-### Local Development Environment
-- All components (CLI, Pipeline Service, Job Consumer Service, DataStore) must run locally
-- No changes to repository CI/CD configuration required
-- Configuration files must be committed to the repository
-- Only committed changes are considered by the CI/CD system
-- Minimal dependencies: Java 21, PostgreSQL, RabbitMQ
+### Option 1: Kubernetes Deployment (Recommended)
 
-### CLI Capabilities
-- Command-line interface for local pipeline execution
-- Direct method calls to Pipeline Service
-- Script integration support
-- Local service orchestration
+**Primary deployment method using Minikube:**
 
-### Service Deployment
-- **Pipeline Service**: Standalone JAR deployment
-- **Job Consumer Service**: Standalone JAR or Docker container
-- **Database**: PostgreSQL (external managed service)
-- **Message Queue**: RabbitMQ for job processing
+- **Prerequisites**: Minikube, kubectl, Docker, PostgreSQL (local), RabbitMQ (local)
+- **Deployment**: `make k8s-up-dockerhub`
+- **Services**:
+  - **Pipeline Service**: Deployed as Kubernetes Deployment using Docker Hub image
+  - **Job Executor Service**: Deployed as Kubernetes Deployment with DinD sidecar
+  - **External Services**: PostgreSQL and RabbitMQ run locally, exposed via Kubernetes Endpoints
+- **Benefits**:
+  - Production-like environment
+  - Scalable and resource-efficient
+  - Fast deployment (no image build required, uses Docker Hub)
+  - Isolated job execution with DinD
+
+### Option 2: Docker Compose Deployment (Alternative)
+
+**Simpler deployment for quick testing:**
+
+- **Prerequisites**: Docker, Docker Compose, PostgreSQL (local), RabbitMQ (local)
+- **Deployment**: `docker compose -f docker-compose.dockerhub.yml up -d`
+- **Services**: Both services run as Docker containers using Docker Hub images
+- **Benefits**:
+  - No Kubernetes required
+  - Quick setup for testing
+  - Same Docker Hub images as K8s deployment
+
+### Option 3: Local Development (Build from Source)
+
+**For development and debugging:**
+
+- **Prerequisites**: Java 21, Maven, Docker, PostgreSQL, RabbitMQ
+- **Deployment**: 
+  - Pipeline Service: `java -jar target/cicd-pipeline-service-*.jar`
+  - Job Executor Service: `docker compose up job-executor-service`
+- **Benefits**:
+  - Full control over code changes
+  - Easy debugging
+  - No external dependencies
+
+### CLI Installation
+
+**Option A: From GitHub Releases (Recommended - No Build Required)**
+- Download pre-built CLI from GitHub Releases
+- No Maven or Java build tools required
+- Script: `./scripts/install-cli-from-release.sh`
+
+**Option B: Build from Source**
+- Requires Java 21 and Maven
+- Scripts: `./install-macos.sh` (macOS) or `sudo ./install.sh` (Linux)
+
+### Service Deployment Summary
+
+| Component | K8s Deployment | Docker Compose | Local Development |
+|-----------|---------------|---------------|-------------------|
+| **Pipeline Service** | Docker Hub image | Docker Hub image | Standalone JAR |
+| **Job Executor Service** | Docker Hub image + DinD | Docker Hub image | Standalone JAR or Docker |
+| **Database** | Local (via Endpoints) | Local (host.docker.internal) | Local |
+| **RabbitMQ** | Local (via Endpoints) | Local (host.docker.internal) | Local |
+| **MINIO** | Local (optional) | Local (optional) | Local (optional) |
+| **Build Required** | ❌ No | ❌ No | ✅ Yes |

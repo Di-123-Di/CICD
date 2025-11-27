@@ -1,8 +1,73 @@
 # Getting Started with CI/CD System
 
-This guide helps you run your first pipeline in 4 easy steps.
+This guide helps you run your first pipeline. Choose one of two options:
 
-## Prerequisites
+## 🚀 Quick Start: Using Docker Hub Images (Recommended)
+
+**Fastest way to get started - no build required!**
+
+### Prerequisites
+- ✅ Docker and Docker Compose installed
+- ✅ PostgreSQL and RabbitMQ running locally (see [INSTALLATION.md](INSTALLATION.md))
+
+### Steps
+
+1. **Start services using pre-built Docker images:**
+   ```bash
+   # Use official images from Docker Hub
+   # Default uses linmengl28's images - no need to set DOCKERHUB_USERNAME
+   docker compose -f docker-compose.dockerhub.yml up -d
+   ```
+
+2. **Wait for services to be ready (about 30 seconds):**
+   ```bash
+   # Check service status
+   docker compose -f docker-compose.dockerhub.yml ps
+   
+   # Check logs if needed
+   docker compose -f docker-compose.dockerhub.yml logs -f
+   ```
+
+3. **Install CLI (if not already installed):**
+   
+   **Option A: Install from GitHub Releases (Recommended - No Build Required)**
+   ```bash
+   # Download and install pre-built CLI
+   ./scripts/install-cli-from-release.sh
+   
+   # Or specify version
+   ./scripts/install-cli-from-release.sh v1.0.0
+   ```
+   
+   **Option B: Build from Source (Requires Maven)**
+   ```bash
+   # macOS
+   ./install-macos.sh
+   
+   # Linux
+   sudo ./install.sh
+   ```
+
+4. **Run your first pipeline:**
+   ```bash
+   cd /path/to/your/project
+   cicd run --name "My Pipeline"
+   ```
+
+**That's it!** The services are now running using pre-built Docker images. No need to build the project or install Maven - everything uses pre-built artifacts!
+
+**To stop services:**
+```bash
+docker compose -f docker-compose.dockerhub.yml down
+```
+
+---
+
+## 🛠️ Alternative: Local Development Setup
+
+If you want to build from source or develop the system:
+
+### Prerequisites
 
 Before starting, make sure you have:
 - ✅ Installed all dependencies (see [INSTALLATION.md](INSTALLATION.md))
@@ -101,16 +166,19 @@ java -jar target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar
 
 ### Terminal 3: Start Job Executor Service
 
+**Option A: Using Docker Compose (Quick Start)**
 ```bash
-# Run setup script if .env doesn't exist
-./setup-docker-compose.sh
-
-# Start the service
-# Try 'docker compose' (V2), fallback to 'docker-compose' (V1)
-docker compose up job-executor-service || docker-compose up job-executor-service
+# Start services using Docker Hub images
+docker compose -f docker-compose.dockerhub.yml up -d job-executor-service
 ```
 
-**Wait for**: `Started JobExecutorServiceApplication in X.XXX seconds`
+**Option B: Using Kubernetes (Recommended)**
+```bash
+# Deploy to Kubernetes (includes both services)
+make k8s-up-dockerhub
+```
+
+**Wait for**: Services to be ready (check with `docker compose ps` or `kubectl -n cicd get pods`)
 
 ### Terminal 4: Run Your Pipeline
 

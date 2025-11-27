@@ -270,6 +270,33 @@ deploy:
 
 ## 🐳 Running Services
 
+### Option 1: Using Docker Hub Images (Recommended - No Build Required)
+
+The easiest way to get started is using pre-built Docker images from Docker Hub:
+
+```bash
+# 1. Ensure PostgreSQL and RabbitMQ are running locally (see INSTALLATION.md)
+
+# 2. Start services using Docker Hub images
+# Default uses linmengl28's images. No need to set DOCKERHUB_USERNAME unless using different images.
+# export DOCKERHUB_USERNAME=your-username  # Only if using different images
+docker compose -f docker-compose.dockerhub.yml up -d
+
+# 3. Wait for services to be ready (about 30 seconds)
+docker compose -f docker-compose.dockerhub.yml ps
+
+# 4. Run your pipeline
+cicd run --name "My Pipeline"
+```
+
+**Benefits:**
+- ✅ No need to build the project
+- ✅ No need to install Java/Maven
+- ✅ Fastest way to get started
+- ✅ Always uses the latest stable images
+
+### Option 2: Local Development (Build from Source)
+
 For detailed service startup instructions, see [GETTING_STARTED.md](GETTING_STARTED.md#quick-start-4-terminals).
 
 Quick Start:
@@ -278,7 +305,7 @@ Quick Start:
 cd cicd-pipeline-service && java -jar target/cicd-pipeline-service-1.0.0-SNAPSHOT.jar
 
 # Terminal 2: Start Job Executor Service  
-cd .. && docker-compose up job-executor-service
+cd .. && docker compose -f docker-compose.dockerhub.yml up job-executor-service
 
 # Terminal 3: Run your pipeline
 cicd run --name "My Pipeline"
@@ -358,7 +385,7 @@ tb-cicd/
 │   │       ├── controller/      # REST controllers
 │   │       ├── service/         # Docker execution
 │   │       └── model/           # DTOs
-│   ├── docker-compose.yml       # Local setup
+│   ├── docker-compose.dockerhub.yml  # Docker Compose setup (optional)
 │   ├── Dockerfile              # Container image
 │   └── pom.xml
 ├── .pipelines/                 # Example configurations
@@ -484,10 +511,14 @@ stages:
 
 **Quick Start**:
 - **[GETTING_STARTED.md](GETTING_STARTED.md)** - Run your first pipeline
+- **[DOCKERHUB.md](DOCKERHUB.md)** - Use pre-built Docker images (fastest setup)
 
 **Setup**:
 - **[INSTALLATION.md](INSTALLATION.md)** - Install dependencies (PostgreSQL, RabbitMQ, Docker)
 - **[GETTING_STARTED.md](GETTING_STARTED.md)** - Configure and run your first pipeline
+
+**For Developers**:
+- **[DOCKERHUB_DEVELOPER_GUIDE.md](DOCKERHUB_DEVELOPER_GUIDE.md)** - Build and push images to your own Docker Hub
 
 **Development**:
 - **[TESTING.md](TESTING.md)** - Run tests on the system
