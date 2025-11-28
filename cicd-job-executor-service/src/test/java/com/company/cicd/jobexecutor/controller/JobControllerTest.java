@@ -197,52 +197,6 @@ class JobControllerTest {
     }
 
     @Test
-    void getActiveJobs_ReturnsJobInformation() {
-        // When
-        ResponseEntity<Map<String, Object>> response = jobController.getActiveJobs();
-
-        // Then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-        assertThat(response.getBody()).containsKey("queuedJobCount");
-        assertThat(response.getBody()).containsKey("completedJobCount");
-        assertThat(response.getBody()).containsKey("isProcessing");
-        assertThat(response.getBody().get("queuedJobCount")).isEqualTo(0);
-        assertThat(response.getBody().get("completedJobCount")).isEqualTo(0);
-    }
-
-    @Test
-    void getActiveJobs_WithQueuedJobs_ReturnsCorrectCount() throws InterruptedException {
-        // Given - Queue some jobs
-        JobExecutionResponse mockResponse = new JobExecutionResponse();
-        mockResponse.setJobId("test-job-1");
-        mockResponse.setStatus(JobStatus.SUCCESS);
-
-        // Simulate slow execution to keep jobs in queue
-        lenient().when(mockDockerJobExecutor.executeJobSync(any(JobExecutionRequest.class)))
-                .thenAnswer(invocation -> {
-                    Thread.sleep(50);
-                    return mockResponse;
-                });
-
-        validRequest.setJobId("job-1");
-        jobController.executeJob(validRequest);
-        validRequest.setJobId("job-2");
-        jobController.executeJob(validRequest);
-
-        // When - Check immediately
-        ResponseEntity<Map<String, Object>> response = jobController.getActiveJobs();
-
-        // Then
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isNotNull();
-        // At least one job should be queued or processing
-        int queuedCount = (Integer) response.getBody().get("queuedJobCount");
-        boolean isProcessing = (Boolean) response.getBody().get("isProcessing");
-        assertThat(queuedCount > 0 || isProcessing).isTrue();
-    }
-
-    @Test
     void executeJob_MultipleJobs_ProcessedSequentially() throws InterruptedException {
         // Given
         JobExecutionResponse mockResponse1 = new JobExecutionResponse();

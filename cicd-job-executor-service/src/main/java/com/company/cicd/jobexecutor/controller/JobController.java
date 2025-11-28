@@ -235,23 +235,6 @@ public class JobController {
     }
 
     /**
-     * Get all active jobs.
-     *
-     * @return list of active job IDs
-     */
-    @GetMapping("/active")
-    public ResponseEntity<Map<String, Object>> getActiveJobs() {
-        Map<String, Object> response = Map.of(
-                "queuedJobCount", jobQueue.size(),
-                "queuedJobIds", jobQueue.stream().map(JobExecutionRequest::getJobId).toList(),
-                "registeredJobCount", "N/A",
-                "registeredJobIds", "N/A",
-                "completedJobCount", 0,
-                "isProcessing", isProcessing.get());
-        return ResponseEntity.ok(response);
-    }
-
-    /**
      * Clear failure tracking for a pipeline.
      * This endpoint allows Pipeline Service to clear failure tracking state
      * when starting a new pipeline execution.

@@ -51,11 +51,6 @@ GET /api/jobs/{jobId}/status
 GET /api/jobs/health
 ```
 
-### Get Active Jobs
-```
-GET /api/jobs/active
-```
-
 ## Quick Start
 
 ### Prerequisites
