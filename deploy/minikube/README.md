@@ -135,30 +135,48 @@ minikube status
 kubectl get nodes
 ```
 
-## 2) Build/Load the Job Executor image
+## 2) Deploy Services
+
+### Option A: Using Docker Hub Images (Recommended - Fast, No Build Required) ⚡
+
+**This is the fastest way to deploy - avoids the 3-5 minute image build time in Minikube!**
+
+```bash
+# Using Makefile (easiest)
+make k8s-up-dockerhub
+
+# Or with custom Docker Hub username/version
+DOCKERHUB_USERNAME=your-username IMAGE_VERSION=v1.0.0 make k8s-up-dockerhub
+
+# Or using the script directly
+./scripts/deploy-k8s-with-dockerhub.sh tb-cicd latest
+```
+
+**Benefits:**
+- ✅ **No build required** - Images are pulled from Docker Hub
+- ✅ **Fast deployment** - Saves 3-5 minutes compared to local build
+- ✅ **Consistent** - Same images work across different machines
+- ✅ **Easy updates** - Just change IMAGE_VERSION to use different versions
+
+### Option B: Build Images Locally (For Development)
 
 **Prerequisites:** Ensure you have built the Job Executor JAR first:
 
 ```bash
 cd <PROJECT_ROOT>
 mvn clean package -DskipTests -pl cicd-job-executor-service -am
+mvn clean package -DskipTests -pl cicd-pipeline-service -am
 ```
 
-**Option A: Build directly into Minikube's Docker daemon (Recommended)**
+**Build directly into Minikube's Docker daemon:**
 
 ```bash
 eval $(minikube docker-env)
 docker build -t cicd-job-executor:local cicd-job-executor-service
+docker build -t cicd-pipeline-service:local cicd-pipeline-service
 ```
 
-**Option B: Build locally, then load into Minikube**
-
-```bash
-docker build -t cicd-job-executor:local cicd-job-executor-service
-minikube image load cicd-job-executor:local
-```
-
-**Note:** Replace `<PROJECT_ROOT>` with your actual project root path (e.g., `/Users/di/tb-cicd`).
+**Note:** This takes 3-5 minutes on first build. Use Option A for faster deployment.
 
 ## 3) Apply Kubernetes manifests
 

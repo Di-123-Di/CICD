@@ -31,19 +31,16 @@ class RabbitMQTest {
     @Mock
     private ExecutionTrackingService executionTrackingService;
     
-    @Mock
-    private com.company.cicd.pipeline.service.JobExecutorServiceClient jobExecutorServiceClient;
-    
     private PipelineExecutionService pipelineExecutionService;
 
-    // RealJobExecutorClient has been replaced by RabbitMQJobPublisher
+    // JobExecutorServiceClient has been removed - all job execution now goes through RabbitMQ
 
     private PipelineExecutionRequest testRequest;
 
     @BeforeEach
     void setUp() {
         // Initialize PipelineExecutionService with mocked dependencies
-        pipelineExecutionService = new PipelineExecutionService(rabbitMQJobPublisher, jobExecutorServiceClient, executionTrackingService);
+        pipelineExecutionService = new PipelineExecutionService(rabbitMQJobPublisher, executionTrackingService);
         
         // Create test pipeline request
         testRequest = new PipelineExecutionRequest();

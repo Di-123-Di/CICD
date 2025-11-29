@@ -49,8 +49,8 @@ env | grep SPRING_DATASOURCE
 
 **For Docker (Linux VMs)**:
 ```bash
-# Use network_mode: host in docker-compose.yml
-# Or use localhost instead of host.docker.internal
+# Use docker-compose.dockerhub.yml which uses host.docker.internal
+# Or modify docker-compose.dockerhub.yml to use localhost instead of host.docker.internal
 ```
 
 ### 3. RabbitMQ Connection Issues
@@ -195,7 +195,7 @@ brew services start docker
 ### Linux / Ubuntu VMs
 
 **Docker bridge networking**:
-Use `network_mode: host` in docker-compose.yml:
+If using Docker Compose, modify `docker-compose.dockerhub.yml` to use `network_mode: host`:
 ```yaml
 services:
   job-executor-service:

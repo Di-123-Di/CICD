@@ -1,0 +1,118 @@
+name: Build and Publish Docker Images
+
+on:
+  release:
+    types: [published]
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Docker image version tag (will replace latest)'
+        required: false
+        default: 'latest'
+
+env:
+  DOCKERHUB_USERNAME: linmengl28
+  PIPELINE_SERVICE_IMAGE: cicd-pipeline-service
+  JOB_EXECUTOR_IMAGE: cicd-job-executor-service
+
+jobs:
+  build-and-push:
+    name: Build and Push Docker Images
+    runs-on: ubuntu-latest
+    # Only run on releases or tags, not on regular pushes
+    if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          
+      - name: Cache Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+          
+      - name: Build pipeline-service JAR
+        run: ./mvnw clean package -DskipTests -pl cicd-pipeline-service -am
+        
+      - name: Build job-executor-service JAR
+        run: ./mvnw clean package -DskipTests -pl cicd-job-executor-service -am
+        
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          # Use hardcoded username from env, but token from secrets
+          # This allows any team member to trigger release without needing their own token
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          
+      - name: Determine image version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ github.event.inputs.version }}"
+          elif [ "${{ github.event_name }}" = "release" ]; then
+            VERSION="${{ github.event.release.tag_name }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+          else
+            VERSION="latest"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Image version: $VERSION"
+          echo "Note: This will replace the 'latest' tag on Docker Hub"
+          
+      - name: Build and push pipeline-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./cicd-pipeline-service
+          file: ./cicd-pipeline-service/Dockerfile
+          push: true
+          tags: |
+            ${{ env.DOCKERHUB_USERNAME }}/${{ env.PIPELINE_SERVICE_IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          
+      - name: Build and push job-executor-service
+        uses: docker/build-push-action@v5
+        with:
+          context: ./cicd-job-executor-service
+          file: ./cicd-job-executor-service/Dockerfile
+          push: true
+          tags: |
+            ${{ env.DOCKERHUB_USERNAME }}/${{ env.JOB_EXECUTOR_IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          
+      - name: Image summary
+        run: |
+          echo "## 🐳 Docker Images Published" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Release:** ${{ steps.version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Images (latest tag - replaces previous):" >> $GITHUB_STEP_SUMMARY
+          echo "- \`${{ env.DOCKERHUB_USERNAME }}/${{ env.PIPELINE_SERVICE_IMAGE }}:latest\`" >> $GITHUB_STEP_SUMMARY
+          echo "- \`${{ env.DOCKERHUB_USERNAME }}/${{ env.JOB_EXECUTOR_IMAGE }}:latest\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Note:** The \`latest\` tag has been updated/replaced with this release." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Usage:" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`bash" >> $GITHUB_STEP_SUMMARY
+          echo "make k8s-up-dockerhub" >> $GITHUB_STEP_SUMMARY
+          echo "# Or" >> $GITHUB_STEP_SUMMARY
+          echo "docker compose -f docker-compose.dockerhub.yml up" >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+

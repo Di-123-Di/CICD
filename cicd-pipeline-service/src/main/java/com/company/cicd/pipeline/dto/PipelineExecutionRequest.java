@@ -1,6 +1,7 @@
 package com.company.cicd.pipeline.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 
@@ -10,42 +11,55 @@ import java.util.List;
 import java.util.Objects;
 import com.company.cicd.common.util.TimeUtil;
 
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
+
 /**
  * Request DTO for pipeline execution with pre-validated job data.
  * The CLI handles parsing and validation, this service only orchestrates
  * execution.
  */
+@Schema(description = "Request model for executing a CI/CD pipeline")
 public class PipelineExecutionRequest {
 
+    @Schema(description = "Name of the pipeline", example = "my-pipeline", requiredMode = REQUIRED)
     @JsonProperty("pipelineName")
     @NotBlank(message = "Pipeline name is required")
     private String pipelineName;
 
+    @Schema(description = "Description of the pipeline", example = "Build and test pipeline")
     @JsonProperty("pipelineDescription")
     private String pipelineDescription;
 
+    @Schema(description = "List of jobs to execute in the pipeline", requiredMode = REQUIRED)
     @JsonProperty("jobs")
     @NotEmpty(message = "At least one job is required")
     private List<JobExecutionRequest> jobs;
 
+    @Schema(description = "Timestamp when the execution was requested", example = "2024-01-15T10:30:00")
     @JsonProperty("requestedAt")
     private LocalDateTime requestedAt;
 
+    @Schema(description = "Working directory for pipeline execution", example = "/workspace")
     @JsonProperty("workingDirectory")
     private String workingDirectory;
 
+    @Schema(description = "Type of repository (LOCAL or GITHUB)", example = "GITHUB")
     @JsonProperty("repositoryType")
     private RepositoryType repositoryType;
 
+    @Schema(description = "Git commit hash", example = "abc123def456")
     @JsonProperty("gitHash")
     private String gitHash;
 
+    @Schema(description = "Git branch name", example = "main")
     @JsonProperty("gitBranch")
     private String gitBranch;
 
+    @Schema(description = "Git repository URL", example = "https://github.com/company/repo.git")
     @JsonProperty("gitRepo")
     private String gitRepo;
 
+    @Schema(description = "List of stages in execution order", example = "[\"build\", \"test\", \"deploy\"]")
     @JsonProperty("stages")
     private List<String> stages;
 

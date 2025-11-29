@@ -258,22 +258,19 @@ choco install openjdk21 maven docker-desktop postgresql15
 
 ## Post-Installation Configuration
 
-After installing all dependencies, run the setup script to configure Docker Compose and environment:
+After installing all dependencies, you're ready to deploy. The project supports two deployment options:
 
-```bash
-# macOS/Linux: Run the setup script (creates .env file)
-./setup-docker-compose.sh
+1. **Kubernetes (Minikube)** - Recommended for production-like setup:
+   ```bash
+   make k8s-up-dockerhub
+   ```
 
-# Windows: Use Git Bash or WSL to run the same script
-bash setup-docker-compose.sh
-```
+2. **Docker Compose** - Alternative for quick local testing:
+   ```bash
+   docker compose -f docker-compose.dockerhub.yml up -d
+   ```
 
-This script will:
-- ✓ Create `docker-compose.yml` for your OS (macOS/Linux/Windows)
-- ✓ Create `.env` file with default configuration
-- ✓ Pull required Docker images
-
-**Note**: The `.env` file uses the database and RabbitMQ credentials created during installation.
+See [GETTING_STARTED.md](GETTING_STARTED.md) for detailed deployment instructions.
 
 ## Verification
 

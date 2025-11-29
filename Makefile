@@ -18,6 +18,10 @@ SAMPLE_PIPELINE_NAME := make-smoke-test-pipeline
 SAMPLE_PIPELINE_FILE := /tmp/make-smoke-test-pipeline.yaml
 # Test repository for smoke tests (can be overridden via environment variable)
 SMOKE_TEST_REPO ?= https://github.com/Di-123-Di/Distributed-Ski-Resort-System.git
+# Docker Hub configuration (for k8s-up-dockerhub target)
+# Default uses linmengl28's images. Override with: DOCKERHUB_USERNAME=your-username make k8s-up-dockerhub
+DOCKERHUB_USERNAME ?= linmengl28
+IMAGE_VERSION ?= latest
 
 # Default target
 all: help
@@ -26,21 +30,24 @@ help:
 	@echo "Usage: make <command>"
 	@echo ""
 	@echo "Commands:"
-	@echo "  k8s-up         : Builds Docker images, loads to Minikube, applies K8s manifests,"
-	@echo "                   sets up external services. Ensures Job Executor and Pipeline Service are ready."
-	@echo "  k8s-down       : Deletes K8s resources (deployments, services, configmaps,"
-	@echo "                   secrets, namespaces) and releases ports."
-	@echo "  k8s-smoke      : Runs a complete smoke test: sets up environment (k8s-up),"
-	@echo "                   publishes a sample pipeline job, and tails logs."
-	@echo "  k8s-smoke-only : Runs smoke test only (assumes k8s-up was already executed)."
-	@echo "  clean-minikube : Stops and deletes the Minikube cluster for a fresh start."
-	@echo "  clean          : Cleans up build artifacts."
-	@echo "  check-prerequisites : Checks if all required services are running."
+	@echo "  k8s-up              : Builds Docker images locally, loads to Minikube, applies K8s manifests,"
+	@echo "                        sets up external services. (SLOW: 3-5 minutes for image build)"
+	@echo "  k8s-up-dockerhub    : Deploys to Minikube using Docker Hub images (FAST: no build required)."
+	@echo "                        Set DOCKERHUB_USERNAME and IMAGE_VERSION to customize."
+	@echo "  k8s-down            : Deletes K8s resources (deployments, services, configmaps,"
+	@echo "                        secrets, namespaces) and releases ports."
+	@echo "  k8s-smoke           : Runs a complete smoke test: sets up environment (k8s-up),"
+	@echo "                        publishes a sample pipeline job, and tails logs."
+	@echo "  k8s-smoke-only      : Runs smoke test only (assumes k8s-up was already executed)."
+	@echo "  clean-minikube      : Stops and deletes the Minikube cluster for a fresh start."
+	@echo "  clean               : Cleans up build artifacts."
+	@echo "  check-prerequisites  : Checks if all required services are running."
 	@echo ""
 	@echo "Variables:"
 	@echo "  PROJECT_ROOT=$(PROJECT_ROOT)"
 	@echo "  DEPLOY_DIR=$(DEPLOY_DIR)"
-	@echo "  JOB_EXECUTOR_SERVICE_DIR=$(JOB_EXECUTOR_SERVICE_DIR)"
+	@echo "  DOCKERHUB_USERNAME=$(DOCKERHUB_USERNAME) (for k8s-up-dockerhub)"
+	@echo "  IMAGE_VERSION=$(IMAGE_VERSION) (for k8s-up-dockerhub)"
 	@echo ""
 
 # Check prerequisites (PostgreSQL, RabbitMQ, Minikube)
@@ -175,6 +182,27 @@ k8s-up: check-prerequisites
 	@echo "✅ Pipeline Service pod is ready"
 	@echo ""
 	@echo "=== [k8s-up] Minikube K8s environment setup complete ==="
+
+# Target to deploy using Docker Hub images (FAST - no build required)
+k8s-up-dockerhub: check-prerequisites
+	@echo "=== [k8s-up-dockerhub] Deploying to Minikube using Docker Hub images ==="
+	@echo ""
+	@echo "This is much faster than k8s-up (no image build required)"
+	@echo "Docker Hub Username: $(DOCKERHUB_USERNAME)"
+	@echo "Image Version: $(IMAGE_VERSION)"
+	@echo ""
+	@echo "--- [k8s-up-dockerhub] 1. Ensuring Minikube is running ---"
+	@minikube status >/dev/null 2>&1 || minikube start --driver=docker
+	@echo "✅ Minikube is running"
+	@echo ""
+	@echo "--- [k8s-up-dockerhub] 2. Deploying using Docker Hub images ---"
+	@DOCKERHUB_USERNAME=$(DOCKERHUB_USERNAME) IMAGE_VERSION=$(IMAGE_VERSION) \
+		$(PROJECT_ROOT)/scripts/deploy-k8s-with-dockerhub.sh $(DOCKERHUB_USERNAME) $(IMAGE_VERSION)
+	@echo ""
+	@echo "=== [k8s-up-dockerhub] Deployment complete ==="
+	@echo ""
+	@echo "✅ Services are now running using Docker Hub images"
+	@echo "   This avoids the 3-5 minute image build time!"
 
 # Target to tear down K8s resources
 k8s-down:

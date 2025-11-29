@@ -1,0 +1,102 @@
+name: Build and Release CLI
+
+on:
+  push:
+    tags:
+      - 'v*'
+  release:
+    types: [created]
+  workflow_dispatch:
+
+jobs:
+  build-and-release:
+    name: Build CLI and Create Release
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          
+      - name: Cache Maven dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+          
+      - name: Build CLI JAR
+        run: ./mvnw clean package -DskipTests -pl cicd-cli -am
+        
+      - name: Determine version
+        id: version
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+          elif [ "${{ github.event_name }}" = "release" ]; then
+            VERSION="${{ github.event.release.tag_name }}"
+          else
+            VERSION="latest"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "CLI version: $VERSION"
+          
+      - name: Create release archive
+        run: |
+          mkdir -p release
+          cp cicd-cli/target/cicd-cli-*.jar release/cicd-cli.jar
+          cd release
+          tar -czf cicd-cli-${{ steps.version.outputs.version }}.tar.gz cicd-cli.jar
+          zip cicd-cli-${{ steps.version.outputs.version }}.zip cicd-cli.jar
+          cd ..
+          
+      - name: Upload CLI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: cli-jar
+          path: |
+            cicd-cli/target/cicd-cli-*.jar
+            release/*.tar.gz
+            release/*.zip
+          
+      - name: Create GitHub Release (if tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
+            release/cicd-cli-${{ steps.version.outputs.version }}.zip
+          body: |
+            ## CI/CD CLI Release ${{ steps.version.outputs.version }}
+            
+            ### Installation
+            
+            **Download and install:**
+            ```bash
+            # Download CLI
+            curl -L https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/cicd-cli-${{ steps.version.outputs.version }}.tar.gz -o cicd-cli.tar.gz
+            tar -xzf cicd-cli.tar.gz
+            
+            # Make executable and add to PATH
+            chmod +x cicd-cli.jar
+            sudo mv cicd-cli.jar /usr/local/bin/cicd
+            # Or: mv cicd-cli.jar ~/.local/bin/cicd
+            ```
+            
+            **Or use directly:**
+            ```bash
+            java -jar cicd-cli.jar verify .pipelines/pipeline.yaml
+            ```
+            
+            ### What's New
+            - Pre-built CLI JAR - no Maven build required!
+            - Ready to use out of the box
+            
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

@@ -21,39 +21,22 @@ The Job Executor Service is responsible for:
 - **Resource Management**: Automatic container cleanup
 - **Health Monitoring**: Built-in health checks
 
+## API Documentation
+
+This service includes OpenAPI (Swagger) documentation that can be accessed when the service is running:
+
+- **Swagger UI**: http://localhost:8082/job-executor/swagger-ui.html
+- **OpenAPI JSON**: http://localhost:8082/job-executor/api-docs
+
+The Swagger UI provides an interactive interface to explore and test all available API endpoints.
+
 ## API Endpoints
 
-### Execute Job
-```
-POST /api/jobs/execute
-Content-Type: application/json
-
-{
-  "jobId": "job-123",
-  "jobName": "Compile Project",
-  "script": ["mvn", "compile"],
-  "workingDirectory": "/workspace",
-  "environment": {
-    "JAVA_HOME": "/usr/lib/jvm/java-21-openjdk"
-  },
-  "timeout": 300,
-  "image": "eclipse-temurin:21-jdk-jammy"
-}
-```
-
-### Get Job Status
-```
-GET /api/jobs/{jobId}/status
-```
+**Note**: Job execution is now handled through RabbitMQ message queue. The service no longer accepts direct HTTP job execution requests.
 
 ### Health Check
 ```
 GET /api/jobs/health
-```
-
-### Get Active Jobs
-```
-GET /api/jobs/active
 ```
 
 ## Quick Start

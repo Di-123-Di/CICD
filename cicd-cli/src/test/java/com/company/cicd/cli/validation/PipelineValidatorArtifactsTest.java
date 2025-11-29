@@ -3,7 +3,6 @@ package com.company.cicd.cli.validation;
 import com.company.cicd.common.model.Job;
 import com.company.cicd.common.model.PipelineConfiguration;
 import com.company.cicd.common.model.Stage;
-import com.company.cicd.common.validation.ValidationError;
 import com.company.cicd.common.validation.ValidationResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,8 +29,7 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withValidArtifacts_returnsValid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList("build/app.jar", "build/reports/*.html")
-        );
+                Arrays.asList("build/app.jar", "build/reports/*.html"));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -67,8 +65,7 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withEmptyStringArtifact_returnsInvalid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList("build/app.jar", "")
-        );
+                Arrays.asList("build/app.jar", ""));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -80,8 +77,7 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withWhitespaceOnlyArtifact_returnsInvalid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList("build/app.jar", "   ")
-        );
+                Arrays.asList("build/app.jar", "   "));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -91,8 +87,7 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withAbsolutePathArtifact_returnsInvalid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList("/build/app.jar")
-        );
+                Arrays.asList("/build/app.jar"));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -104,8 +99,7 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withInvalidPattern_returnsInvalid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList("build/***/doc/")
-        );
+                Arrays.asList("build/***/doc/"));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -116,8 +110,7 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withInvalidCharacters_returnsInvalid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList("build/app@jar")
-        );
+                Arrays.asList("build/app@jar"));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -128,16 +121,14 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withValidPatterns_returnsValid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList(
-                "README.md",
-                "build/",
-                "READ*",
-                "*.java",
-                "build/*/doc/",
-                "build/**/doc/",
-                "build/**/distribution"
-            )
-        );
+                Arrays.asList(
+                        "README.md",
+                        "build/",
+                        "READ*",
+                        "*.java",
+                        "build/*/doc/",
+                        "build/**/doc/",
+                        "build/**/distribution"));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -156,9 +147,8 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withMultipleJobsWithArtifacts_returnsValid() {
         Stage stage = new Stage("build", Arrays.asList(
-            createJob("compile", Arrays.asList("build/app.jar")),
-            createJob("test", Arrays.asList("build/reports/*.html"))
-        ));
+                createJob("compile", Arrays.asList("build/app.jar")),
+                createJob("test", Arrays.asList("build/reports/*.html"))));
 
         PipelineConfiguration config = new PipelineConfiguration();
         config.setStages(Arrays.asList(stage));
@@ -171,8 +161,7 @@ class PipelineValidatorArtifactsTest {
     @Test
     void validate_withMixedValidAndInvalidArtifacts_returnsInvalid() {
         PipelineConfiguration config = createConfigWithArtifacts(
-            Arrays.asList("build/app.jar", "/invalid/path")
-        );
+                Arrays.asList("build/app.jar", "/invalid/path"));
 
         ValidationResult<Void> result = validator.validate(config);
 
@@ -207,4 +196,3 @@ class PipelineValidatorArtifactsTest {
         return job;
     }
 }
-

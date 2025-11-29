@@ -65,16 +65,45 @@ cd <PROJECT_ROOT>/deploy/minikube
 
 ---
 
-## Step 1: Build and Deploy All Services to Kubernetes
+## Step 1: Deploy All Services to Kubernetes
 
-Use the Makefile to automate all deployment steps:
+### Option 1: Deploy Using Docker Hub Images (Recommended - Fast)
+
+Use pre-built Docker Hub images (no build required):
+
+```bash
+cd <PROJECT_ROOT>
+make k8s-up-dockerhub
+```
+
+This command will:
+1. Check prerequisites (Minikube, PostgreSQL, RabbitMQ, Docker)
+2. Start Minikube if not running
+3. Pull Docker images from Docker Hub (`linmengl28/cicd-pipeline-service:latest` and `linmengl28/cicd-job-executor-service:latest`)
+4. Apply all Kubernetes manifests (Job Executor + Pipeline Service)
+5. Set up external services (PostgreSQL/RabbitMQ endpoints)
+6. Wait for both pods to be ready
+
+**Advantages:**
+- **Much faster** - No need to build images locally (saves 3-5 minutes)
+- **No Maven required** - Uses pre-built images from Docker Hub
+- **Consistent** - Uses the same images that are published on release
+
+**Expected output:**
+- Job Executor pod should be in `Running` state (2/2 containers ready: job-executor + dind sidecar)
+- Pipeline Service pod should be in `Running` state (1/1 container ready)
+- Both services should be accessible via Kubernetes services
+
+### Option 2: Build from Source (For Development)
+
+If you need to test local code changes, build images locally:
 
 ```bash
 cd <PROJECT_ROOT>
 make k8s-up
 ```
 
-This single command will:
+This command will:
 1. Check prerequisites (Minikube, PostgreSQL, RabbitMQ, Docker)
 2. Build Job Executor JAR
 3. Build Pipeline Service JAR
@@ -83,10 +112,7 @@ This single command will:
 6. Set up external services (PostgreSQL/RabbitMQ endpoints)
 7. Wait for both pods to be ready
 
-**Expected output:**
-- Job Executor pod should be in `Running` state
-- Pipeline Service pod should be in `Running` state
-- Both services should be accessible via Kubernetes services
+**Note:** This method takes 3-5 minutes longer because it builds images locally.
 
 ---
 

@@ -97,3 +97,14 @@ docker:
   default-image: ${DOCKER_DEFAULT_IMAGE:eclipse-temurin:21-jdk-jammy}
   default-timeout: ${DOCKER_DEFAULT_TIMEOUT:1800}
   cleanup-containers: ${DOCKER_CLEANUP_CONTAINERS:true}
+
+# SpringDoc OpenAPI configuration
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true

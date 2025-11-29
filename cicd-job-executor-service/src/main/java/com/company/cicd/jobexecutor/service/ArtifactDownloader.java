@@ -13,15 +13,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.net.URI;
 import java.nio.file.Paths;
 import java.util.List;
 
 /**
- * Service for downloading artifacts from MINIO and making them available in job containers.
- * Downloads artifacts from previous jobs in the pipeline based on needs dependencies.
+ * Service for downloading artifacts from MINIO and making them available in job
+ * containers.
+ * Downloads artifacts from previous jobs in the pipeline based on needs
+ * dependencies.
  */
 @Service
 public class ArtifactDownloader {
@@ -55,19 +55,20 @@ public class ArtifactDownloader {
     }
 
     /**
-     * Downloads artifacts from jobs in the needs dependencies and makes them available in the container.
+     * Downloads artifacts from jobs in the needs dependencies and makes them
+     * available in the container.
      * 
-     * @param dockerClient the Docker client
-     * @param containerId the container ID
-     * @param pipelineName the pipeline name
-     * @param runNo the pipeline run number
-     * @param needs the list of job names that this job depends on
+     * @param dockerClient     the Docker client
+     * @param containerId      the container ID
+     * @param pipelineName     the pipeline name
+     * @param runNo            the pipeline run number
+     * @param needs            the list of job names that this job depends on
      * @param workingDirectory the working directory in the container
      * @return true if all artifacts were downloaded successfully, false otherwise
      */
     public boolean downloadArtifactsFromDependencies(DockerClient dockerClient, String containerId,
-                                                     String pipelineName, Integer runNo, List<String> needs,
-                                                     String workingDirectory) {
+            String pipelineName, Integer runNo, List<String> needs,
+            String workingDirectory) {
         if (needs == null || needs.isEmpty()) {
             logger.debug("No dependencies specified, skipping artifact download");
             return true;
@@ -78,7 +79,7 @@ public class ArtifactDownloader {
             return false;
         }
 
-        logger.info("Downloading artifacts from {} dependencies for pipeline: {}, run: {}", 
+        logger.info("Downloading artifacts from {} dependencies for pipeline: {}, run: {}",
                 needs.size(), pipelineName, runNo);
 
         boolean allSuccessful = true;
@@ -88,9 +89,9 @@ public class ArtifactDownloader {
             try {
                 // Find the job execution for the dependency
                 JobExecution dependencyJob = findDependencyJobExecution(pipelineName, runNo, dependencyJobName);
-                
+
                 if (dependencyJob == null) {
-                    logger.warn("Dependency job '{}' not found for pipeline: {}, run: {}", 
+                    logger.warn("Dependency job '{}' not found for pipeline: {}, run: {}",
                             dependencyJobName, pipelineName, runNo);
                     allSuccessful = false;
                     continue;
@@ -98,7 +99,8 @@ public class ArtifactDownloader {
 
                 // Check if dependency job completed successfully
                 if (dependencyJob.getStatus() != ExecutionStatus.SUCCESS) {
-                    logger.warn("Dependency job '{}' did not complete successfully (status: {}), skipping artifact download", 
+                    logger.warn(
+                            "Dependency job '{}' did not complete successfully (status: {}), skipping artifact download",
                             dependencyJobName, dependencyJob.getStatus());
                     allSuccessful = false;
                     continue;
@@ -112,21 +114,21 @@ public class ArtifactDownloader {
                 }
 
                 // Download and extract artifacts
-                int downloaded = downloadAndExtractArtifacts(dockerClient, containerId, artifactUrls, 
+                int downloaded = downloadAndExtractArtifacts(dockerClient, containerId, artifactUrls,
                         dependencyJobName, workingDirectory);
                 downloadedCount += downloaded;
 
                 logger.info("Downloaded {} artifacts from dependency job '{}'", downloaded, dependencyJobName);
 
             } catch (Exception e) {
-                logger.error("Failed to download artifacts from dependency job '{}': {}", 
+                logger.error("Failed to download artifacts from dependency job '{}': {}",
                         dependencyJobName, e.getMessage(), e);
                 allSuccessful = false;
                 // Continue with other dependencies even if one fails
             }
         }
 
-        logger.info("Artifact download completed: {} artifacts downloaded from {} dependencies", 
+        logger.info("Artifact download completed: {} artifacts downloaded from {} dependencies",
                 downloadedCount, needs.size());
 
         return allSuccessful;
@@ -136,8 +138,8 @@ public class ArtifactDownloader {
      * Finds the job execution for a dependency job.
      * 
      * @param pipelineName the pipeline name
-     * @param runNo the pipeline run number
-     * @param jobName the job name
+     * @param runNo        the pipeline run number
+     * @param jobName      the job name
      * @return the job execution if found, null otherwise
      */
     private JobExecution findDependencyJobExecution(String pipelineName, Integer runNo, String jobName) {
@@ -146,24 +148,24 @@ public class ArtifactDownloader {
             // Since we don't know the stage name, we need to search all stages
             List<JobExecution> allJobs = jobExecutionRepository
                     .findByPipelineNameOrderByStartTimeDesc(pipelineName);
-            
+
             for (JobExecution job : allJobs) {
                 if (jobName.equals(job.getJobName())) {
                     // Check if this job belongs to the same run
-                    if (job.getStageExecution() != null && 
-                        job.getStageExecution().getPipelineExecution() != null &&
-                        runNo.equals(job.getStageExecution().getPipelineExecution().getRunNo())) {
+                    if (job.getStageExecution() != null &&
+                            job.getStageExecution().getPipelineExecution() != null &&
+                            runNo.equals(job.getStageExecution().getPipelineExecution().getRunNo())) {
                         return job;
                     }
                 }
             }
-            
-            logger.warn("Dependency job '{}' not found for pipeline: {}, run: {}", 
+
+            logger.warn("Dependency job '{}' not found for pipeline: {}, run: {}",
                     jobName, pipelineName, runNo);
             return null;
 
         } catch (Exception e) {
-            logger.error("Error finding dependency job execution for pipeline: {}, run: {}, job: {}: {}", 
+            logger.error("Error finding dependency job execution for pipeline: {}, run: {}, job: {}: {}",
                     pipelineName, runNo, jobName, e.getMessage(), e);
             return null;
         }
@@ -172,23 +174,24 @@ public class ArtifactDownloader {
     /**
      * Downloads and extracts artifacts from MINIO URLs into the container.
      * 
-     * @param dockerClient the Docker client
-     * @param containerId the container ID
-     * @param artifactUrls the list of artifact URLs
-     * @param sourceJobName the name of the job that produced these artifacts
+     * @param dockerClient     the Docker client
+     * @param containerId      the container ID
+     * @param artifactUrls     the list of artifact URLs
+     * @param sourceJobName    the name of the job that produced these artifacts
      * @param workingDirectory the working directory in the container
      * @return the number of artifacts successfully downloaded
      */
-    private int downloadAndExtractArtifacts(DockerClient dockerClient, String containerId, 
-                                           List<String> artifactUrls, String sourceJobName,
-                                           String workingDirectory) {
+    private int downloadAndExtractArtifacts(DockerClient dockerClient, String containerId,
+            List<String> artifactUrls, String sourceJobName,
+            String workingDirectory) {
         if (artifactUrls == null || artifactUrls.isEmpty()) {
             return 0;
         }
 
         int downloadedCount = 0;
-        String basePath = workingDirectory != null && !workingDirectory.isEmpty() 
-                ? workingDirectory : "/workspace";
+        String basePath = workingDirectory != null && !workingDirectory.isEmpty()
+                ? workingDirectory
+                : "/workspace";
 
         // Create a directory for artifacts from this dependency job
         // This helps organize artifacts and avoid path conflicts
@@ -211,9 +214,10 @@ public class ArtifactDownloader {
                 }
 
                 // Extract relative path from object path
-                // Object path format: artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{relativePath}
+                // Object path format:
+                // artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{relativePath}
                 String relativePath = extractRelativePathFromObjectPath(objectPath, sourceJobName);
-                
+
                 // Determine destination path in container
                 String destinationPath = artifactDir + "/" + relativePath;
 
@@ -234,10 +238,12 @@ public class ArtifactDownloader {
 
     /**
      * Extracts the MINIO object path from a full artifact URL.
-     * URL format: http://minio:9000/bucket/artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{path}
+     * URL format:
+     * http://minio:9000/bucket/artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{path}
      * 
      * @param artifactUrl the full artifact URL
-     * @return the object path (e.g., "artifacts/pipeline/1/stage/job/file.jar"), or null if extraction fails
+     * @return the object path (e.g., "artifacts/pipeline/1/stage/job/file.jar"), or
+     *         null if extraction fails
      */
     private String extractObjectPathFromUrl(String artifactUrl) {
         if (artifactUrl == null || artifactUrl.isEmpty()) {
@@ -247,7 +253,7 @@ public class ArtifactDownloader {
         try {
             URI uri = new URI(artifactUrl);
             String path = uri.getPath();
-            
+
             // Remove leading slash
             if (path.startsWith("/")) {
                 path = path.substring(1);
@@ -269,10 +275,11 @@ public class ArtifactDownloader {
 
     /**
      * Extracts the relative path from the object path.
-     * Object path format: artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{relativePath}
+     * Object path format:
+     * artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{relativePath}
      * 
      * @param objectPath the full object path
-     * @param jobName the job name (to help extract the relative path)
+     * @param jobName    the job name (to help extract the relative path)
      * @return the relative path (e.g., "build/app.jar")
      */
     private String extractRelativePathFromObjectPath(String objectPath, String jobName) {
@@ -284,7 +291,7 @@ public class ArtifactDownloader {
         // Format: artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/{relativePath}
         String searchPattern = "/" + jobName + "/";
         int jobNameIndex = objectPath.indexOf(searchPattern);
-        
+
         if (jobNameIndex >= 0) {
             return objectPath.substring(jobNameIndex + searchPattern.length());
         }
@@ -310,8 +317,7 @@ public class ArtifactDownloader {
                     GetObjectArgs.builder()
                             .bucket(bucketName)
                             .object(objectPath)
-                            .build()
-            );
+                            .build());
 
             byte[] content = response.readAllBytes();
             response.close();
@@ -331,13 +337,13 @@ public class ArtifactDownloader {
      * Copies an artifact to a Docker container.
      * Uses Docker exec with base64 encoding and printf to write files directly.
      * 
-     * @param dockerClient the Docker client
-     * @param containerId the container ID
+     * @param dockerClient    the Docker client
+     * @param containerId     the container ID
      * @param artifactContent the artifact content as bytes
      * @param destinationPath the destination path in the container
      */
-    private void copyArtifactToContainer(DockerClient dockerClient, String containerId, 
-                                        byte[] artifactContent, String destinationPath) {
+    private void copyArtifactToContainer(DockerClient dockerClient, String containerId,
+            byte[] artifactContent, String destinationPath) {
         try {
             // Create parent directories if needed
             String parentDir = Paths.get(destinationPath).getParent().toString();
@@ -345,12 +351,12 @@ public class ArtifactDownloader {
 
             // Encode content as base64
             String base64Content = java.util.Base64.getEncoder().encodeToString(artifactContent);
-            
+
             // Write file using base64 decode with printf to avoid shell escaping issues
             // Use printf to write base64 string and pipe to base64 -d
-            String command = String.format("printf '%%s' '%s' | base64 -d > %s", 
+            String command = String.format("printf '%%s' '%s' | base64 -d > %s",
                     base64Content.replace("'", "'\"'\"'"), destinationPath);
-            
+
             com.github.dockerjava.api.command.ExecCreateCmdResponse execResponse = dockerClient
                     .execCreateCmd(containerId)
                     .withCmd("sh", "-c", command)
@@ -366,11 +372,11 @@ public class ArtifactDownloader {
                         }
                     }).awaitCompletion();
 
-            logger.debug("Copied artifact to container {} at path: {} ({} bytes)", 
+            logger.debug("Copied artifact to container {} at path: {} ({} bytes)",
                     containerId, destinationPath, artifactContent.length);
 
         } catch (Exception e) {
-            logger.error("Failed to copy artifact to container {} at path {}: {}", 
+            logger.error("Failed to copy artifact to container {} at path {}: {}",
                     containerId, destinationPath, e.getMessage(), e);
             throw new RuntimeException("Failed to copy artifact to container", e);
         }
@@ -380,8 +386,8 @@ public class ArtifactDownloader {
      * Creates a directory in the container.
      * 
      * @param dockerClient the Docker client
-     * @param containerId the container ID
-     * @param dirPath the directory path
+     * @param containerId  the container ID
+     * @param dirPath      the directory path
      */
     private void createDirectoryInContainer(DockerClient dockerClient, String containerId, String dirPath) {
         try {
@@ -408,4 +414,3 @@ public class ArtifactDownloader {
     }
 
 }
-

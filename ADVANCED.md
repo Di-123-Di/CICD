@@ -18,7 +18,7 @@ VMs (UTM, VirtualBox, VMware, cloud VMs) often have networking issues with Docke
 **Solution 1: Use network_mode: host** (Recommended)
 
 ```yaml
-# docker-compose.yml for Linux VMs
+# docker-compose.dockerhub.yml for Linux VMs (modify as needed)
 services:
   job-executor-service:
     network_mode: host
@@ -40,7 +40,7 @@ This allows the container to access localhost services directly.
 DOCKER_GATEWAY=$(docker network inspect bridge | grep '"Gateway"' | head -1 | sed 's/.*"Gateway": "\([^"]*\)".*/\1/')
 echo "Docker Gateway: $DOCKER_GATEWAY"
 
-# Use in docker-compose.yml
+# Use in docker-compose.dockerhub.yml
 # - SPRING_DATASOURCE_URL=jdbc:postgresql://${DOCKER_GATEWAY}:5432/${DB_NAME}
 ```
 
@@ -309,7 +309,7 @@ psql -U cicd_user -d cicd_db < backup_20240101.sql
 
 ```bash
 # Backup configuration
-tar -czf config-backup.tar.gz .env docker-compose.yml
+tar -czf config-backup.tar.gz .env docker-compose.dockerhub.yml
 
 # Backup logs
 tar -czf logs-backup.tar.gz logs/

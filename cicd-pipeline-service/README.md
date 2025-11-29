@@ -30,7 +30,7 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 ### Key Services
 
 - **PipelineExecutionService**: Main orchestration logic
-- **JobExecutorServiceClient**: HTTP client for real job execution with Docker integration 
+- **RabbitMQJobPublisher**: Publishes jobs to RabbitMQ for asynchronous execution 
 - **PipelineController**: REST API endpoints
 
 ## Features
@@ -50,6 +50,15 @@ The Pipeline Service is a centralized component in the CI/CD system that:
 - **Metrics**: Prometheus metrics and monitoring
 - **Webhooks**: Event notifications
 - **Retry Logic**: Automatic job retry on failure
+
+## API Documentation
+
+This service includes OpenAPI (Swagger) documentation that can be accessed when the service is running:
+
+- **Swagger UI**: http://localhost:8080/api/swagger-ui.html
+- **OpenAPI JSON**: http://localhost:8080/api/api-docs
+
+The Swagger UI provides an interactive interface to explore and test all available API endpoints.
 
 ## API Endpoints
 
@@ -212,10 +221,9 @@ The service integrates with the real Job Executor Service for Docker-based job e
 
 ### Configuration
 ```java
-// JobExecutorServiceClient.java
-// Job Executor Service endpoint configuration:
-private static final String JOB_EXECUTOR_BASE_URL = "http://localhost:8082/job-executor";
-private static final String EXECUTE_JOB_ENDPOINT = JOB_EXECUTOR_BASE_URL + "/api/jobs/execute";
+// RabbitMQJobPublisher.java
+// Job execution is handled through RabbitMQ message queue
+// Jobs are published to RabbitMQ and consumed by Job Executor Service
 ```
 
 ### Database Integration
@@ -426,16 +434,12 @@ INSERT INTO stage_executions (pipeline_name, stage_name, start_time, status, pip
 VALUES ('distributed-ski-resort-pipeline-minimal', 'test', '2025-10-17 15:57:59.504185', 'PENDING', 1);
 ```
 
-### Step 4: Pipeline Service → Job Executor Service (Job Submission)
+### Step 4: Pipeline Service → RabbitMQ (Job Submission)
 
-**Pipeline Service submits jobs to Job Executor Service:**
-```http
-POST /job-executor/api/jobs/execute
-Content-Type: application/json
-
-{
-  "jobId": "c31bd347-0d9d-4fa1-9300-8b4fec822c7f",
-  "jobName": "build-and-test",
+**Pipeline Service publishes jobs to RabbitMQ message queue:**
+```java
+// Jobs are published to RabbitMQ for asynchronous processing
+rabbitMQJobPublisher.publishJobsWithIds(executionId, pipelineName, runNumber, jobs, jobIds, workingDirectory, gitMetadata);
   "script": [
     "echo \"=== MINIMAL BUILD AND TEST STAGE ===\"",
     "echo \"Checking Java version...\"",

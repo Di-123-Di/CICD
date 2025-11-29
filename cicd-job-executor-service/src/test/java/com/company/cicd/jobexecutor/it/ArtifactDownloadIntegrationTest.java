@@ -7,7 +7,6 @@ import com.company.cicd.database.entity.StageExecution;
 import com.company.cicd.database.repository.JobExecutionRepository;
 import com.company.cicd.jobexecutor.model.JobExecutionRequest;
 import com.company.cicd.jobexecutor.model.JobExecutionResponse;
-import com.company.cicd.jobexecutor.model.JobStatus;
 import com.company.cicd.jobexecutor.service.ArtifactDownloader;
 import com.company.cicd.jobexecutor.service.DockerJobExecutor;
 import com.company.cicd.jobexecutor.service.MinioLogStorageService;
@@ -39,265 +38,266 @@ import static org.mockito.Mockito.lenient;
 @org.mockito.junit.jupiter.MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
 class ArtifactDownloadIntegrationTest {
 
-    @Mock
-    private DockerClient dockerClient;
+        @Mock
+        private DockerClient dockerClient;
 
-    @Mock
-    private JobExecutionRepository jobExecutionRepository;
+        @Mock
+        private JobExecutionRepository jobExecutionRepository;
 
-    @Mock
-    private MinioLogStorageService minioLogStorageService;
+        @Mock
+        private MinioLogStorageService minioLogStorageService;
 
-    @Mock
-    private ArtifactDownloader artifactDownloader;
+        @Mock
+        private ArtifactDownloader artifactDownloader;
 
-    private DockerJobExecutor dockerJobExecutor;
+        private DockerJobExecutor dockerJobExecutor;
 
-    @BeforeEach
-    void setUp() {
-        dockerJobExecutor = new DockerJobExecutor(dockerClient);
-        // Inject dependencies using reflection for testing
-        ReflectionTestUtils.setField(dockerJobExecutor, "minioLogStorageService", minioLogStorageService);
-        ReflectionTestUtils.setField(dockerJobExecutor, "artifactDownloader", artifactDownloader);
-        ReflectionTestUtils.setField(dockerJobExecutor, "jobExecutionRepository", jobExecutionRepository);
-    }
-
-    /**
-     * Creates a test JobExecution with all required relationships.
-     */
-    private JobExecution createTestJobExecution(String jobId, String jobName, String stageName,
-                                               String pipelineName, Integer runNo, ExecutionStatus status,
-                                               List<String> artifactUrls) {
-        PipelineExecution pipelineExecution = new PipelineExecution(pipelineName, LocalDateTime.now(),
-                ExecutionStatus.SUCCESS, runNo);
-        pipelineExecution.setId(1L);
-
-        StageExecution stageExecution = new StageExecution(pipelineName, stageName, LocalDateTime.now(),
-                ExecutionStatus.SUCCESS, pipelineExecution);
-        stageExecution.setId(1L);
-
-        JobExecution jobExecution = new JobExecution(jobId, jobName, stageName, pipelineName,
-                LocalDateTime.now(), status, stageExecution);
-        jobExecution.setId(1L);
-        jobExecution.setEndTime(LocalDateTime.now());
-        if (artifactUrls != null && !artifactUrls.isEmpty()) {
-            jobExecution.setArtifactUrls(artifactUrls);
+        @BeforeEach
+        void setUp() {
+                dockerJobExecutor = new DockerJobExecutor(dockerClient);
+                // Inject dependencies using reflection for testing
+                ReflectionTestUtils.setField(dockerJobExecutor, "minioLogStorageService", minioLogStorageService);
+                ReflectionTestUtils.setField(dockerJobExecutor, "artifactDownloader", artifactDownloader);
+                ReflectionTestUtils.setField(dockerJobExecutor, "jobExecutionRepository", jobExecutionRepository);
         }
 
-        return jobExecution;
-    }
+        /**
+         * Creates a test JobExecution with all required relationships.
+         */
+        private JobExecution createTestJobExecution(String jobId, String jobName, String stageName,
+                        String pipelineName, Integer runNo, ExecutionStatus status,
+                        List<String> artifactUrls) {
+                PipelineExecution pipelineExecution = new PipelineExecution(pipelineName, LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, runNo);
+                pipelineExecution.setId(1L);
 
-    @Test
-    void testJobExecution_WithDependencies_DownloadsArtifactsBeforeExecution() {
-        // Given
-        String jobId = "test-job-1";
-        String pipelineName = "test-pipeline";
-        Integer runNo = 1;
+                StageExecution stageExecution = new StageExecution(pipelineName, stageName, LocalDateTime.now(),
+                                ExecutionStatus.SUCCESS, pipelineExecution);
+                stageExecution.setId(1L);
 
-        JobExecutionRequest request = new JobExecutionRequest();
-        request.setJobId(jobId);
-        request.setJobName("test");
-        request.setPipelineName(pipelineName);
-        request.setStage("test");
-        request.setScript(Arrays.asList("echo 'test'"));
-        request.setImage("alpine:latest");
-        request.setNeeds(Arrays.asList("compile"));
+                JobExecution jobExecution = new JobExecution(jobId, jobName, stageName, pipelineName,
+                                LocalDateTime.now(), status, stageExecution);
+                jobExecution.setId(1L);
+                jobExecution.setEndTime(LocalDateTime.now());
+                if (artifactUrls != null && !artifactUrls.isEmpty()) {
+                        jobExecution.setArtifactUrls(artifactUrls);
+                }
 
-        // Mock job execution in database
-        JobExecution currentJob = createTestJobExecution(jobId, "test", "test", pipelineName, runNo,
-                ExecutionStatus.RUNNING, null);
-        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
-                .thenReturn(java.util.Optional.of(currentJob));
+                return jobExecution;
+        }
 
-        // Mock artifact downloader to succeed
-        when(artifactDownloader.downloadArtifactsFromDependencies(
-                any(DockerClient.class), anyString(), eq(pipelineName), eq(runNo),
-                eq(Arrays.asList("compile")), anyString()))
-                .thenReturn(true);
+        @Test
+        void testJobExecution_WithDependencies_DownloadsArtifactsBeforeExecution() {
+                // Given
+                String jobId = "test-job-1";
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
 
-        // Mock container operations
-        com.github.dockerjava.api.command.InspectImageCmd inspectImageCmd = 
-                mock(com.github.dockerjava.api.command.InspectImageCmd.class);
-        com.github.dockerjava.api.command.CreateContainerCmd createContainerCmd = 
-                mock(com.github.dockerjava.api.command.CreateContainerCmd.class);
-        com.github.dockerjava.api.command.StartContainerCmd startContainerCmd = 
-                mock(com.github.dockerjava.api.command.StartContainerCmd.class);
-        com.github.dockerjava.api.command.LogContainerCmd logContainerCmd = 
-                mock(com.github.dockerjava.api.command.LogContainerCmd.class);
-        com.github.dockerjava.api.command.InspectContainerCmd inspectContainerCmd = 
-                mock(com.github.dockerjava.api.command.InspectContainerCmd.class);
-        InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
-        InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
-        com.github.dockerjava.api.command.CreateContainerResponse createResponse = 
-                mock(com.github.dockerjava.api.command.CreateContainerResponse.class);
+                JobExecutionRequest request = new JobExecutionRequest();
+                request.setJobId(jobId);
+                request.setJobName("test");
+                request.setPipelineName(pipelineName);
+                request.setStage("test");
+                request.setScript(Arrays.asList("echo 'test'"));
+                request.setImage("alpine:latest");
+                request.setNeeds(Arrays.asList("compile"));
 
-        when(dockerClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
-        when(inspectImageCmd.exec()).thenReturn(null);
-        when(dockerClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withWorkingDir(anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withEnv(any(String[].class))).thenReturn(createContainerCmd);
-        when(createContainerCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withTty(anyBoolean())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withStdinOpen(anyBoolean())).thenReturn(createContainerCmd);
-        when(createContainerCmd.exec()).thenReturn(createResponse);
-        when(createResponse.getId()).thenReturn("container-id");
+                // Mock job execution in database
+                JobExecution currentJob = createTestJobExecution(jobId, "test", "test", pipelineName, runNo,
+                                ExecutionStatus.RUNNING, null);
+                when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                                .thenReturn(java.util.Optional.of(currentJob));
 
-        when(dockerClient.startContainerCmd(anyString())).thenReturn(startContainerCmd);
-        doNothing().when(startContainerCmd).exec();
+                // Mock artifact downloader to succeed
+                when(artifactDownloader.downloadArtifactsFromDependencies(
+                                any(DockerClient.class), anyString(), eq(pipelineName), eq(runNo),
+                                eq(Arrays.asList("compile")), anyString()))
+                                .thenReturn(true);
 
-        when(dockerClient.logContainerCmd(anyString())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withStdOut(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
-            ResultCallback<Frame> callback = invocation.getArgument(0);
-            callback.onComplete();
-            return callback;
-        });
+                // Mock container operations
+                com.github.dockerjava.api.command.InspectImageCmd inspectImageCmd = mock(
+                                com.github.dockerjava.api.command.InspectImageCmd.class);
+                com.github.dockerjava.api.command.CreateContainerCmd createContainerCmd = mock(
+                                com.github.dockerjava.api.command.CreateContainerCmd.class);
+                com.github.dockerjava.api.command.StartContainerCmd startContainerCmd = mock(
+                                com.github.dockerjava.api.command.StartContainerCmd.class);
+                com.github.dockerjava.api.command.LogContainerCmd logContainerCmd = mock(
+                                com.github.dockerjava.api.command.LogContainerCmd.class);
+                com.github.dockerjava.api.command.InspectContainerCmd inspectContainerCmd = mock(
+                                com.github.dockerjava.api.command.InspectContainerCmd.class);
+                InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
+                InspectContainerResponse.ContainerState containerState = mock(
+                                InspectContainerResponse.ContainerState.class);
+                com.github.dockerjava.api.command.CreateContainerResponse createResponse = mock(
+                                com.github.dockerjava.api.command.CreateContainerResponse.class);
 
-        when(dockerClient.inspectContainerCmd(anyString())).thenReturn(inspectContainerCmd);
-        lenient().when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
-        lenient().when(inspectResponse.getState()).thenReturn(containerState);
-        lenient().when(containerState.getExitCode()).thenReturn(0);
-        lenient().when(containerState.getStatus()).thenReturn("exited");
+                when(dockerClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+                when(inspectImageCmd.exec()).thenReturn(null);
+                when(dockerClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withWorkingDir(anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withEnv(any(String[].class))).thenReturn(createContainerCmd);
+                when(createContainerCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withTty(anyBoolean())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withStdinOpen(anyBoolean())).thenReturn(createContainerCmd);
+                when(createContainerCmd.exec()).thenReturn(createResponse);
+                when(createResponse.getId()).thenReturn("container-id");
 
-        lenient().when(dockerClient.removeContainerCmd(anyString())).thenReturn(
-                mock(com.github.dockerjava.api.command.RemoveContainerCmd.class));
+                when(dockerClient.startContainerCmd(anyString())).thenReturn(startContainerCmd);
+                doNothing().when(startContainerCmd).exec();
 
-        // When
-        JobExecutionResponse response = dockerJobExecutor.executeJobSync(request);
+                when(dockerClient.logContainerCmd(anyString())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withStdOut(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+                        ResultCallback<Frame> callback = invocation.getArgument(0);
+                        callback.onComplete();
+                        return callback;
+                });
 
-        // Then
-        assertThat(response).isNotNull();
-        // Verify that artifact downloader was called before job execution
-        verify(artifactDownloader, times(1)).downloadArtifactsFromDependencies(
-                any(DockerClient.class), eq("container-id"), eq(pipelineName), eq(runNo),
-                eq(Arrays.asList("compile")), anyString());
-    }
+                when(dockerClient.inspectContainerCmd(anyString())).thenReturn(inspectContainerCmd);
+                lenient().when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
+                lenient().when(inspectResponse.getState()).thenReturn(containerState);
+                lenient().when(containerState.getExitCode()).thenReturn(0);
+                lenient().when(containerState.getStatus()).thenReturn("exited");
 
-    @Test
-    void testJobExecution_WithNoDependencies_SkipsArtifactDownload() {
-        // Given
-        String jobId = "test-job-2";
-        JobExecutionRequest request = new JobExecutionRequest();
-        request.setJobId(jobId);
-        request.setJobName("compile");
-        request.setScript(Arrays.asList("echo 'compile'"));
-        request.setImage("alpine:latest");
-        request.setNeeds(null); // No dependencies
+                lenient().when(dockerClient.removeContainerCmd(anyString())).thenReturn(
+                                mock(com.github.dockerjava.api.command.RemoveContainerCmd.class));
 
-        // Mock container operations (same as above)
-        setupMockContainerOperations();
+                // When
+                JobExecutionResponse response = dockerJobExecutor.executeJobSync(request);
 
-        // When
-        JobExecutionResponse response = dockerJobExecutor.executeJobSync(request);
+                // Then
+                assertThat(response).isNotNull();
+                // Verify that artifact downloader was called before job execution
+                verify(artifactDownloader, times(1)).downloadArtifactsFromDependencies(
+                                any(DockerClient.class), eq("container-id"), eq(pipelineName), eq(runNo),
+                                eq(Arrays.asList("compile")), anyString());
+        }
 
-        // Then
-        assertThat(response).isNotNull();
-        // Verify that artifact downloader was NOT called
-        verify(artifactDownloader, never()).downloadArtifactsFromDependencies(
-                any(), any(), any(), any(), any(), any());
-    }
+        @Test
+        void testJobExecution_WithNoDependencies_SkipsArtifactDownload() {
+                // Given
+                String jobId = "test-job-2";
+                JobExecutionRequest request = new JobExecutionRequest();
+                request.setJobId(jobId);
+                request.setJobName("compile");
+                request.setScript(Arrays.asList("echo 'compile'"));
+                request.setImage("alpine:latest");
+                request.setNeeds(null); // No dependencies
 
-    @Test
-    void testJobExecution_WithArtifactDownloadFailure_ContinuesExecution() {
-        // Given
-        String jobId = "test-job-3";
-        String pipelineName = "test-pipeline";
-        Integer runNo = 1;
+                // Mock container operations (same as above)
+                setupMockContainerOperations();
 
-        JobExecutionRequest request = new JobExecutionRequest();
-        request.setJobId(jobId);
-        request.setJobName("test");
-        request.setPipelineName(pipelineName);
-        request.setStage("test");
-        request.setScript(Arrays.asList("echo 'test'"));
-        request.setImage("alpine:latest");
-        request.setNeeds(Arrays.asList("compile"));
+                // When
+                JobExecutionResponse response = dockerJobExecutor.executeJobSync(request);
 
-        // Mock job execution in database
-        JobExecution currentJob = createTestJobExecution(jobId, "test", "test", pipelineName, runNo,
-                ExecutionStatus.RUNNING, null);
-        when(jobExecutionRepository.findByJobIdWithDetails(jobId))
-                .thenReturn(java.util.Optional.of(currentJob));
+                // Then
+                assertThat(response).isNotNull();
+                // Verify that artifact downloader was NOT called
+                verify(artifactDownloader, never()).downloadArtifactsFromDependencies(
+                                any(), any(), any(), any(), any(), any());
+        }
 
-        // Mock artifact downloader to fail
-        when(artifactDownloader.downloadArtifactsFromDependencies(
-                any(DockerClient.class), anyString(), eq(pipelineName), eq(runNo),
-                eq(Arrays.asList("compile")), anyString()))
-                .thenReturn(false);
+        @Test
+        void testJobExecution_WithArtifactDownloadFailure_ContinuesExecution() {
+                // Given
+                String jobId = "test-job-3";
+                String pipelineName = "test-pipeline";
+                Integer runNo = 1;
 
-        // Mock container operations
-        setupMockContainerOperations();
+                JobExecutionRequest request = new JobExecutionRequest();
+                request.setJobId(jobId);
+                request.setJobName("test");
+                request.setPipelineName(pipelineName);
+                request.setStage("test");
+                request.setScript(Arrays.asList("echo 'test'"));
+                request.setImage("alpine:latest");
+                request.setNeeds(Arrays.asList("compile"));
 
-        // When
-        JobExecutionResponse response = dockerJobExecutor.executeJobSync(request);
+                // Mock job execution in database
+                JobExecution currentJob = createTestJobExecution(jobId, "test", "test", pipelineName, runNo,
+                                ExecutionStatus.RUNNING, null);
+                when(jobExecutionRepository.findByJobIdWithDetails(jobId))
+                                .thenReturn(java.util.Optional.of(currentJob));
 
-        // Then
-        assertThat(response).isNotNull();
-        // Verify that artifact downloader was called (even though it failed)
-        verify(artifactDownloader, times(1)).downloadArtifactsFromDependencies(
-                any(DockerClient.class), anyString(), eq(pipelineName), eq(runNo),
-                eq(Arrays.asList("compile")), anyString());
-        // Job should still execute even if artifact download fails
-        assertThat(response.getStatus()).isNotNull();
-    }
+                // Mock artifact downloader to fail
+                when(artifactDownloader.downloadArtifactsFromDependencies(
+                                any(DockerClient.class), anyString(), eq(pipelineName), eq(runNo),
+                                eq(Arrays.asList("compile")), anyString()))
+                                .thenReturn(false);
 
-    /**
-     * Sets up mock container operations for testing.
-     */
-    private void setupMockContainerOperations() {
-        com.github.dockerjava.api.command.InspectImageCmd inspectImageCmd = 
-                mock(com.github.dockerjava.api.command.InspectImageCmd.class);
-        com.github.dockerjava.api.command.CreateContainerCmd createContainerCmd = 
-                mock(com.github.dockerjava.api.command.CreateContainerCmd.class);
-        com.github.dockerjava.api.command.StartContainerCmd startContainerCmd = 
-                mock(com.github.dockerjava.api.command.StartContainerCmd.class);
-        com.github.dockerjava.api.command.LogContainerCmd logContainerCmd = 
-                mock(com.github.dockerjava.api.command.LogContainerCmd.class);
-        com.github.dockerjava.api.command.InspectContainerCmd inspectContainerCmd = 
-                mock(com.github.dockerjava.api.command.InspectContainerCmd.class);
-        InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
-        InspectContainerResponse.ContainerState containerState = mock(InspectContainerResponse.ContainerState.class);
-        com.github.dockerjava.api.command.CreateContainerResponse createResponse = 
-                mock(com.github.dockerjava.api.command.CreateContainerResponse.class);
+                // Mock container operations
+                setupMockContainerOperations();
 
-        when(dockerClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
-        when(inspectImageCmd.exec()).thenReturn(null);
-        when(dockerClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withWorkingDir(anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withEnv(any(String[].class))).thenReturn(createContainerCmd);
-        when(createContainerCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withTty(anyBoolean())).thenReturn(createContainerCmd);
-        when(createContainerCmd.withStdinOpen(anyBoolean())).thenReturn(createContainerCmd);
-        when(createContainerCmd.exec()).thenReturn(createResponse);
-        when(createResponse.getId()).thenReturn("container-id");
+                // When
+                JobExecutionResponse response = dockerJobExecutor.executeJobSync(request);
 
-        when(dockerClient.startContainerCmd(anyString())).thenReturn(startContainerCmd);
-        doNothing().when(startContainerCmd).exec();
+                // Then
+                assertThat(response).isNotNull();
+                // Verify that artifact downloader was called (even though it failed)
+                verify(artifactDownloader, times(1)).downloadArtifactsFromDependencies(
+                                any(DockerClient.class), anyString(), eq(pipelineName), eq(runNo),
+                                eq(Arrays.asList("compile")), anyString());
+                // Job should still execute even if artifact download fails
+                assertThat(response.getStatus()).isNotNull();
+        }
 
-        when(dockerClient.logContainerCmd(anyString())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withStdOut(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
-        when(logContainerCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
-            ResultCallback<Frame> callback = invocation.getArgument(0);
-            callback.onComplete();
-            return callback;
-        });
+        /**
+         * Sets up mock container operations for testing.
+         */
+        private void setupMockContainerOperations() {
+                com.github.dockerjava.api.command.InspectImageCmd inspectImageCmd = mock(
+                                com.github.dockerjava.api.command.InspectImageCmd.class);
+                com.github.dockerjava.api.command.CreateContainerCmd createContainerCmd = mock(
+                                com.github.dockerjava.api.command.CreateContainerCmd.class);
+                com.github.dockerjava.api.command.StartContainerCmd startContainerCmd = mock(
+                                com.github.dockerjava.api.command.StartContainerCmd.class);
+                com.github.dockerjava.api.command.LogContainerCmd logContainerCmd = mock(
+                                com.github.dockerjava.api.command.LogContainerCmd.class);
+                com.github.dockerjava.api.command.InspectContainerCmd inspectContainerCmd = mock(
+                                com.github.dockerjava.api.command.InspectContainerCmd.class);
+                InspectContainerResponse inspectResponse = mock(InspectContainerResponse.class);
+                InspectContainerResponse.ContainerState containerState = mock(
+                                InspectContainerResponse.ContainerState.class);
+                com.github.dockerjava.api.command.CreateContainerResponse createResponse = mock(
+                                com.github.dockerjava.api.command.CreateContainerResponse.class);
 
-        when(dockerClient.inspectContainerCmd(anyString())).thenReturn(inspectContainerCmd);
-        lenient().when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
-        lenient().when(inspectResponse.getState()).thenReturn(containerState);
-        lenient().when(containerState.getExitCode()).thenReturn(0);
-        lenient().when(containerState.getStatus()).thenReturn("exited");
+                when(dockerClient.inspectImageCmd(anyString())).thenReturn(inspectImageCmd);
+                when(inspectImageCmd.exec()).thenReturn(null);
+                when(dockerClient.createContainerCmd(anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withName(anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withWorkingDir(anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withEnv(any(String[].class))).thenReturn(createContainerCmd);
+                when(createContainerCmd.withCmd(anyString(), anyString(), anyString())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withTty(anyBoolean())).thenReturn(createContainerCmd);
+                when(createContainerCmd.withStdinOpen(anyBoolean())).thenReturn(createContainerCmd);
+                when(createContainerCmd.exec()).thenReturn(createResponse);
+                when(createResponse.getId()).thenReturn("container-id");
 
-        lenient().when(dockerClient.removeContainerCmd(anyString())).thenReturn(
-                mock(com.github.dockerjava.api.command.RemoveContainerCmd.class));
-    }
+                when(dockerClient.startContainerCmd(anyString())).thenReturn(startContainerCmd);
+                doNothing().when(startContainerCmd).exec();
+
+                when(dockerClient.logContainerCmd(anyString())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withStdOut(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
+                when(logContainerCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+                        ResultCallback<Frame> callback = invocation.getArgument(0);
+                        callback.onComplete();
+                        return callback;
+                });
+
+                when(dockerClient.inspectContainerCmd(anyString())).thenReturn(inspectContainerCmd);
+                lenient().when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
+                lenient().when(inspectResponse.getState()).thenReturn(containerState);
+                lenient().when(containerState.getExitCode()).thenReturn(0);
+                lenient().when(containerState.getStatus()).thenReturn("exited");
+
+                lenient().when(dockerClient.removeContainerCmd(anyString())).thenReturn(
+                                mock(com.github.dockerjava.api.command.RemoveContainerCmd.class));
+        }
 }
-

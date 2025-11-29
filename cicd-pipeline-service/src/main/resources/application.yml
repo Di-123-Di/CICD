@@ -97,3 +97,14 @@ minio:
   endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
   bucket: ${MINIO_BUCKET:cicd-logs}
 
+# SpringDoc OpenAPI configuration
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    operations-sorter: method
+    tags-sorter: alpha
+    try-it-out-enabled: true
+
