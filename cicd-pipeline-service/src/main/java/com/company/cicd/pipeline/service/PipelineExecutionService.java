@@ -70,19 +70,15 @@ public class PipelineExecutionService implements JobStatusUpdateService {
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UUF_UNUSED_FIELD")
     private final RabbitMQJobPublisher rabbitMQJobPublisher;
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UUF_UNUSED_FIELD")
-    private final JobExecutorServiceClient jobExecutorClient;
-    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("UUF_UNUSED_FIELD")
     private final ExecutionTrackingService executionTrackingService;
 
     @Autowired
     @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public PipelineExecutionService(RabbitMQJobPublisher rabbitMQJobPublisher,
-            JobExecutorServiceClient jobExecutorClient,
             ExecutionTrackingService executionTrackingService) {
         // Store references to Spring-managed service beans
         // These are effectively immutable in the Spring context and managed by the framework
         this.rabbitMQJobPublisher = rabbitMQJobPublisher;
-        this.jobExecutorClient = jobExecutorClient;
         this.executionTrackingService = executionTrackingService;
     }
 

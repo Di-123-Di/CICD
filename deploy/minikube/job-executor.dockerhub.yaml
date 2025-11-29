@@ -126,14 +126,18 @@ spec:
             httpGet:
               path: /job-executor/api/jobs/health
               port: 8082
-            initialDelaySeconds: 10
+            initialDelaySeconds: 30
             periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 5
           livenessProbe:
             httpGet:
               path: /job-executor/api/jobs/health
               port: 8082
-            initialDelaySeconds: 20
+            initialDelaySeconds: 40
             periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
           resources:
             requests:
               cpu: "500m"

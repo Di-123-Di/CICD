@@ -8,6 +8,13 @@ import com.company.cicd.pipeline.dto.LogLinksResponse;
 import com.company.cicd.pipeline.service.PipelineExecutionService;
 import com.company.cicd.pipeline.service.ReportService;
 import com.company.cicd.pipeline.service.LogService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +38,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/pipelines")
 @CrossOrigin(origins = "*")
+@Tag(name = "Pipeline Execution", description = "APIs for executing and managing CI/CD pipelines")
 public class PipelineController {
 
     private static final Logger logger = LoggerFactory.getLogger(PipelineController.class);
@@ -52,8 +60,30 @@ public class PipelineController {
      * @param request the pipeline execution request
      * @return the execution response with ordered jobs ready for Docker
      */
+    @Operation(
+            summary = "Execute a pipeline",
+            description = "Initiates the execution of a CI/CD pipeline. The pipeline jobs will be ordered and executed sequentially based on their dependencies."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Pipeline execution started successfully",
+                    content = @Content(schema = @Schema(implementation = PipelineExecutionResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request (missing required fields, invalid pipeline configuration, etc.)",
+                    content = @Content(schema = @Schema(implementation = PipelineExecutionResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = PipelineExecutionResponse.class))
+            )
+    })
     @PostMapping("/execute")
     public ResponseEntity<PipelineExecutionResponse> executePipeline(
+            @Parameter(description = "Pipeline execution request containing pipeline definition, jobs, stages, and execution parameters", required = true)
             @Valid @RequestBody PipelineExecutionRequest request) {
 
         logger.info("Received pipeline job ordering request: {}", request.getPipelineName());
@@ -89,8 +119,30 @@ public class PipelineController {
      * @param executionId the execution ID
      * @return the execution status
      */
+    @Operation(
+            summary = "Get pipeline execution status by execution ID",
+            description = "Retrieves the current status of a pipeline execution using its unique execution ID."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Execution status retrieved successfully",
+                    content = @Content(schema = @Schema(implementation = PipelineExecutionResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Execution not found",
+                    content = @Content(schema = @Schema(implementation = PipelineExecutionResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = PipelineExecutionResponse.class))
+            )
+    })
     @GetMapping("/{executionId}/status")
     public ResponseEntity<PipelineExecutionResponse> getExecutionStatus(
+            @Parameter(description = "Unique execution ID", required = true, example = "exec-123")
             @PathVariable("executionId") String executionId) {
 
         logger.debug("Getting status for execution ID: {}", executionId);
@@ -130,7 +182,9 @@ public class PipelineController {
      */
     @GetMapping("/{pipelineName}/status/{runNumber}")
     public ResponseEntity<PipelineExecutionResponse> getExecutionStatusByRunNumber(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @PathVariable("pipelineName") String pipelineName,
+            @Parameter(description = "Run number of the pipeline execution", required = true, example = "1")
             @PathVariable("runNumber") Integer runNumber) {
 
         logger.debug("Getting status for pipeline: {}, run number: {}", pipelineName, runNumber);
@@ -170,8 +224,30 @@ public class PipelineController {
      * @param pipelineName the pipeline name
      * @return the pipeline report
      */
+    @Operation(
+            summary = "Get pipeline report",
+            description = "Retrieves a comprehensive report for all runs of a specific pipeline, including execution history, statistics, and results."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Pipeline report retrieved successfully",
+                    content = @Content(schema = @Schema(implementation = ReportResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Pipeline not found",
+                    content = @Content(schema = @Schema(implementation = ReportResponse.class))
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = ReportResponse.class))
+            )
+    })
     @GetMapping("/{pipelineName}/report")
     public ResponseEntity<ReportResponse> getPipelineReport(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @PathVariable("pipelineName") String pipelineName) {
 
         logger.debug("Getting pipeline report for: {}", pipelineName);
@@ -201,7 +277,9 @@ public class PipelineController {
      */
     @GetMapping("/{pipelineName}/report/{runNo}")
     public ResponseEntity<ReportResponse> getRunReport(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @PathVariable("pipelineName") String pipelineName,
+            @Parameter(description = "Run number of the pipeline execution", required = true, example = "1")
             @PathVariable("runNo") Integer runNo) {
 
         logger.debug("Getting run report for pipeline: {}, run: {}", pipelineName, runNo);
@@ -232,8 +310,11 @@ public class PipelineController {
      */
     @GetMapping("/{pipelineName}/report/{runNo}/{stageName}")
     public ResponseEntity<ReportResponse> getStageReport(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @PathVariable("pipelineName") String pipelineName,
+            @Parameter(description = "Run number of the pipeline execution", required = true, example = "1")
             @PathVariable("runNo") Integer runNo,
+            @Parameter(description = "Name of the stage", required = true, example = "build")
             @PathVariable("stageName") String stageName) {
 
         logger.debug("Getting stage report for pipeline: {}, run: {}, stage: {}", pipelineName, runNo, stageName);
@@ -265,9 +346,13 @@ public class PipelineController {
      */
     @GetMapping("/{pipelineName}/report/{runNo}/{stageName}/{jobName}")
     public ResponseEntity<ReportResponse> getJobReport(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @PathVariable("pipelineName") String pipelineName,
+            @Parameter(description = "Run number of the pipeline execution", required = true, example = "1")
             @PathVariable("runNo") Integer runNo,
+            @Parameter(description = "Name of the stage", required = true, example = "build")
             @PathVariable("stageName") String stageName,
+            @Parameter(description = "Name of the job", required = true, example = "compile")
             @PathVariable("jobName") String jobName) {
 
         logger.debug("Getting job report for pipeline: {}, run: {}, stage: {}, job: {}",
@@ -301,9 +386,13 @@ public class PipelineController {
      */
     @GetMapping("/{pipelineName}/runs/{runNo}/stages/{stageName}/jobs/{jobName}/logs")
     public ResponseEntity<LogLinksResponse> getJobLogs(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @PathVariable("pipelineName") String pipelineName,
+            @Parameter(description = "Run number of the pipeline execution", required = true, example = "1")
             @PathVariable("runNo") Integer runNo,
+            @Parameter(description = "Name of the stage", required = true, example = "build")
             @PathVariable("stageName") String stageName,
+            @Parameter(description = "Name of the job", required = true, example = "compile")
             @PathVariable("jobName") String jobName) {
 
         logger.debug("Getting log links for pipeline: {}, run: {}, stage: {}, job: {}",
@@ -352,7 +441,9 @@ public class PipelineController {
      */
     @GetMapping("/{pipelineName}/status/{runNumber}/detailed")
     public ResponseEntity<DetailedPipelineStatusResponse> getDetailedStatusByRunNumber(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @PathVariable("pipelineName") String pipelineName,
+            @Parameter(description = "Run number of the pipeline execution", required = true, example = "1")
             @PathVariable("runNumber") Integer runNumber) {
 
         logger.debug("Getting detailed status for pipeline: {}, run number: {}", pipelineName, runNumber);
@@ -393,6 +484,7 @@ public class PipelineController {
      */
     @GetMapping("/status")
     public ResponseEntity<List<DetailedPipelineStatusResponse>> getPipelineRunsByRepository(
+            @Parameter(description = "Git repository URL", required = true, example = "https://github.com/company/repo.git")
             @RequestParam("repo") String repo) {
 
         logger.debug("Getting pipeline runs for repository: {}", repo);
@@ -422,6 +514,7 @@ public class PipelineController {
      */
     @GetMapping("/status/pipeline")
     public ResponseEntity<List<DetailedPipelineStatusResponse>> getPipelineRunsByPipelineName(
+            @Parameter(description = "Name of the pipeline", required = true, example = "my-pipeline")
             @RequestParam("name") String pipelineName) {
 
         logger.debug("Getting pipeline runs for pipeline: {}", pipelineName);
@@ -446,6 +539,17 @@ public class PipelineController {
      * 
      * @return health status
      */
+    @Operation(
+            summary = "Health check",
+            description = "Returns the health status of the pipeline service."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Service is healthy",
+                    content = @Content(schema = @Schema(implementation = String.class))
+            )
+    })
     @GetMapping("/health")
     public ResponseEntity<String> health() {
         return ResponseEntity.ok("Pipeline Service is running");

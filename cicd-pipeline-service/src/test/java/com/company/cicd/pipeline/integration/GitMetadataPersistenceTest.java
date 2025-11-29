@@ -51,16 +51,12 @@ class GitMetadataPersistenceTest {
         @MockBean
         private ExecutionTrackingService executionTrackingService;
 
-        @MockBean
-        private com.company.cicd.pipeline.service.JobExecutorServiceClient jobExecutorServiceClient;
-
         private PipelineExecutionService pipelineExecutionService;
 
         @BeforeEach
         void setUp() {
                 pipelineExecutionService = new PipelineExecutionService(
                                 rabbitMQJobPublisher,
-                                jobExecutorServiceClient,
                                 executionTrackingService);
         }
 

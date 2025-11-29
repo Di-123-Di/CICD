@@ -53,9 +53,6 @@ class EndToEndTest {
     @MockBean
     private ExecutionTrackingService executionTrackingService;
 
-    @MockBean
-    private com.company.cicd.pipeline.service.JobExecutorServiceClient jobExecutorServiceClient;
-
     private PipelineExecutionService pipelineExecutionService;
 
     private PipelineExecutionRequest testRequest;
@@ -64,8 +61,7 @@ class EndToEndTest {
     void setUp() {
         pipelineExecutionService = new PipelineExecutionService(
             rabbitMQJobPublisher, 
-            jobExecutorServiceClient, 
-                executionTrackingService);
+            executionTrackingService);
 
         // Create comprehensive test pipeline with 2 stages and 4 jobs
         testRequest = createTestPipelineRequest();

@@ -1,6 +1,7 @@
 package com.company.cicd.pipeline.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -10,38 +11,50 @@ import java.util.Objects;
 /**
  * Response DTO for pipeline execution status.
  */
+@Schema(description = "Response model containing pipeline execution status and results")
 public class PipelineExecutionResponse {
 
+    @Schema(description = "Unique execution ID", example = "exec-123")
     @JsonProperty("executionId")
     private String executionId;
 
+    @Schema(description = "Current execution status", example = "RUNNING", allowableValues = {"PENDING", "RUNNING", "SUCCESS", "FAILED", "CANCELLED"})
     @JsonProperty("status")
     private String status;
 
+    @Schema(description = "Status message", example = "Pipeline execution in progress")
     @JsonProperty("message")
     private String message;
 
+    @Schema(description = "Name of the pipeline", example = "my-pipeline")
     @JsonProperty("pipelineName")
     private String pipelineName;
 
+    @Schema(description = "Total number of jobs in the pipeline", example = "10")
     @JsonProperty("totalJobs")
     private Integer totalJobs;
 
+    @Schema(description = "Number of completed jobs", example = "5")
     @JsonProperty("completedJobs")
     private Integer completedJobs;
 
+    @Schema(description = "Number of failed jobs", example = "0")
     @JsonProperty("failedJobs")
     private Integer failedJobs;
 
+    @Schema(description = "Timestamp when execution started", example = "2024-01-15T10:30:00")
     @JsonProperty("startedAt")
     private LocalDateTime startedAt;
 
+    @Schema(description = "Timestamp when execution completed", example = "2024-01-15T10:35:00")
     @JsonProperty("completedAt")
     private LocalDateTime completedAt;
 
+    @Schema(description = "List of jobs ordered for execution")
     @JsonProperty("orderedJobs")
     private List<JobExecutionRequest> orderedJobs;
 
+    @Schema(description = "Run number for this pipeline execution", example = "1")
     @JsonProperty("runNumber")
     private Integer runNumber;
 

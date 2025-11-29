@@ -1,8 +1,11 @@
 package com.company.cicd.jobexecutor.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,47 +15,61 @@ import java.util.Map;
 /**
  * Request model for job execution.
  */
+@Schema(description = "Request model for executing a CI/CD job in a Docker container")
 public class JobExecutionRequest {
     
+    @Schema(description = "Unique identifier for the job", example = "job-123", requiredMode = REQUIRED)
     @NotBlank(message = "Job ID is required")
     @JsonProperty("jobId")
     private String jobId;
     
+    @Schema(description = "Name of the job", example = "build-and-test", requiredMode = REQUIRED)
     @NotBlank(message = "Job name is required")
     @JsonProperty("jobName")
     private String jobName;
     
+    @Schema(description = "List of shell commands to execute in the container", example = "[\"echo 'Hello World'\", \"mvn clean install\"]", requiredMode = REQUIRED)
     @NotNull(message = "Script commands are required")
     @JsonProperty("script")
     private List<String> script;
     
+    @Schema(description = "Working directory inside the container", example = "/workspace")
     @JsonProperty("workingDirectory")
     private String workingDirectory;
     
+    @Schema(description = "Environment variables for the job execution", example = "{\"NODE_ENV\": \"production\"}")
     @JsonProperty("environment")
     private Map<String, String> environment;
     
+    @Schema(description = "Timeout in seconds for job execution", example = "1800")
     @JsonProperty("timeout")
     private Integer timeoutSeconds;
     
+    @Schema(description = "Docker image to use for job execution", example = "eclipse-temurin:21-jdk-jammy", defaultValue = "eclipse-temurin:21-jdk-jammy")
     @JsonProperty("image")
     private String image = "eclipse-temurin:21-jdk-jammy";
     
+    @Schema(description = "Volume mounts for the container (host path -> container path)", example = "{\"/host/path\": \"/container/path\"}")
     @JsonProperty("volumeMounts")
     private Map<String, String> volumeMounts;
     
+    @Schema(description = "Pipeline stage this job belongs to", example = "build")
     @JsonProperty("stage")
     private String stage;
     
+    @Schema(description = "Name of the pipeline this job belongs to", example = "my-pipeline")
     @JsonProperty("pipelineName")
     private String pipelineName;
     
+    @Schema(description = "List of job IDs that must complete before this job runs", example = "[\"job-1\", \"job-2\"]")
     @JsonProperty("needs")
     private List<String> needs;
     
+    @Schema(description = "Additional environment variables", example = "{\"API_KEY\": \"secret\"}")
     @JsonProperty("environmentVariables")
     private Map<String, String> environmentVariables;
     
+    @Schema(description = "List of artifact paths to collect after job completion", example = "[\"target/*.jar\", \"dist/**\"]")
     @JsonProperty("artifacts")
     private List<String> artifacts;
     

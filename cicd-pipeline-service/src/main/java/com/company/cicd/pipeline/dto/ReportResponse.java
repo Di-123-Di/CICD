@@ -1,16 +1,20 @@
 package com.company.cicd.pipeline.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * Response DTO for report endpoints.
  * Contains the formatted YAML report data.
  */
+@Schema(description = "Response model containing pipeline execution report in YAML format")
 public class ReportResponse {
 
+    @Schema(description = "Formatted YAML report containing pipeline execution details", example = "pipeline:\n  name: my-pipeline\n  status: SUCCESS")
     @JsonProperty("yaml")
     private String yaml;
 
+    @Schema(description = "Error message if report generation failed", example = "Pipeline not found")
     @JsonProperty("error")
     private String error;
 

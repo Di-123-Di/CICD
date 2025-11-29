@@ -36,15 +36,12 @@ class PipelineExecutionServiceTest {
         private RabbitMQJobPublisher mockRabbitMQJobPublisher;
 
         @Mock
-        private JobExecutorServiceClient mockJobExecutorClient;
-
-        @Mock
         private ExecutionTrackingService mockExecutionTrackingService;
 
         @BeforeEach
         void setUp() {
                 pipelineExecutionService = new PipelineExecutionService(mockRabbitMQJobPublisher,
-                                mockJobExecutorClient, mockExecutionTrackingService);
+                                mockExecutionTrackingService);
         }
 
         @Test
