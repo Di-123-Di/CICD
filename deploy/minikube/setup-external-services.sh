@@ -1,6 +1,7 @@
 #!/bin/bash
 # Setup script for connecting local PostgreSQL and RabbitMQ to Minikube
 # This script resolves the host.minikube.internal IP and updates Kubernetes Endpoints
+# Works on both Linux and macOS
 
 set -e
 
@@ -78,7 +79,10 @@ if [ -z "$HOST_IP" ] || [ "$HOST_IP" == "" ]; then
     
     if [ -n "$MINIKUBE_IP" ] && [[ "$MINIKUBE_IP" =~ ^([0-9]+\.[0-9]+\.[0-9]+)\. ]]; then
         SUBNET="${BASH_REMATCH[1]}"
-        # Try common gateway addresses
+        # Try common gateway addresses (works for both Linux and macOS)
+        # 192.168.65.1 is common for Docker Desktop on macOS
+        # 10.0.2.2 is common for VirtualBox/Vagrant
+        # ${SUBNET}.1 is the typical gateway for most setups
         for GATEWAY in "${SUBNET}.1" "192.168.65.1" "10.0.2.2"; do
             # Quick connectivity test
             if timeout 2 bash -c "echo > /dev/tcp/$GATEWAY/5432" 2>/dev/null || \
@@ -95,10 +99,14 @@ fi
 if [ -z "$HOST_IP" ] || [ "$HOST_IP" == "" ]; then
     echo "  ⚠ Could not automatically resolve host IP"
     echo ""
-    echo "Please manually determine the IP address that Minikube can use to reach your Mac."
+    echo "Please manually determine the IP address that Minikube can use to reach your host machine."
     echo "You can find it by running one of these commands:"
     echo "  kubectl run -n ${NAMESPACE} --rm -it --image=nicolaka/netshoot --restart=Never -- getent hosts host.minikube.internal"
     echo "  minikube ssh 'getent hosts host.minikube.internal'"
+    echo ""
+    echo "Alternatively, you can find your host IP with:"
+    echo "  # On Linux: ip addr show | grep 'inet ' | grep -v '127.0.0.1'"
+    echo "  # On macOS: ifconfig | grep 'inet ' | grep -v '127.0.0.1'"
     echo ""
     read -p "Enter the host IP address: " MANUAL_IP
     if [ -n "$MANUAL_IP" ] && [[ "$MANUAL_IP" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -135,7 +143,8 @@ echo ""
 echo "=== Setup Complete ==="
 echo ""
 echo "Next steps:"
-echo "1. Ensure PostgreSQL and RabbitMQ are running on your Mac and listening on all interfaces"
+echo "1. Ensure PostgreSQL and RabbitMQ are running on your host machine and listening on all interfaces"
+echo "   (For Linux: see USER_MANUAL.md for configuration steps)"
 echo "2. Test connectivity from a pod:"
 echo "   kubectl -n ${NAMESPACE} run psql-test --rm -it --image=postgres:16 --restart=Never --env PGPASSWORD=cicd_password -- \\"
 echo "     psql -h postgresql-external -U cicd_user -d cicd_db -c 'SELECT 1'"

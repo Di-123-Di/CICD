@@ -797,7 +797,7 @@ cd tb-cicd
 # Build the package if you haven't done so
 mvn clean install -DskipTest
 
-# Deploy to Kubernetes using Docker Hub images
+# Deploy to Kubernetes using local images
 make k8s-up
 
 # Wait for services to be ready 
@@ -1185,34 +1185,60 @@ curl http://localhost:8080/api/pipelines/health
 
 ### PostgreSQL Connection Error
 
-**Problem**: Cannot connect to PostgreSQL
+**Problem**: Cannot connect to PostgreSQL from Minikube pods
 
 **Solution**:
 ```bash
+# 1. Verify PostgreSQL is running and listening on all interfaces
 # macOS
 brew services restart postgresql@15
+lsof -i :5432  # Should show 0.0.0.0:5432 or *:5432
 
 # Linux
 sudo systemctl restart postgresql
+sudo netstat -tlnp | grep 5432  # Should show 0.0.0.0:5432
 
-# Verify connection
+# 2. Verify local connection
 psql -h localhost -U cicd_user -d cicd_db -c "SELECT 1;"
+
+# 3. If pods still can't connect, re-run setup-external-services.sh
+# This updates Kubernetes Endpoints with the correct host IP
+cd deploy/minikube
+./setup-external-services.sh
+cd ../..
+
+# 4. Verify Kubernetes Endpoints are configured
+kubectl -n cicd get endpoints postgresql-external
+# Should show an IP address (not empty)
 ```
 
 ### RabbitMQ Connection Error
 
-**Problem**: Cannot connect to RabbitMQ
+**Problem**: Cannot connect to RabbitMQ from Minikube pods
 
 **Solution**:
 ```bash
+# 1. Verify RabbitMQ is running and listening on all interfaces
 # macOS
 brew services restart rabbitmq
+lsof -i :5672  # Should show 0.0.0.0:5672 or *:5672
 
 # Linux
 sudo systemctl restart rabbitmq-server
+sudo netstat -tlnp | grep 5672  # Should show 0.0.0.0:5672
 
-# Verify
+# 2. Verify local connection
 rabbitmqctl status
+
+# 3. If pods still can't connect, re-run setup-external-services.sh
+# This updates Kubernetes Endpoints with the correct host IP
+cd deploy/minikube
+./setup-external-services.sh
+cd ../..
+
+# 4. Verify Kubernetes Endpoints are configured
+kubectl -n cicd get endpoints rabbitmq-external
+# Should show an IP address (not empty)
 ```
 
 ### Minikube Not Starting
