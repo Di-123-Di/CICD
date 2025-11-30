@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # Required to create/update releases and upload assets
+  contents: write
 
 jobs:
   build-and-release:
@@ -20,19 +20,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Fetch all history for tags and changelog
+          fetch-depth: 0
           
-      - name: Set up GitHub CLI
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
+      - name: Verify GitHub CLI
         run: |
-          # GitHub CLI is usually pre-installed on GitHub Actions runners
-          # If not, install it
           if ! command -v gh &> /dev/null; then
+            echo "GitHub CLI not found, installing..."
             curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
             sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
             echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-            sudo apt update
-            sudo apt install gh -y
+            sudo apt update && sudo apt install gh -y
           fi
           gh --version
           
@@ -63,38 +60,6 @@ jobs:
             VERSION="latest"
           fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "CLI version: $VERSION"
-          
-      - name: Generate changelog
-        id: changelog
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          CURRENT_TAG="${{ steps.version.outputs.version }}"
-          
-          # Get previous tag (skip current tag)
-          PREV_TAG=$(git tag --sort=-version:refname | grep -v "^${CURRENT_TAG}$" | head -n 1 || echo "")
-          
-          if [ -z "$PREV_TAG" ]; then
-            # First release - get all commits (limit to last 50)
-            CHANGELOG=$(git log --pretty=format:"- %s (%h)" --no-merges -50)
-            COMPARE_URL="https://github.com/${{ github.repository }}/releases/tag/${CURRENT_TAG}"
-          else
-            # Get commits since previous tag
-            CHANGELOG=$(git log ${PREV_TAG}..HEAD --pretty=format:"- %s (%h)" --no-merges)
-            COMPARE_URL="https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${CURRENT_TAG}"
-          fi
-          
-          if [ -z "$CHANGELOG" ]; then
-            CHANGELOG="- No changes found"
-          fi
-          
-          # Store changelog and compare URL
-          {
-            echo "changelog<<EOF"
-            echo "$CHANGELOG"
-            echo "EOF"
-            echo "compare_url=$COMPARE_URL" >> $GITHUB_OUTPUT
-          } >> $GITHUB_OUTPUT
           
       - name: Create release archive
         run: |
@@ -103,108 +68,73 @@ jobs:
           cd release
           tar -czf cicd-cli-${{ steps.version.outputs.version }}.tar.gz cicd-cli.jar
           zip cicd-cli-${{ steps.version.outputs.version }}.zip cicd-cli.jar
-          cd ..
           
-      - name: Upload CLI artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: cli-jar
-          path: |
-            cicd-cli/target/cicd-cli-*.jar
-            release/*.tar.gz
-            release/*.zip
-          
-      - name: Check if release exists
+      - name: Generate changelog
         if: startsWith(github.ref, 'refs/tags/')
-        id: check-release
+        id: changelog
         run: |
-          TAG="${{ steps.version.outputs.version }}"
-          # Use GitHub API to check if release exists (more reliable than gh CLI)
-          if curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
-            "https://api.github.com/repos/${{ github.repository }}/releases/tags/${TAG}" \
-            | grep -q '"id"'; then
-            echo "exists=true" >> $GITHUB_OUTPUT
-            echo "Release ${TAG} already exists, will only upload files"
+          CURRENT_TAG="${{ steps.version.outputs.version }}"
+          PREV_TAG=$(git tag --sort=-version:refname | grep -v "^${CURRENT_TAG}$" | head -n 1 || echo "")
+          
+          if [ -z "$PREV_TAG" ]; then
+            CHANGELOG=$(git log --pretty=format:"- %s (%h)" --no-merges -50)
           else
-            echo "exists=false" >> $GITHUB_OUTPUT
-            echo "Release ${TAG} does not exist, will create new release"
+            CHANGELOG=$(git log ${PREV_TAG}..HEAD --pretty=format:"- %s (%h)" --no-merges)
           fi
           
-      - name: Prepare release body
-        if: startsWith(github.ref, 'refs/tags/') && steps.check-release.outputs.exists == 'false'
-        id: release-body
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="- No changes found"
+          fi
+          
+          {
+            echo "changelog<<EOF"
+            echo "$CHANGELOG"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+          
+      - name: Create or update release and upload files
         run: |
-          cat > /tmp/release-body.md << 'EOF'
-          ## CI/CD CLI Release ${{ steps.version.outputs.version }}
+          TAG="${{ steps.version.outputs.version }}"
+          
+          # Check if release exists
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG exists, uploading files only..."
+            gh release upload "$TAG" \
+              "release/cicd-cli-${TAG}.tar.gz" \
+              "release/cicd-cli-${TAG}.zip" \
+              --clobber
+          else
+            echo "Creating new release $TAG..."
+            # Create release body
+            cat > /tmp/release-body.md << EOF
+          ## CI/CD CLI Release ${TAG}
           
           ### 📦 Installation
           
           **Download and install:**
-          ```bash
-          # Download CLI
-          curl -L https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/cicd-cli-${{ steps.version.outputs.version }}.tar.gz -o cicd-cli.tar.gz
+          \`\`\`bash
+          curl -L https://github.com/${{ github.repository }}/releases/download/${TAG}/cicd-cli-${TAG}.tar.gz -o cicd-cli.tar.gz
           tar -xzf cicd-cli.tar.gz
-          
-          # Make executable and add to PATH
           chmod +x cicd-cli.jar
           sudo mv cicd-cli.jar /usr/local/bin/cicd
-          # Or: mv cicd-cli.jar ~/.local/bin/cicd
-          ```
+          \`\`\`
           
           **Or use directly:**
-          ```bash
+          \`\`\`bash
           java -jar cicd-cli.jar verify .pipelines/pipeline.yaml
-          ```
+          \`\`\`
           
           ### 📝 Changes in this Release
           
           ${{ steps.changelog.outputs.changelog }}
-          
-          ---
-          
-          **Full Changelog**: ${{ steps.changelog.outputs.compare_url }}
           EOF
-          echo "body_path=/tmp/release-body.md" >> $GITHUB_OUTPUT
-          
-      - name: Upload CLI to GitHub Release (tag push - new release)
-        if: startsWith(github.ref, 'refs/tags/') && steps.check-release.outputs.exists == 'false'
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ steps.version.outputs.version }}
-          files: |
-            release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
-            release/cicd-cli-${{ steps.version.outputs.version }}.zip
-          body_path: ${{ steps.release-body.outputs.body_path }}
-          generate_release_notes: false
-          draft: false
-          prerelease: false
-          fail_on_unmatched_files: false
-          
-      - name: Upload CLI to GitHub Release (tag push - existing release)
-        if: startsWith(github.ref, 'refs/tags/') && steps.check-release.outputs.exists == 'true'
-        run: |
-          TAG="${{ steps.version.outputs.version }}"
-          echo "Uploading files to existing release ${TAG}..."
-          
-          # Upload files using GitHub CLI (more reliable for existing releases)
-          gh release upload "${TAG}" \
-            "release/cicd-cli-${TAG}.tar.gz" \
-            "release/cicd-cli-${TAG}.zip" \
-            --clobber || echo "Warning: Some files may already exist"
+            
+            # Create release with files
+            gh release create "$TAG" \
+              --title "CI/CD CLI Release ${TAG}" \
+              --notes-file /tmp/release-body.md \
+              "release/cicd-cli-${TAG}.tar.gz" \
+              "release/cicd-cli-${TAG}.zip"
+          fi
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          
-      - name: Upload CLI to GitHub Release (manual release creation)
-        if: github.event_name == 'release'
-        run: |
-          TAG="${{ github.event.release.tag_name }}"
-          echo "Uploading files to release ${TAG}..."
-          
-          # Upload files using GitHub CLI
-          gh release upload "${TAG}" \
-            "release/cicd-cli-${TAG}.tar.gz" \
-            "release/cicd-cli-${TAG}.zip" \
-            --clobber || echo "Warning: Some files may already exist"
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
