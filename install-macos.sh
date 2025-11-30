@@ -62,12 +62,12 @@ print_step "Creating installation directories..."
 mkdir -p "$INSTALL_DIR"
 mkdir -p "$PROJECT_DIR"
 
-# Build the project
-print_step "Building the project..."
+# Build the CLI module only (skip tests for faster installation)
+print_step "Building the CLI module..."
 cd "$SCRIPT_DIR"
-print_step "Building project with latest changes..."
-./mvnw clean package -DskipTests -q
-print_success "Project built successfully"
+print_step "Building CLI with latest changes (skipping tests)..."
+./mvnw clean package -DskipTests -pl cicd-cli -am -q
+print_success "CLI built successfully"
 
 # Copy project files to installation directory
 print_step "Installing project files..."

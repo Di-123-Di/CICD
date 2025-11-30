@@ -106,10 +106,20 @@ check-prerequisites:
 	fi
 	@echo ""
 	@echo "4. RabbitMQ:"
-	@if lsof -i :5672 >/dev/null 2>&1; then \
+	@if systemctl is-active --quiet rabbitmq-server 2>/dev/null; then \
+		echo "  ✅ RabbitMQ is running (systemd)"; \
+	elif command -v rabbitmqctl >/dev/null 2>&1 && rabbitmqctl status >/dev/null 2>&1; then \
 		echo "  ✅ RabbitMQ is running"; \
+	elif lsof -i :5672 >/dev/null 2>&1 || sudo lsof -i :5672 >/dev/null 2>&1; then \
+		echo "  ✅ RabbitMQ is running (port check)"; \
+	elif netstat -tln 2>/dev/null | grep -q :5672 || (command -v netstat >/dev/null 2>&1 && sudo netstat -tln 2>/dev/null | grep -q :5672); then \
+		echo "  ✅ RabbitMQ is running (port check)"; \
+	elif ss -tln 2>/dev/null | grep -q :5672 || (command -v ss >/dev/null 2>&1 && sudo ss -tln 2>/dev/null | grep -q :5672); then \
+		echo "  ✅ RabbitMQ is running (port check)"; \
 	else \
-		echo "  ❌ RabbitMQ is not running - Run: rabbitmq-server -detached"; \
+		echo "  ❌ RabbitMQ is not running"; \
+		echo "     Try: sudo systemctl start rabbitmq-server"; \
+		echo "     Or: sudo rabbitmq-server -detached"; \
 		exit 1; \
 	fi
 	@echo ""

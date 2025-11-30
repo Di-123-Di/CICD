@@ -58,12 +58,12 @@ if [ "$JAVA_VERSION" -lt 21 ]; then
     exit 1
 fi
 
-# Build the project
-print_step "Building the project..."
+# Build the CLI module only (skip tests for faster installation)
+print_step "Building the CLI module..."
 cd "$SCRIPT_DIR"
-print_step "Building project with latest changes..."
-./mvnw clean package -q
-print_success "Project built successfully"
+print_step "Building CLI with latest changes (skipping tests)..."
+./mvnw clean package -DskipTests -pl cicd-cli -am -q
+print_success "CLI built successfully"
 
 # Create the wrapper script
 print_step "Creating wrapper script..."
