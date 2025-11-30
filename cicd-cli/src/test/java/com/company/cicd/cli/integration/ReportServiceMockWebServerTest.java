@@ -11,10 +11,13 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Integration tests for ReportService using MockWebServer to simulate HTTP responses.
+ * Unit tests for ReportService using MockWebServer to simulate HTTP responses.
  * This test covers the successful HTTP response branches that were not covered by unit tests.
+ * 
+ * Note: These tests use MockWebServer (not real external services), so they are
+ * treated as unit tests and run by Surefire, not Failsafe.
  */
-class ReportServiceIntegrationTest {
+class ReportServiceMockWebServerTest {
 
     private MockWebServer mockWebServer;
     private ReportService reportService;

@@ -189,9 +189,12 @@ public class ArtifactDownloader {
         }
 
         int downloadedCount = 0;
-        String basePath = workingDirectory != null && !workingDirectory.isEmpty()
-                ? workingDirectory
-                : "/workspace";
+        String basePath;
+        if (workingDirectory != null && !workingDirectory.isEmpty()) {
+            basePath = workingDirectory;
+        } else {
+            basePath = "/workspace";
+        }
 
         // Create a directory for artifacts from this dependency job
         // This helps organize artifacts and avoid path conflicts

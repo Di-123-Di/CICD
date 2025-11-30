@@ -370,7 +370,10 @@ public class ReportService {
             if (jobNameIndex >= 0) {
                 // Extract everything after jobName/
                 String relativePath = path.substring(jobNameIndex + searchPattern.length());
-                return relativePath.isEmpty() ? "unknown" : relativePath;
+                if (relativePath.isEmpty()) {
+                    return "unknown";
+                }
+                return relativePath;
             }
 
             // Fallback: try to extract the last part of the path

@@ -340,8 +340,10 @@ public class DockerJobExecutor {
             // Get exec exit code
             com.github.dockerjava.api.command.InspectExecResponse execInspect = 
                     dockerClient.inspectExecCmd(execCreateResponse.getId()).exec();
-            Integer exitCode = execInspect.getExitCodeLong() != null ? 
-                    execInspect.getExitCodeLong().intValue() : null;
+            Integer exitCode = null;
+            if (execInspect.getExitCodeLong() != null) {
+                exitCode = execInspect.getExitCodeLong().intValue();
+            }
 
             // Set response based on exit code
             if (exitCode == null || exitCode != 0) {
@@ -448,10 +450,23 @@ public class DockerJobExecutor {
 
     /**
      * Get environment variables from request or return empty array.
+     * Checks both 'environment' and 'environmentVariables' fields.
      */
     private String[] getEnvironmentVariables(JobExecutionRequest request) {
+        Map<String, String> envVars = new java.util.HashMap<>();
+        
+        // Add environment variables from 'environment' field
         if (request.getEnvironment() != null) {
-            return request.getEnvironment().entrySet().stream()
+            envVars.putAll(request.getEnvironment());
+        }
+        
+        // Add environment variables from 'environmentVariables' field
+        if (request.getEnvironmentVariables() != null) {
+            envVars.putAll(request.getEnvironmentVariables());
+        }
+        
+        if (!envVars.isEmpty()) {
+            return envVars.entrySet().stream()
                     .map(e -> e.getKey() + "=" + e.getValue())
                     .toArray(String[]::new);
         }

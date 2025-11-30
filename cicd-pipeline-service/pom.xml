@@ -21,6 +21,8 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-boot.version>3.2.0</spring-boot.version>
+        <!-- Run integration tests by default during install phase -->
+        <skipITs>false</skipITs>
     </properties>
 
     <dependencyManagement>
@@ -187,6 +189,10 @@
                 <version>3.1.2</version>
                 <configuration>
                     <argLine>@{argLine} -Dfile.encoding=UTF-8</argLine>
+                    <excludes>
+                        <!-- Exclude integration tests (*IT.java) - these are run by Failsafe -->
+                        <exclude>**/*IT.java</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
 
@@ -200,11 +206,33 @@
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <version>3.1.2</version>
                 <configuration>
+                    <skip>${skipITs}</skip>
+                    <skipTests>${skipITs}</skipTests>
                     <argLine>@{argLine} -Dfile.encoding=UTF-8</argLine>
                     <includes>
                         <include>**/*IT.java</include>
                     </includes>
+                    <useSystemClassLoader>false</useSystemClassLoader>
+                    <additionalClasspathElements>
+                        <additionalClasspathElement>${project.build.outputDirectory}</additionalClasspathElement>
+                    </additionalClasspathElements>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>integration-tests</id>
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>integration-test</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>verify</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <!-- JaCoCo Code Coverage -->

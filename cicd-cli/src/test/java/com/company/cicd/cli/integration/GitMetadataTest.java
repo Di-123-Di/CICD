@@ -17,10 +17,13 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 /**
- * Integration tests for Git metadata persistence.
+ * Unit tests for Git metadata persistence.
  * Tests the complete flow from CLI Git metadata capture to database persistence.
+ * 
+ * Note: These tests use mocks and file system operations (not real external services),
+ * so they are treated as unit tests and run by Surefire, not Failsafe.
  */
-class GitMetadataIntegrationTest {
+class GitMetadataTest {
 
     private PipelineServiceClient pipelineServiceClient;
 

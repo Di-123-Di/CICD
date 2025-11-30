@@ -3,6 +3,11 @@ server:
   port: 8080
   servlet:
     context-path: /api
+  tomcat:
+    # Configure Tomcat temporary directory to a specific location for easier cleanup
+    basedir: ${TOMCAT_BASEDIR:${java.io.tmpdir}/tomcat-8080}
+    # Delete temporary directory on shutdown (cleanup)
+    delete-on-shutdown: true
 
 # Application Configuration
 spring:
@@ -91,11 +96,6 @@ pipeline:
       timeout: 300
     max-concurrent-executions: 10
     job-timeout: 60
-
-# MINIO Configuration
-minio:
-  endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
-  bucket: ${MINIO_BUCKET:cicd-logs}
 
 # SpringDoc OpenAPI configuration
 springdoc:

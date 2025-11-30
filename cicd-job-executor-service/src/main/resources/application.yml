@@ -2,6 +2,11 @@ server:
   port: 8082
   servlet:
     context-path: /job-executor
+  tomcat:
+    # Configure Tomcat temporary directory to a specific location for easier cleanup
+    basedir: ${TOMCAT_BASEDIR:${java.io.tmpdir}/tomcat-8082}
+    # Delete temporary directory on shutdown (cleanup)
+    delete-on-shutdown: true
 
 spring:
   application:

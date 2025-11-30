@@ -15,6 +15,11 @@
     <name>CI/CD CLI</name>
     <description>Command-line interface for CI/CD pipeline validation</description>
 
+    <properties>
+        <!-- Skip integration tests by default. Use -DskipITs=false to run them. -->
+        <skipITs>true</skipITs>
+    </properties>
+
     <dependencies>
         <!-- Internal Dependencies -->
         <dependency>
@@ -120,6 +125,62 @@
                                 </filter>
                             </filters>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Maven Surefire Plugin for Unit Tests -->
+            <!--
+                Runs *Test.java and *IntegrationTest.java files (unit tests and tests using MockWebServer)
+                Note: *IntegrationTest.java files in cicd-cli use MockWebServer, not real external services,
+                so they are treated as unit tests and run by Surefire.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.1.2</version>
+                <configuration>
+                    <argLine>@{argLine} -Dfile.encoding=UTF-8</argLine>
+                    <excludes>
+                        <exclude>**/*IT.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+
+            <!-- Failsafe Plugin for Integration Tests -->
+            <!--
+                Runs *IT.java files (real integration tests with external services)
+                Note: cicd-cli currently has no *IT.java files, only *IntegrationTest.java
+                which use MockWebServer and are run by Surefire.
+                
+                Integration tests are NOT run automatically during 'mvn clean install'.
+                To run integration tests, use:
+                  - mvn failsafe:integration-test (directly runs integration tests)
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>3.1.2</version>
+                <configuration>
+                    <skip>${skipITs}</skip>
+                    <skipTests>${skipITs}</skipTests>
+                    <argLine>@{argLine} -Dfile.encoding=UTF-8</argLine>
+                    <includes>
+                        <include>**/*IT.java</include>
+                    </includes>
+                    <useSystemClassLoader>false</useSystemClassLoader>
+                    <additionalClasspathElements>
+                        <additionalClasspathElement>${project.build.outputDirectory}</additionalClasspathElement>
+                    </additionalClasspathElements>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>integration-tests</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
                     </execution>
                 </executions>
             </plugin>
