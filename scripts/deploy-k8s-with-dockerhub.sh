@@ -85,7 +85,8 @@ echo ""
 
 # Wait for pods to be ready
 echo -e "${GREEN}--- Step 6: Waiting for pods to be ready ---${NC}"
-echo "This may take 30-60 seconds (pulling images + Spring Boot startup)..."
+echo "This may take 2-5 minutes (pulling images + Spring Boot startup + database migrations)..."
+echo "Please be patient, especially on first run when images need to be pulled."
 echo ""
 
 # Function to wait for a pod to be ready
@@ -119,10 +120,33 @@ wait_for_pod() {
         return 1
     fi
     
-    # Now wait for pod to be ready
+    # Now wait for pod to be ready with progress updates
     echo -e "  → Waiting for ${app_name} pod to be ready..."
-    if kubectl -n ${NAMESPACE} wait --for=condition=ready pod -l app=${app_label} --timeout=300s 2>&1; then
-        echo -e "${GREEN}✅ ${app_name} pod is ready${NC}"
+    echo -e "     (This may take 2-5 minutes - checking every 10 seconds...)"
+    
+    # Show progress while waiting
+    local wait_timeout=300
+    local check_interval=10
+    local elapsed=0
+    while [ $elapsed -lt $wait_timeout ]; do
+        if kubectl -n ${NAMESPACE} wait --for=condition=ready pod -l app=${app_label} --timeout=${check_interval}s 2>&1 | grep -q "condition met"; then
+            echo -e "${GREEN}✅ ${app_name} pod is ready (took ~${elapsed}s)${NC}"
+            return 0
+        fi
+        
+        # Show progress every 30 seconds
+        if [ $((elapsed % 30)) -eq 0 ] && [ $elapsed -gt 0 ]; then
+            local pod_status=$(kubectl -n ${NAMESPACE} get pods -l app=${app_label} -o jsonpath='{.items[0].status.phase}' 2>/dev/null || echo "unknown")
+            echo -e "     ... still waiting (${elapsed}s elapsed, pod status: ${pod_status})..."
+        fi
+        
+        elapsed=$((elapsed + check_interval))
+        sleep $check_interval
+    done
+    
+    # Final check
+    if kubectl -n ${NAMESPACE} wait --for=condition=ready pod -l app=${app_label} --timeout=5s 2>&1 | grep -q "condition met"; then
+        echo -e "${GREEN}✅ ${app_name} pod is ready (took ~${elapsed}s)${NC}"
         return 0
     else
         echo -e "${RED}❌ ${app_name} pod failed to become ready within 5 minutes${NC}"

@@ -1,14 +1,72 @@
 #!/bin/bash
+# Detect OS and install MinIO accordingly
+OS="$(uname -s)"
+ARCH="$(uname -m)"
+
 # Check if MINIO is installed
 if ! command -v minio &> /dev/null; then
-  echo "MINIO is not installed. Installing via Homebrew..."
-  brew install minio
+  echo "MINIO is not installed. Installing..."
+  
+  case "$OS" in
+    Darwin)
+      # macOS - use Homebrew
+      if ! command -v brew &> /dev/null; then
+        echo "Error: Homebrew is required for macOS. Please install Homebrew first."
+        exit 1
+      fi
+      brew install minio
+      ;;
+    Linux)
+      # Linux - download binary
+      case "$ARCH" in
+        x86_64|amd64) MINIO_ARCH="amd64" ;;
+        aarch64|arm64) MINIO_ARCH="arm64" ;;
+        *) echo "Error: Unsupported architecture: $ARCH"; exit 1 ;;
+      esac
+      
+      echo "Downloading MinIO for Linux ${MINIO_ARCH}..."
+      curl -LO "https://dl.min.io/server/minio/release/linux-${MINIO_ARCH}/minio"
+      chmod +x minio
+      sudo mv minio /usr/local/bin/
+      rm -f minio  # Clean up downloaded file if still in current directory
+      echo "✅ MinIO installed"
+      ;;
+    *)
+      echo "Error: Unsupported OS: $OS"
+      exit 1
+      ;;
+  esac
 fi
 
 # Check if MINIO client is installed
 if ! command -v mc &> /dev/null; then
-  echo "MINIO client (mc) is not installed. Installing via Homebrew..."
-  brew install minio/stable/mc
+  echo "MINIO client (mc) is not installed. Installing..."
+  
+  case "$OS" in
+    Darwin)
+      # macOS - use Homebrew
+      brew install minio/stable/mc
+      ;;
+    Linux)
+      # Linux - download binary
+      case "$ARCH" in
+        x86_64|amd64) MC_ARCH="amd64" ;;
+        aarch64|arm64) MC_ARCH="arm64" ;;
+        *) echo "Error: Unsupported architecture: $ARCH"; exit 1 ;;
+      esac
+      
+      echo "Downloading MinIO Client for Linux ${MC_ARCH}..."
+      curl -LO "https://dl.min.io/client/mc/release/linux-${MC_ARCH}/mc"
+      chmod +x mc
+      sudo mv mc /usr/local/bin/
+      rm -f mc  # Clean up downloaded file if still in current directory
+      echo "✅ MinIO Client installed"
+      ;;
+    *)
+      echo "Error: Unsupported OS: $OS"
+      exit 1
+      ;;
+  esac
 fi
 
 # Create data directory

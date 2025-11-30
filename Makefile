@@ -160,7 +160,7 @@ k8s-up: check-prerequisites
 	@echo "✅ Pipeline Service JAR ready"
 	@echo ""
 	@echo "--- [k8s-up] 4. Building Docker images and loading to Minikube ---"
-	@echo "  Building images (this may take a few minutes on first run)..."
+	@echo "  Building images (this may take 3-5 minutes, especially on first run)..."
 	@eval $$(minikube docker-env) && \
 		docker build -t $(JOB_EXECUTOR_IMAGE) $(JOB_EXECUTOR_SERVICE_DIR) -q && \
 		docker build -t $(PIPELINE_SERVICE_IMAGE) $(PIPELINE_SERVICE_DIR) -q
@@ -180,15 +180,43 @@ k8s-up: check-prerequisites
 	@echo "✅ External services configured"
 	@echo ""
 	@echo "--- [k8s-up] 7. Waiting for Job Executor pod to be ready ---"
-	@echo "  This may take 30-60 seconds (Spring Boot startup + database migrations)..."
-	@kubectl -n $(NAMESPACE) wait --for=condition=ready pod -l app=job-executor --timeout=300s >/dev/null 2>&1 || \
-		(echo "⚠️  Job Executor pod may not be ready yet. Check with: kubectl -n $(NAMESPACE) get pods"; exit 1)
+	@echo "  This may take 2-5 minutes (Spring Boot startup + database migrations)..."
+	@echo "  Please be patient, especially on first run when images need to be built."
+	@if ! kubectl -n $(NAMESPACE) wait --for=condition=ready pod -l app=job-executor --timeout=300s >/dev/null 2>&1; then \
+		echo ""; \
+		echo "⚠️  Job Executor pod failed to become ready"; \
+		echo ""; \
+		echo "Pod status:"; \
+		kubectl -n $(NAMESPACE) get pods -l app=job-executor; \
+		echo ""; \
+		echo "Pod logs (last 30 lines):"; \
+		kubectl -n $(NAMESPACE) logs -l app=job-executor --tail=30 2>&1 || kubectl -n $(NAMESPACE) logs -l app=job-executor -c job-executor --tail=30 2>&1 || echo "Could not retrieve logs"; \
+		echo ""; \
+		echo "To debug further:"; \
+		echo "  kubectl -n $(NAMESPACE) describe pod -l app=job-executor"; \
+		echo "  kubectl -n $(NAMESPACE) logs -l app=job-executor --tail=100"; \
+		exit 1; \
+	fi
 	@echo "✅ Job Executor pod is ready"
 	@echo ""
 	@echo "--- [k8s-up] 8. Waiting for Pipeline Service pod to be ready ---"
-	@echo "  This may take 30-60 seconds (Spring Boot startup + database migrations)..."
-	@kubectl -n $(NAMESPACE) wait --for=condition=ready pod -l app=pipeline-service --timeout=300s >/dev/null 2>&1 || \
-		(echo "⚠️  Pipeline Service pod may not be ready yet. Check with: kubectl -n $(NAMESPACE) get pods"; exit 1)
+	@echo "  This may take 2-5 minutes (Spring Boot startup + database migrations)..."
+	@echo "  Please be patient, especially on first run when images need to be built."
+	@if ! kubectl -n $(NAMESPACE) wait --for=condition=ready pod -l app=pipeline-service --timeout=300s >/dev/null 2>&1; then \
+		echo ""; \
+		echo "⚠️  Pipeline Service pod failed to become ready"; \
+		echo ""; \
+		echo "Pod status:"; \
+		kubectl -n $(NAMESPACE) get pods -l app=pipeline-service; \
+		echo ""; \
+		echo "Pod logs (last 30 lines):"; \
+		kubectl -n $(NAMESPACE) logs -l app=pipeline-service --tail=30 2>&1 || echo "Could not retrieve logs"; \
+		echo ""; \
+		echo "To debug further:"; \
+		echo "  kubectl -n $(NAMESPACE) describe pod -l app=pipeline-service"; \
+		echo "  kubectl -n $(NAMESPACE) logs -l app=pipeline-service --tail=100"; \
+		exit 1; \
+	fi
 	@echo "✅ Pipeline Service pod is ready"
 	@echo ""
 	@echo "=== [k8s-up] Minikube K8s environment setup complete ==="

@@ -54,6 +54,13 @@ sleep 5
 ### Step 3: Configure PostgreSQL
 
 ```bash
+# Configure PostgreSQL to listen on all interfaces (required for Minikube access)
+# Note: On macOS with Homebrew, PostgreSQL usually listens on all interfaces by default
+# But we'll verify and configure if needed
+
+# Check current configuration
+brew services info postgresql@15
+
 # Create database and user
 createdb cicd_db
 psql -d cicd_db << EOF
@@ -66,21 +73,118 @@ GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO cicd_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO cicd_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO cicd_user;
 EOF
+
+# Verify PostgreSQL is listening (should show 0.0.0.0:5432 or *:5432)
+lsof -i :5432 || netstat -an | grep 5432
 ```
 
 ### Step 4: Configure RabbitMQ
 
 ```bash
+# Configure RabbitMQ to listen on all interfaces (required for Minikube access)
+# Note: On macOS with Homebrew, RabbitMQ usually listens on all interfaces by default
+# But we'll verify and configure if needed
+
+# Check RabbitMQ configuration file location
+RABBITMQ_CONF=$(brew --prefix)/etc/rabbitmq/rabbitmq.conf
+if [ -f "$RABBITMQ_CONF" ]; then
+    # Ensure RabbitMQ listens on all interfaces
+    if ! grep -q "listeners.tcp.default = 0.0.0.0:5672" "$RABBITMQ_CONF"; then
+        echo "listeners.tcp.default = 0.0.0.0:5672" >> "$RABBITMQ_CONF"
+    fi
+    # Allow guest user from remote (development only)
+    if ! grep -q "loopback_users.guest = false" "$RABBITMQ_CONF"; then
+        echo "loopback_users.guest = false" >> "$RABBITMQ_CONF"
+    fi
+    brew services restart rabbitmq
+    sleep 2
+fi
+
 # Enable management plugin
 rabbitmq-plugins enable rabbitmq_management
 
 # Create admin user
-rabbitmqctl add_user admin admin
+rabbitmqctl add_user admin admin || true  # Ignore if user already exists
 rabbitmqctl set_user_tags admin administrator
 rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
+
+# Verify RabbitMQ is listening (should show 0.0.0.0:5672 or *:5672)
+lsof -i :5672 || netstat -an | grep 5672
 ```
 
-### Step 5: Verify Installation
+### Step 5: Install MinIO (Object Storage for Logs)
+
+**Recommended: Use the provided script** (automatically installs and configures MinIO):
+
+```bash
+# Clone the repository first (if you haven't)
+git clone https://YOUR_TOKEN@github.com/CS7580-SEA-2025/tb-cicd.git
+cd tb-cicd
+
+# Run the MinIO setup script (works on both macOS and Linux)
+cd deploy/minikube
+./start_minio.sh
+cd ../..
+```
+
+The script will:
+- ✅ Automatically install MinIO Server and Client (if not installed)
+- ✅ Start MinIO server
+- ✅ Create and configure the `cicd-logs` bucket
+- ✅ Set up permissions
+
+**Alternative: Manual installation** (if you prefer to install manually):
+
+```bash
+# Install MinIO Server
+if ! command -v minio &> /dev/null; then
+    brew install minio
+fi
+
+# Install MinIO Client (mc)
+if ! command -v mc &> /dev/null; then
+    brew install minio/stable/mc
+fi
+
+# Create data directory
+mkdir -p ~/minio-data
+
+# Start MinIO (run in background)
+echo "Starting MinIO server..."
+if ! ps aux | grep -v grep | grep -q "minio server"; then
+    MINIO_ROOT_USER=minioadmin MINIO_ROOT_PASSWORD=minioadmin \
+        minio server ~/minio-data --console-address :9001 > /dev/null 2>&1 &
+    sleep 3
+    echo "✅ MinIO server started"
+else
+    echo "✅ MinIO server is already running"
+fi
+
+# Wait for MinIO to be ready and set up bucket
+echo "Setting up MinIO bucket..."
+mc alias set local http://localhost:9000 minioadmin minioadmin 2>/dev/null || true
+for i in $(seq 1 30); do
+    if mc admin info local > /dev/null 2>&1; then
+        echo "✅ MinIO is ready"
+        break
+    fi
+    [ $((i % 5)) -eq 0 ] && echo "Waiting for MinIO... (attempt $i/30)"
+    sleep 2
+done
+
+# Create bucket and set permissions
+mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
+mc anonymous set download local/cicd-logs 2>/dev/null || true
+echo "✅ MinIO bucket 'cicd-logs' configured"
+
+# Verify MinIO is running
+echo "Verifying MinIO..."
+curl -s http://localhost:9000/minio/health/live > /dev/null && echo "✅ MinIO is accessible" || echo "⚠️  MinIO may not be ready yet"
+```
+
+**Note**: MinIO is used to store job execution logs. The default configuration uses `minioadmin/minioadmin` credentials. For production, change these credentials.
+
+### Step 6: Verify Installation
 
 ```bash
 java -version    # Should show Java 21
@@ -88,6 +192,8 @@ mvn --version    # Verify Maven (or use ./mvnw -version if using Maven Wrapper)
 docker --version
 psql --version
 rabbitmqctl status
+minio --version
+mc --version
 minikube version
 kubectl version --client
 ```
@@ -168,6 +274,21 @@ sudo apt install -y postgresql postgresql-contrib
 sudo systemctl start postgresql
 sudo systemctl enable postgresql
 
+# Configure PostgreSQL to listen on all interfaces (required for Minikube access)
+echo "Configuring PostgreSQL to listen on all interfaces..."
+sudo sed -i "s/#listen_addresses = 'localhost'/listen_addresses = '*'/g" /etc/postgresql/*/main/postgresql.conf
+
+# Allow connections from all IPs (development only - use specific IPs in production)
+if ! sudo grep -q "host    all             all             0.0.0.0/0               md5" /etc/postgresql/*/main/pg_hba.conf; then
+    echo "host    all             all             0.0.0.0/0               md5" | sudo tee -a /etc/postgresql/*/main/pg_hba.conf
+fi
+
+# Restart PostgreSQL to apply changes
+sudo systemctl restart postgresql
+
+# Wait for PostgreSQL to be ready
+sleep 2
+
 # Create database and user
 sudo -u postgres psql << EOF
 CREATE DATABASE cicd_db;
@@ -198,14 +319,129 @@ sudo apt install -y rabbitmq-server
 sudo systemctl start rabbitmq-server
 sudo systemctl enable rabbitmq-server
 
-# Configure
+# Configure RabbitMQ to listen on all interfaces (required for Minikube access)
+echo "Configuring RabbitMQ to listen on all interfaces..."
+sudo mkdir -p /etc/rabbitmq
+if [ ! -f /etc/rabbitmq/rabbitmq.conf ]; then
+    sudo touch /etc/rabbitmq/rabbitmq.conf
+fi
+
+# Ensure RabbitMQ listens on all interfaces
+if ! sudo grep -q "listeners.tcp.default = 0.0.0.0:5672" /etc/rabbitmq/rabbitmq.conf; then
+    echo "listeners.tcp.default = 0.0.0.0:5672" | sudo tee -a /etc/rabbitmq/rabbitmq.conf
+fi
+
+# Allow guest user from remote (development only)
+if ! sudo grep -q "loopback_users.guest = false" /etc/rabbitmq/rabbitmq.conf; then
+    echo "loopback_users.guest = false" | sudo tee -a /etc/rabbitmq/rabbitmq.conf
+fi
+
+# Restart RabbitMQ to apply changes
+sudo systemctl restart rabbitmq-server
+
+# Wait for RabbitMQ to be ready
+sleep 3
+
+# Configure users and permissions
 sudo rabbitmq-plugins enable rabbitmq_management
-sudo rabbitmqctl add_user admin admin
+sudo rabbitmqctl add_user admin admin || true  # Ignore if user already exists
 sudo rabbitmqctl set_user_tags admin administrator
 sudo rabbitmqctl set_permissions -p / admin ".*" ".*" ".*"
+
 ```
 
-### Step 6: Install Minikube and kubectl
+### Step 6: Install MinIO (Object Storage for Logs)
+
+**Recommended: Use the provided script** (automatically installs and configures MinIO):
+
+```bash
+# Clone the repository first (if you haven't)
+git clone https://YOUR_TOKEN@github.com/CS7580-SEA-2025/tb-cicd.git
+cd tb-cicd
+
+# Run the MinIO setup script (works on both macOS and Linux)
+cd deploy/minikube
+./start_minio.sh
+cd ../..
+```
+
+The script will:
+- ✅ Automatically detect your system architecture (amd64/arm64)
+- ✅ Automatically download and install MinIO Server and Client (if not installed)
+- ✅ Start MinIO server
+- ✅ Create and configure the `cicd-logs` bucket
+- ✅ Set up permissions
+
+**Alternative: Manual installation** (if you prefer to install manually):
+
+```bash
+# Detect system architecture
+ARCH=$(uname -m)
+case $ARCH in
+  x86_64|amd64) MINIO_ARCH="amd64" ;;
+  aarch64|arm64) MINIO_ARCH="arm64" ;;
+  *) echo "Unsupported architecture: $ARCH"; exit 1 ;;
+esac
+
+# Install MinIO Server
+if ! command -v minio &> /dev/null; then
+    echo "Downloading MinIO Server..."
+    curl -LO "https://dl.min.io/server/minio/release/linux-${MINIO_ARCH}/minio"
+    chmod +x minio
+    sudo mv minio /usr/local/bin/
+    rm -f minio  # Clean up downloaded file
+    echo "✅ MinIO Server installed"
+fi
+
+# Install MinIO Client (mc)
+if ! command -v mc &> /dev/null; then
+    echo "Downloading MinIO Client..."
+    curl -LO "https://dl.min.io/client/mc/release/linux-${MINIO_ARCH}/mc"
+    chmod +x mc
+    sudo mv mc /usr/local/bin/
+    rm -f mc  # Clean up downloaded file
+    echo "✅ MinIO Client installed"
+fi
+
+# Create data directory
+mkdir -p ~/minio-data
+
+# Start MinIO (run in background)
+echo "Starting MinIO server..."
+if ! ps aux | grep -v grep | grep -q "minio server"; then
+    MINIO_ROOT_USER=minioadmin MINIO_ROOT_PASSWORD=minioadmin \
+        minio server ~/minio-data --console-address :9001 > /dev/null 2>&1 &
+    sleep 3
+    echo "✅ MinIO server started"
+else
+    echo "✅ MinIO server is already running"
+fi
+
+# Wait for MinIO to be ready and set up bucket
+echo "Setting up MinIO bucket..."
+mc alias set local http://localhost:9000 minioadmin minioadmin 2>/dev/null || true
+for i in $(seq 1 30); do
+    if mc admin info local > /dev/null 2>&1; then
+        echo "✅ MinIO is ready"
+        break
+    fi
+    [ $((i % 5)) -eq 0 ] && echo "Waiting for MinIO... (attempt $i/30)"
+    sleep 2
+done
+
+# Create bucket and set permissions
+mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
+mc anonymous set download local/cicd-logs 2>/dev/null || true
+echo "✅ MinIO bucket 'cicd-logs' configured"
+
+# Verify MinIO is running
+echo "Verifying MinIO..."
+curl -s http://localhost:9000/minio/health/live > /dev/null && echo "✅ MinIO is accessible" || echo "⚠️  MinIO may not be ready yet"
+```
+
+**Note**: MinIO is used to store job execution logs. The default configuration uses `minioadmin/minioadmin` credentials. For production, change these credentials.
+
+### Step 7: Install Minikube and kubectl
 
 ```bash
 # Detect system architecture
@@ -233,7 +469,7 @@ kubectl version --client
 minikube version
 ```
 
-### Step 7: Verify Installation
+### Step 8: Verify Installation
 
 ```bash
 java -version
@@ -241,6 +477,8 @@ mvn --version    # Verify Maven (or use ./mvnw -version if using Maven Wrapper)
 docker --version
 psql --version
 sudo rabbitmqctl status
+minio --version
+mc --version
 kubectl version --client
 minikube version
 ```
@@ -496,6 +734,32 @@ cicd --help
 
 ## Deploy Services
 
+**Before deploying**, ensure MinIO is running (required for log storage):
+
+```bash
+# Start MinIO using the provided script (works on both macOS and Linux)
+cd deploy/minikube
+./start_minio.sh
+cd ../..
+```
+
+Or manually start MinIO:
+```bash
+# Create data directory
+mkdir -p ~/minio-data
+
+# Start MinIO
+MINIO_ROOT_USER=minioadmin MINIO_ROOT_PASSWORD=minioadmin \
+    minio server ~/minio-data --console-address :9001 > /dev/null 2>&1 &
+
+# Wait a few seconds for MinIO to start
+sleep 3
+
+# Set up bucket (if not already done)
+mc alias set local http://localhost:9000 minioadmin minioadmin
+mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
+```
+
 ### Option 1: Using Docker Hub Images (Recommended - Fastest)
 
 This uses pre-built Docker images, no compilation needed!
@@ -516,7 +780,7 @@ kubectl -n cicd get pods
 - Starts Minikube (if not running)
 - Deploys pipeline-service and job-executor-service using Docker Hub images
 - Sets up external services (PostgreSQL, RabbitMQ) connections
-- Much faster than building images locally (3-5 minutes → 30 seconds)
+- Much faster than building images locally (3-5 minutes → 1-2 minutes for image pull)
 
 **To stop services:**
 ```bash
@@ -526,9 +790,12 @@ make k8s-down
 ### Option 2: Using Local Image
 
 ```bash
-# Clone the repository (you need access to this private repo)
+# Clone the repository if you haven't done so
 git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
 cd tb-cicd
+
+# Build the package if you haven't done so
+mvn clean install -DskipTest
 
 # Deploy to Kubernetes using Docker Hub images
 make k8s-up
@@ -760,6 +1027,89 @@ Stages:
 
 ## Troubleshooting
 
+### "No Space Left on Device" Error
+
+**Problem**: `No space left on device` or `Insufficient space for shared memory file` errors
+
+**Solution - Clean up disk space immediately:**
+
+```bash
+# 1. Clean up unused Docker resources on host (aggressive cleanup)
+docker system prune -a --volumes -f
+
+# 2. Clean up Minikube's Docker daemon
+minikube ssh -- docker system prune -a --volumes -f
+
+# 3. Clean up Minikube's unused images and containers
+minikube ssh -- docker image prune -a -f
+minikube ssh -- docker container prune -f
+
+# 4. Clean up system temporary files
+sudo apt clean
+sudo apt autoremove -y
+
+# 5. Check disk space after cleanup
+df -h
+minikube ssh -- df -h
+
+# 6. If still low on space, restart Minikube to free up resources
+minikube stop
+minikube start --driver=docker
+```
+
+**Quick emergency cleanup:**
+```bash
+# Remove all stopped containers, unused networks, and dangling images
+docker system prune -a --volumes -f
+minikube ssh -- docker system prune -a --volumes -f
+```
+
+**Note**: After cleanup, restart your services:
+```bash
+# Restart port forwarding (if it was running)
+kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
+
+# Check if pods are running
+kubectl -n cicd get pods
+```
+
+### Docker/Minikube Disk Space Warning
+
+**Problem**: Minikube warns about low disk space (e.g., "Docker is nearly out of disk space, 85% of capacity")
+
+**Solution - Clean up Docker and Minikube:**
+
+```bash
+# 1. Clean up unused Docker resources on host
+docker system prune -a --volumes
+
+# 2. Clean up Minikube's Docker daemon
+minikube ssh -- docker system prune -a --volumes
+
+# 3. Clean up Minikube's unused images and containers
+minikube ssh -- docker image prune -a
+minikube ssh -- docker container prune -f
+
+# 4. Check disk space after cleanup
+df -h
+minikube ssh -- df -h
+
+# 5. If still low on space, you can delete and recreate Minikube (WARNING: This will delete all data)
+# minikube delete
+# minikube start --driver=docker
+```
+
+**Quick cleanup (less aggressive):**
+```bash
+# Remove only stopped containers and unused images
+docker system prune
+
+# Clean Minikube
+minikube ssh -- docker system prune
+```
+
+**Note**: The `-a` flag removes all unused images (not just dangling ones). Use without `-a` for a safer cleanup that keeps recently used images.
+
 ### CLI Command Not Found
 
 **Problem**: `cicd: command not found`
@@ -787,19 +1137,32 @@ source ~/.zshrc  # or source ~/.bashrc
 
 ### Services Not Running
 
-**Problem**: `cicd run` fails with connection errors
+**Problem**: `cicd run` or `cicd report` fails with "Pipeline service is not available" or connection errors
 
 **Solution**:
 ```bash
-# Check if services are running
+# 1. Check if services are running
 kubectl -n cicd get pods  # For Kubernetes
+# All pods should be in "Running" state with "Ready" status
 
-# Check if port forwarding is running (REQUIRED)
+# 2. Check if port forwarding is running (REQUIRED)
 lsof -i:8080 || echo "Port forwarding not running - start it with: kubectl -n cicd port-forward svc/pipeline-service 8080:8080"
 
-# Check service logs
-kubectl -n cicd logs deployment/pipeline-service
-kubectl -n cicd logs deployment/job-executor
+# 3. If port forwarding is not running, start it:
+kubectl -n cicd port-forward svc/pipeline-service 8080:8080 &
+# Keep this terminal open or run in background
+
+# 4. Verify port forwarding is working
+curl http://localhost:8080/api/pipelines/health
+# Should return: {"status":"UP"}
+
+# 5. Check service logs if still having issues
+kubectl -n cicd logs deployment/pipeline-service --tail=50
+kubectl -n cicd logs deployment/job-executor --tail=50
+
+# 6. If pods are not running, check for disk space issues
+df -h
+# If disk is full, see "No Space Left on Device" error section above
 ```
 
 ### Port Forwarding Not Running

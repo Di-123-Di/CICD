@@ -56,15 +56,44 @@ echo ""
 # Build Docker images
 echo -e "${GREEN}--- Step 2: Building Docker images ---${NC}"
 
-echo "Building pipeline-service image..."
-docker build -t "${PIPELINE_SERVICE_IMAGE}" \
-    -f cicd-pipeline-service/Dockerfile \
-    cicd-pipeline-service
+# Check if buildx is available and if we should build multi-arch
+USE_BUILDX=false
+if command -v docker >/dev/null 2>&1 && docker buildx version >/dev/null 2>&1; then
+    if [ "$PUSH_IMAGES" = "--push" ]; then
+        USE_BUILDX=true
+        echo "Using docker buildx for multi-architecture builds (amd64 + arm64)..."
+        # Create and use buildx builder if it doesn't exist
+        if ! docker buildx ls | grep -q multiarch; then
+            docker buildx create --name multiarch --use 2>/dev/null || docker buildx use multiarch 2>/dev/null || true
+        fi
+    fi
+fi
 
-echo "Building job-executor-service image..."
-docker build -t "${JOB_EXECUTOR_IMAGE}" \
-    -f cicd-job-executor-service/Dockerfile \
-    cicd-job-executor-service
+if [ "$USE_BUILDX" = "true" ]; then
+    echo "Building pipeline-service image (multi-arch: linux/amd64,linux/arm64)..."
+    docker buildx build --platform linux/amd64,linux/arm64 \
+        -t "${PIPELINE_SERVICE_IMAGE}" \
+        -f cicd-pipeline-service/Dockerfile \
+        --push \
+        cicd-pipeline-service
+    
+    echo "Building job-executor-service image (multi-arch: linux/amd64,linux/arm64)..."
+    docker buildx build --platform linux/amd64,linux/arm64 \
+        -t "${JOB_EXECUTOR_IMAGE}" \
+        -f cicd-job-executor-service/Dockerfile \
+        --push \
+        cicd-job-executor-service
+else
+    echo "Building pipeline-service image (single arch - current platform)..."
+    docker build -t "${PIPELINE_SERVICE_IMAGE}" \
+        -f cicd-pipeline-service/Dockerfile \
+        cicd-pipeline-service
+    
+    echo "Building job-executor-service image (single arch - current platform)..."
+    docker build -t "${JOB_EXECUTOR_IMAGE}" \
+        -f cicd-job-executor-service/Dockerfile \
+        cicd-job-executor-service
+fi
 
 echo -e "${GREEN}✅ Docker images built${NC}"
 echo ""
@@ -78,8 +107,8 @@ if [ "$VERSION" != "latest" ]; then
     echo ""
 fi
 
-# Push images if requested
-if [ "$PUSH_IMAGES" = "--push" ]; then
+# Push images if requested (only if not already pushed via buildx)
+if [ "$PUSH_IMAGES" = "--push" ] && [ "$USE_BUILDX" != "true" ]; then
     echo -e "${GREEN}--- Step 4: Pushing images to Docker Hub ---${NC}"
     
     echo "Pushing pipeline-service..."
@@ -97,12 +126,20 @@ if [ "$PUSH_IMAGES" = "--push" ]; then
     fi
     
     echo -e "${GREEN}✅ Images pushed to Docker Hub${NC}"
+elif [ "$PUSH_IMAGES" = "--push" ] && [ "$USE_BUILDX" = "true" ]; then
+    echo -e "${GREEN}✅ Images already pushed to Docker Hub (via buildx)${NC}"
+fi
+
+if [ "$PUSH_IMAGES" = "--push" ]; then
     echo ""
     echo -e "${GREEN}=== Success! Images are now available on Docker Hub ===${NC}"
     echo ""
     echo "Images pushed:"
     echo "  - ${PIPELINE_SERVICE_IMAGE}"
     echo "  - ${JOB_EXECUTOR_IMAGE}"
+    if [ "$USE_BUILDX" = "true" ]; then
+        echo "  (Multi-architecture: linux/amd64, linux/arm64)"
+    fi
     echo ""
     echo "To deploy using these images:"
     echo ""

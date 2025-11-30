@@ -81,6 +81,7 @@ jobs:
           context: ./cicd-pipeline-service
           file: ./cicd-pipeline-service/Dockerfile
           push: true
+          platforms: linux/amd64,linux/arm64
           tags: |
             ${{ env.DOCKERHUB_USERNAME }}/${{ env.PIPELINE_SERVICE_IMAGE }}:latest
           cache-from: type=gha
@@ -92,6 +93,7 @@ jobs:
           context: ./cicd-job-executor-service
           file: ./cicd-job-executor-service/Dockerfile
           push: true
+          platforms: linux/amd64,linux/arm64
           tags: |
             ${{ env.DOCKERHUB_USERNAME }}/${{ env.JOB_EXECUTOR_IMAGE }}:latest
           cache-from: type=gha
