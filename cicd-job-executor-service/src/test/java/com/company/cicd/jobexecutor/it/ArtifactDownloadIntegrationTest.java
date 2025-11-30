@@ -28,7 +28,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
-import static org.mockito.Mockito.lenient;
 
 /**
  * Integration tests for artifact download functionality.
@@ -151,7 +150,7 @@ class ArtifactDownloadIntegrationTest {
                 when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
                 when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
                 when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
-                when(logContainerCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+                when(logContainerCmd.exec(any())).thenAnswer(invocation -> {
                         ResultCallback<Frame> callback = invocation.getArgument(0);
                         callback.onComplete();
                         return callback;
@@ -160,7 +159,7 @@ class ArtifactDownloadIntegrationTest {
                 when(dockerClient.inspectContainerCmd(anyString())).thenReturn(inspectContainerCmd);
                 lenient().when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
                 lenient().when(inspectResponse.getState()).thenReturn(containerState);
-                lenient().when(containerState.getExitCode()).thenReturn(0);
+                lenient().when(containerState.getExitCodeLong()).thenReturn(0L);
                 lenient().when(containerState.getStatus()).thenReturn("exited");
 
                 lenient().when(dockerClient.removeContainerCmd(anyString())).thenReturn(
@@ -285,7 +284,7 @@ class ArtifactDownloadIntegrationTest {
                 when(logContainerCmd.withStdErr(anyBoolean())).thenReturn(logContainerCmd);
                 when(logContainerCmd.withFollowStream(anyBoolean())).thenReturn(logContainerCmd);
                 when(logContainerCmd.withTimestamps(anyBoolean())).thenReturn(logContainerCmd);
-                when(logContainerCmd.exec(any(ResultCallback.class))).thenAnswer(invocation -> {
+                when(logContainerCmd.exec(any())).thenAnswer(invocation -> {
                         ResultCallback<Frame> callback = invocation.getArgument(0);
                         callback.onComplete();
                         return callback;
@@ -294,7 +293,7 @@ class ArtifactDownloadIntegrationTest {
                 when(dockerClient.inspectContainerCmd(anyString())).thenReturn(inspectContainerCmd);
                 lenient().when(inspectContainerCmd.exec()).thenReturn(inspectResponse);
                 lenient().when(inspectResponse.getState()).thenReturn(containerState);
-                lenient().when(containerState.getExitCode()).thenReturn(0);
+                lenient().when(containerState.getExitCodeLong()).thenReturn(0L);
                 lenient().when(containerState.getStatus()).thenReturn("exited");
 
                 lenient().when(dockerClient.removeContainerCmd(anyString())).thenReturn(

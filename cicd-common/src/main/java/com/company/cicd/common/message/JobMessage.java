@@ -14,7 +14,8 @@ import com.company.cicd.common.util.TimeUtil;
 
 /**
  * Message structure for job execution in RabbitMQ.
- * Contains all necessary information for Docker execution including metadata, dependencies, and execution context.
+ * Contains all necessary information for Docker execution including metadata,
+ * dependencies, and execution context.
  */
 public class JobMessage {
 
@@ -108,11 +109,11 @@ public class JobMessage {
     /**
      * Constructor for creating a job message.
      *
-     * @param jobId the unique job identifier
-     * @param executionId the pipeline execution identifier
+     * @param jobId        the unique job identifier
+     * @param executionId  the pipeline execution identifier
      * @param pipelineName the name of the pipeline
-     * @param stage the stage this job belongs to
-     * @param job the job execution details
+     * @param stage        the stage this job belongs to
+     * @param job          the job execution details
      */
     public JobMessage(String jobId, String executionId, String pipelineName, String stage, ExecutionJob job) {
         this();
@@ -135,23 +136,23 @@ public class JobMessage {
     /**
      * Constructor for creating a job message with all parameters.
      *
-     * @param jobId the unique job identifier
-     * @param jobName the name of the job
-     * @param stage the stage this job belongs to
-     * @param pipelineName the name of the pipeline
-     * @param image the Docker image to use
-     * @param script the script commands to execute
-     * @param needs the list of job dependencies
+     * @param jobId            the unique job identifier
+     * @param jobName          the name of the job
+     * @param stage            the stage this job belongs to
+     * @param pipelineName     the name of the pipeline
+     * @param image            the Docker image to use
+     * @param script           the script commands to execute
+     * @param needs            the list of job dependencies
      * @param workingDirectory the working directory
-     * @param volumeMounts the volume mounts
-     * @param executionId the pipeline execution identifier
-     * @param runNumber the pipeline run number
-     * @param branch the git branch
-     * @param commit the git commit
+     * @param volumeMounts     the volume mounts
+     * @param executionId      the pipeline execution identifier
+     * @param runNumber        the pipeline run number
+     * @param branch           the git branch
+     * @param commit           the git commit
      */
     public JobMessage(String jobId, String jobName, String stage, String pipelineName, String image,
-                     List<String> script, List<String> needs, String workingDirectory, Map<String, String> volumeMounts,
-                     String executionId, Integer runNumber, String branch, String commit) {
+            List<String> script, List<String> needs, String workingDirectory, Map<String, String> volumeMounts,
+            String executionId, Integer runNumber, String branch, String commit) {
         this();
         this.jobId = jobId;
         this.executionId = executionId;
@@ -167,7 +168,7 @@ public class JobMessage {
         }
         this.branch = branch;
         this.commit = commit;
-        
+
         // Create ExecutionJob from parameters
         this.job = new ExecutionJob(jobName, image, script, needs);
         // Create defensive copy to prevent external modification
@@ -609,14 +610,13 @@ public class JobMessage {
         if (this == o) {
             return true;
         }
-        boolean isNullOrDifferentClass = o == null || getClass() != o.getClass();
-        if (isNullOrDifferentClass) {
+        if (o == null || getClass() != o.getClass()) {
             return false;
         }
         JobMessage that = (JobMessage) o;
-        return Objects.equals(jobId, that.jobId) &&
-               Objects.equals(executionId, that.executionId) &&
-               Objects.equals(messageId, that.messageId);
+        return Objects.equals(this.jobId, that.jobId) &&
+                Objects.equals(this.executionId, that.executionId) &&
+                Objects.equals(this.messageId, that.messageId);
     }
 
     @Override
@@ -631,13 +631,13 @@ public class JobMessage {
             jobName = job.getName();
         }
         return "JobMessage{" +
-               "jobId='" + jobId + '\'' +
-               ", executionId='" + executionId + '\'' +
-               ", pipelineName='" + pipelineName + '\'' +
-               ", stage='" + stage + '\'' +
-               ", jobName='" + jobName + '\'' +
-               ", timestamp=" + timestamp +
-               ", retryCount=" + retryCount +
-               '}';
+                "jobId='" + jobId + '\'' +
+                ", executionId='" + executionId + '\'' +
+                ", pipelineName='" + pipelineName + '\'' +
+                ", stage='" + stage + '\'' +
+                ", jobName='" + jobName + '\'' +
+                ", timestamp=" + timestamp +
+                ", retryCount=" + retryCount +
+                '}';
     }
 }

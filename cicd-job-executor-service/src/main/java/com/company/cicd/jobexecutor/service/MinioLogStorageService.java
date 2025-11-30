@@ -324,17 +324,6 @@ public class MinioLogStorageService {
     }
 
     /**
-     * Builds the full MINIO URL for the log location (backward compatibility).
-     * Defaults to stdout.log.
-     * 
-     * @param logPathPrefix the log path prefix (e.g., "logs/pipeline/1/stage/job/")
-     * @return the full MINIO URL pointing to stdout.log
-     */
-    private String buildFullLogUrl(String logPathPrefix) {
-        return buildFullLogUrl(logPathPrefix, "stdout.log");
-    }
-
-    /**
      * Gets the run number from a job execution by traversing the relationship
      * chain.
      * JobExecution -> StageExecution -> PipelineExecution -> runNo
@@ -383,7 +372,7 @@ public class MinioLogStorageService {
     /**
      * Uploads artifacts to MINIO and updates the database with artifact URLs.
      * 
-     * @param jobId the job ID
+     * @param jobId     the job ID
      * @param artifacts list of artifact files to upload
      * @return list of artifact URLs, or empty list if upload fails
      */
@@ -424,16 +413,16 @@ public class MinioLogStorageService {
     /**
      * Uploads artifacts to MINIO and updates the database with artifact URLs.
      * 
-     * @param jobId the job ID
+     * @param jobId        the job ID
      * @param pipelineName the pipeline name
-     * @param runNo the pipeline run number
-     * @param stageName the stage name
-     * @param jobName the job name
-     * @param artifacts list of artifact files to upload
+     * @param runNo        the pipeline run number
+     * @param stageName    the stage name
+     * @param jobName      the job name
+     * @param artifacts    list of artifact files to upload
      * @return list of artifact URLs
      */
     public List<String> uploadArtifacts(String jobId, String pipelineName, Integer runNo,
-                                        String stageName, String jobName, List<ArtifactFile> artifacts) {
+            String stageName, String jobName, List<ArtifactFile> artifacts) {
         if (jobId == null || jobId.isEmpty()) {
             logger.warn("Cannot upload artifacts: jobId is null or empty");
             return new ArrayList<>();
@@ -444,12 +433,13 @@ public class MinioLogStorageService {
             return new ArrayList<>();
         }
 
-        // Build artifact path prefix: artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/
+        // Build artifact path prefix:
+        // artifacts/{pipelineName}/{runNo}/{stageName}/{jobName}/
         String artifactPathPrefix = String.format("artifacts/%s/%d/%s/%s/",
                 sanitizePath(pipelineName), runNo,
                 sanitizePath(stageName), sanitizePath(jobName));
 
-        logger.info("Uploading {} artifacts for jobId: {} to MINIO path: {}", 
+        logger.info("Uploading {} artifacts for jobId: {} to MINIO path: {}",
                 artifacts.size(), jobId, artifactPathPrefix);
 
         List<String> artifactUrls = new ArrayList<>();
@@ -460,7 +450,7 @@ public class MinioLogStorageService {
                     // Extract relative path from container path
                     String containerPath = artifact.getPath();
                     String relativePath = extractRelativePath(containerPath);
-                    
+
                     // Build MINIO object path
                     String objectPath = artifactPathPrefix + sanitizeArtifactPath(relativePath);
 
@@ -473,7 +463,7 @@ public class MinioLogStorageService {
 
                     logger.debug("Successfully uploaded artifact: {} to {}", relativePath, objectPath);
                 } catch (Exception e) {
-                    logger.warn("Failed to upload artifact {} for jobId {}: {}", 
+                    logger.warn("Failed to upload artifact {} for jobId {}: {}",
                             artifact.getPath(), jobId, e.getMessage());
                     // Continue with other artifacts even if one fails
                 }
@@ -483,17 +473,17 @@ public class MinioLogStorageService {
             if (!artifactUrls.isEmpty()) {
                 try {
                     updateDatabaseArtifactUrls(jobId, artifactUrls);
-                    logger.info("Successfully updated database with {} artifact URLs for jobId: {}", 
+                    logger.info("Successfully updated database with {} artifact URLs for jobId: {}",
                             artifactUrls.size(), jobId);
                 } catch (Exception e) {
-                    logger.error("Failed to update database with artifact URLs for jobId: {}: {}", 
+                    logger.error("Failed to update database with artifact URLs for jobId: {}: {}",
                             jobId, e.getMessage(), e);
                     // Artifacts are uploaded but database update failed
                 }
             }
 
         } catch (Exception e) {
-            logger.error("Failed to upload artifacts to MINIO for jobId: {}: {}", 
+            logger.error("Failed to upload artifacts to MINIO for jobId: {}: {}",
                     jobId, e.getMessage(), e);
             // Don't throw exception - artifact upload failure shouldn't block job execution
         }
@@ -505,7 +495,7 @@ public class MinioLogStorageService {
      * Uploads an artifact file to MINIO.
      * 
      * @param objectPath the MINIO object path
-     * @param content the file content as bytes
+     * @param content    the file content as bytes
      * @throws Exception if upload fails
      */
     private void uploadArtifactToMinio(String objectPath, byte[] content) throws Exception {
@@ -521,8 +511,7 @@ public class MinioLogStorageService {
                             .object(objectPath)
                             .stream(inputStream, content.length, -1)
                             .contentType(contentType)
-                            .build()
-            );
+                            .build());
 
             logger.debug("Successfully uploaded artifact to MINIO: {}", objectPath);
         } catch (MinioException e) {
@@ -574,7 +563,7 @@ public class MinioLogStorageService {
         }
 
         // Remove common working directory prefixes
-        String[] prefixes = {"/workspace/", "/workspace", "/tmp/", "/tmp"};
+        String[] prefixes = { "/workspace/", "/workspace", "/tmp/", "/tmp" };
         for (String prefix : prefixes) {
             if (containerPath.startsWith(prefix)) {
                 return containerPath.substring(prefix.length());
@@ -611,7 +600,7 @@ public class MinioLogStorageService {
     private String buildArtifactUrl(String artifactPathPrefix, String relativePath) {
         String sanitizedPath = sanitizeArtifactPath(relativePath);
         String objectPath = artifactPathPrefix + sanitizedPath;
-        
+
         // Build full URL using public endpoint
         return String.format("%s/%s/%s", minioPublicEndpoint, bucketName, objectPath);
     }
@@ -619,7 +608,7 @@ public class MinioLogStorageService {
     /**
      * Updates the job_executions table with artifact URLs.
      * 
-     * @param jobId the job ID
+     * @param jobId        the job ID
      * @param artifactUrls the list of artifact URLs
      */
     @Transactional
@@ -639,7 +628,7 @@ public class MinioLogStorageService {
             jobExecutionRepository.save(jobExecution);
             logger.debug("Updated artifact URLs for jobId: {} with {} URLs", jobId, artifactUrls.size());
         } catch (Exception e) {
-            logger.error("Failed to update artifact URLs in database for jobId: {}: {}", 
+            logger.error("Failed to update artifact URLs in database for jobId: {}: {}",
                     jobId, e.getMessage(), e);
             throw e;
         }
