@@ -214,6 +214,11 @@ public class MinioLogStorageService {
         return false;
     }
 
+    // MINIO upload retry constants
+    private static final int MAX_UPLOAD_RETRIES = 3;
+    private static final long INITIAL_RETRY_DELAY_MS = 1000L; // 1 second
+    private static final int EXPONENTIAL_BACKOFF_MULTIPLIER = 2;
+
     /**
      * Uploads content to MINIO at the specified path.
      * Retries up to 3 times if time synchronization error occurs.
@@ -223,8 +228,8 @@ public class MinioLogStorageService {
      * @throws Exception if upload fails after retries
      */
     private void uploadToMinio(String objectPath, String content) throws Exception {
-        int maxRetries = 3;
-        long retryDelayMs = 1000; // 1 second delay between retries
+        int maxRetries = MAX_UPLOAD_RETRIES;
+        long retryDelayMs = INITIAL_RETRY_DELAY_MS;
 
         for (int attempt = 1; attempt <= maxRetries; attempt++) {
             try {
@@ -252,7 +257,7 @@ public class MinioLogStorageService {
                             attempt, maxRetries, errorMsg, retryDelayMs);
                     try {
                         Thread.sleep(retryDelayMs);
-                        retryDelayMs *= 2; // Exponential backoff
+                        retryDelayMs *= EXPONENTIAL_BACKOFF_MULTIPLIER; // Exponential backoff
                     } catch (InterruptedException ie) {
                         Thread.currentThread().interrupt();
                         throw new Exception("Upload interrupted during retry", ie);
