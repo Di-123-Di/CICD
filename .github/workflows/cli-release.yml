@@ -100,58 +100,94 @@ jobs:
             release/*.tar.gz
             release/*.zip
           
-      - name: Upload CLI to GitHub Release (tag push)
+      - name: Check if release exists
         if: startsWith(github.ref, 'refs/tags/')
+        id: check-release
+        run: |
+          TAG="${{ steps.version.outputs.version }}"
+          # Use GitHub API to check if release exists (more reliable than gh CLI)
+          if curl -s -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+            "https://api.github.com/repos/${{ github.repository }}/releases/tags/${TAG}" \
+            | grep -q '"id"'; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+            echo "Release ${TAG} already exists, will only upload files"
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+            echo "Release ${TAG} does not exist, will create new release"
+          fi
+          
+      - name: Prepare release body
+        if: startsWith(github.ref, 'refs/tags/') && steps.check-release.outputs.exists == 'false'
+        id: release-body
+        run: |
+          cat > /tmp/release-body.md << 'EOF'
+          ## CI/CD CLI Release ${{ steps.version.outputs.version }}
+          
+          ### 📦 Installation
+          
+          **Download and install:**
+          ```bash
+          # Download CLI
+          curl -L https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/cicd-cli-${{ steps.version.outputs.version }}.tar.gz -o cicd-cli.tar.gz
+          tar -xzf cicd-cli.tar.gz
+          
+          # Make executable and add to PATH
+          chmod +x cicd-cli.jar
+          sudo mv cicd-cli.jar /usr/local/bin/cicd
+          # Or: mv cicd-cli.jar ~/.local/bin/cicd
+          ```
+          
+          **Or use directly:**
+          ```bash
+          java -jar cicd-cli.jar verify .pipelines/pipeline.yaml
+          ```
+          
+          ### 📝 Changes in this Release
+          
+          ${{ steps.changelog.outputs.changelog }}
+          
+          ---
+          
+          **Full Changelog**: ${{ steps.changelog.outputs.compare_url }}
+          EOF
+          echo "body_path=/tmp/release-body.md" >> $GITHUB_OUTPUT
+          
+      - name: Upload CLI to GitHub Release (tag push - new release)
+        if: startsWith(github.ref, 'refs/tags/') && steps.check-release.outputs.exists == 'false'
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ steps.version.outputs.version }}
           files: |
             release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
             release/cicd-cli-${{ steps.version.outputs.version }}.zip
+          body_path: ${{ steps.release-body.outputs.body_path }}
           generate_release_notes: false
           draft: false
           prerelease: false
-          # Only set body if release doesn't exist (creates new release)
-          # If release already exists, this won't overwrite the existing body
-          body: |
-            ## CI/CD CLI Release ${{ steps.version.outputs.version }}
-            
-            ### 📦 Installation
-            
-            **Download and install:**
-            ```bash
-            # Download CLI
-            curl -L https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.version }}/cicd-cli-${{ steps.version.outputs.version }}.tar.gz -o cicd-cli.tar.gz
-            tar -xzf cicd-cli.tar.gz
-            
-            # Make executable and add to PATH
-            chmod +x cicd-cli.jar
-            sudo mv cicd-cli.jar /usr/local/bin/cicd
-            # Or: mv cicd-cli.jar ~/.local/bin/cicd
-            ```
-            
-            **Or use directly:**
-            ```bash
-            java -jar cicd-cli.jar verify .pipelines/pipeline.yaml
-            ```
-            
-            ### 📝 Changes in this Release
-            
-            ${{ steps.changelog.outputs.changelog }}
-            
-            ---
-            
-            **Full Changelog**: ${{ steps.changelog.outputs.compare_url }}
-            
+          fail_on_unmatched_files: false
+          
+      - name: Upload CLI to GitHub Release (tag push - existing release)
+        if: startsWith(github.ref, 'refs/tags/') && steps.check-release.outputs.exists == 'true'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          files: |
+            release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
+            release/cicd-cli-${{ steps.version.outputs.version }}.zip
+          # Don't set body_path - this avoids trying to fetch/update existing release
+          # Only upload files to existing release
+          generate_release_notes: false
+          fail_on_unmatched_files: false
+          
       - name: Upload CLI to GitHub Release (manual release creation)
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: ${{ steps.version.outputs.version }}
+          tag_name: ${{ github.event.release.tag_name }}
           files: |
             release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
             release/cicd-cli-${{ steps.version.outputs.version }}.zip
           # Don't set body - this preserves user's existing release notes
-          # Default behavior: if release exists, only add files, don't update body
           generate_release_notes: false
+          fail_on_unmatched_files: false
 
