@@ -8,6 +8,9 @@ on:
     types: [created]
   workflow_dispatch:
 
+permissions:
+  contents: write  # Required to create/update releases and upload assets
+
 jobs:
   build-and-release:
     name: Build CLI and Create Release
@@ -16,6 +19,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Fetch all history for tags and changelog
         
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -46,6 +51,37 @@ jobs:
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "CLI version: $VERSION"
           
+      - name: Generate changelog
+        id: changelog
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          CURRENT_TAG="${{ steps.version.outputs.version }}"
+          
+          # Get previous tag (skip current tag)
+          PREV_TAG=$(git tag --sort=-version:refname | grep -v "^${CURRENT_TAG}$" | head -n 1 || echo "")
+          
+          if [ -z "$PREV_TAG" ]; then
+            # First release - get all commits (limit to last 50)
+            CHANGELOG=$(git log --pretty=format:"- %s (%h)" --no-merges -50)
+            COMPARE_URL="https://github.com/${{ github.repository }}/releases/tag/${CURRENT_TAG}"
+          else
+            # Get commits since previous tag
+            CHANGELOG=$(git log ${PREV_TAG}..HEAD --pretty=format:"- %s (%h)" --no-merges)
+            COMPARE_URL="https://github.com/${{ github.repository }}/compare/${PREV_TAG}...${CURRENT_TAG}"
+          fi
+          
+          if [ -z "$CHANGELOG" ]; then
+            CHANGELOG="- No changes found"
+          fi
+          
+          # Store changelog and compare URL
+          {
+            echo "changelog<<EOF"
+            echo "$CHANGELOG"
+            echo "EOF"
+            echo "compare_url=$COMPARE_URL" >> $GITHUB_OUTPUT
+          } >> $GITHUB_OUTPUT
+          
       - name: Create release archive
         run: |
           mkdir -p release
@@ -64,17 +100,23 @@ jobs:
             release/*.tar.gz
             release/*.zip
           
-      - name: Create GitHub Release (if tag)
+      - name: Upload CLI to GitHub Release (tag push)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
         with:
+          tag_name: ${{ steps.version.outputs.version }}
           files: |
             release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
             release/cicd-cli-${{ steps.version.outputs.version }}.zip
+          generate_release_notes: false
+          draft: false
+          prerelease: false
+          # Only set body if release doesn't exist (creates new release)
+          # If release already exists, this won't overwrite the existing body
           body: |
             ## CI/CD CLI Release ${{ steps.version.outputs.version }}
             
-            ### Installation
+            ### 📦 Installation
             
             **Download and install:**
             ```bash
@@ -93,10 +135,23 @@ jobs:
             java -jar cicd-cli.jar verify .pipelines/pipeline.yaml
             ```
             
-            ### What's New
-            - Pre-built CLI JAR - no Maven build required!
-            - Ready to use out of the box
+            ### 📝 Changes in this Release
             
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            ${{ steps.changelog.outputs.changelog }}
+            
+            ---
+            
+            **Full Changelog**: ${{ steps.changelog.outputs.compare_url }}
+            
+      - name: Upload CLI to GitHub Release (manual release creation)
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ steps.version.outputs.version }}
+          files: |
+            release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
+            release/cicd-cli-${{ steps.version.outputs.version }}.zip
+          # Don't set body - this preserves user's existing release notes
+          # Default behavior: if release exists, only add files, don't update body
+          generate_release_notes: false
 
