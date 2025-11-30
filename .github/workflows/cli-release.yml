@@ -21,7 +21,21 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0  # Fetch all history for tags and changelog
-        
+          
+      - name: Set up GitHub CLI
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
+        run: |
+          # GitHub CLI is usually pre-installed on GitHub Actions runners
+          # If not, install it
+          if ! command -v gh &> /dev/null; then
+            curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+            sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
+            echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+            sudo apt update
+            sudo apt install gh -y
+          fi
+          gh --version
+          
       - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
@@ -168,26 +182,29 @@ jobs:
           
       - name: Upload CLI to GitHub Release (tag push - existing release)
         if: startsWith(github.ref, 'refs/tags/') && steps.check-release.outputs.exists == 'true'
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ steps.version.outputs.version }}
-          files: |
-            release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
-            release/cicd-cli-${{ steps.version.outputs.version }}.zip
-          # Don't set body_path - this avoids trying to fetch/update existing release
-          # Only upload files to existing release
-          generate_release_notes: false
-          fail_on_unmatched_files: false
+        run: |
+          TAG="${{ steps.version.outputs.version }}"
+          echo "Uploading files to existing release ${TAG}..."
+          
+          # Upload files using GitHub CLI (more reliable for existing releases)
+          gh release upload "${TAG}" \
+            "release/cicd-cli-${TAG}.tar.gz" \
+            "release/cicd-cli-${TAG}.zip" \
+            --clobber || echo "Warning: Some files may already exist"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           
       - name: Upload CLI to GitHub Release (manual release creation)
         if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: ${{ github.event.release.tag_name }}
-          files: |
-            release/cicd-cli-${{ steps.version.outputs.version }}.tar.gz
-            release/cicd-cli-${{ steps.version.outputs.version }}.zip
-          # Don't set body - this preserves user's existing release notes
-          generate_release_notes: false
-          fail_on_unmatched_files: false
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          echo "Uploading files to release ${TAG}..."
+          
+          # Upload files using GitHub CLI
+          gh release upload "${TAG}" \
+            "release/cicd-cli-${TAG}.tar.gz" \
+            "release/cicd-cli-${TAG}.zip" \
+            --clobber || echo "Warning: Some files may already exist"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
