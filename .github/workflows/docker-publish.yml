@@ -12,6 +12,11 @@ on:
         description: 'Docker image version tag (will replace latest)'
         required: false
         default: 'latest'
+      build_arm64:
+        description: 'Build ARM64 architecture (slower, uses more time)'
+        required: false
+        type: boolean
+        default: true
 
 env:
   DOCKERHUB_USERNAME: linmengl28
@@ -59,20 +64,36 @@ jobs:
           username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           
-      - name: Determine image version
-        id: version
+      - name: Determine image version and platforms
+        id: config
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             VERSION="${{ github.event.inputs.version }}"
+            BUILD_ARM64="${{ github.event.inputs.build_arm64 }}"
           elif [ "${{ github.event_name }}" = "release" ]; then
             VERSION="${{ github.event.release.tag_name }}"
+            BUILD_ARM64="false"  # Default to amd64 only to save time (can be changed to true if needed)
           elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             VERSION="${GITHUB_REF#refs/tags/}"
+            BUILD_ARM64="false"  # Default to amd64 only to save time
           else
             VERSION="latest"
+            BUILD_ARM64="true"
           fi
+          
+          # Set platforms based on build_arm64 flag
+          if [ "$BUILD_ARM64" = "true" ]; then
+            PLATFORMS="linux/amd64,linux/arm64"
+            echo "Building multi-architecture images (amd64 + arm64)"
+          else
+            PLATFORMS="linux/amd64"
+            echo "Building single-architecture images (amd64 only) - saves ~50% time"
+          fi
+          
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "platforms=$PLATFORMS" >> $GITHUB_OUTPUT
           echo "Image version: $VERSION"
+          echo "Platforms: $PLATFORMS"
           echo "Note: This will replace the 'latest' tag on Docker Hub"
           
       - name: Build and push pipeline-service
@@ -81,7 +102,7 @@ jobs:
           context: ./cicd-pipeline-service
           file: ./cicd-pipeline-service/Dockerfile
           push: true
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ steps.config.outputs.platforms }}
           tags: |
             ${{ env.DOCKERHUB_USERNAME }}/${{ env.PIPELINE_SERVICE_IMAGE }}:latest
           cache-from: type=gha
@@ -93,7 +114,7 @@ jobs:
           context: ./cicd-job-executor-service
           file: ./cicd-job-executor-service/Dockerfile
           push: true
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ steps.config.outputs.platforms }}
           tags: |
             ${{ env.DOCKERHUB_USERNAME }}/${{ env.JOB_EXECUTOR_IMAGE }}:latest
           cache-from: type=gha
@@ -108,6 +129,8 @@ jobs:
           echo "### Images (latest tag - replaces previous):" >> $GITHUB_STEP_SUMMARY
           echo "- \`${{ env.DOCKERHUB_USERNAME }}/${{ env.PIPELINE_SERVICE_IMAGE }}:latest\`" >> $GITHUB_STEP_SUMMARY
           echo "- \`${{ env.DOCKERHUB_USERNAME }}/${{ env.JOB_EXECUTOR_IMAGE }}:latest\`" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Platforms:** ${{ steps.config.outputs.platforms }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Note:** The \`latest\` tag has been updated/replaced with this release." >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
