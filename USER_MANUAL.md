@@ -504,9 +504,7 @@ This is the **easiest method** for private repositories. You just need to clone 
 
 ### Step 1: Clone the Repository
 
-**Important**: This is a **private repository**, so you need authentication. Choose one method:
-
-#### HTTPS with Personal Access Token (Recommended - Easier)
+**Important**: This is a **private repository**, so you need authentication.
 
 1. **Create a GitHub Personal Access Token:**
    - Go to GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)
@@ -530,10 +528,9 @@ This is the **easiest method** for private repositories. You just need to clone 
    cd tb-cicd
    ```
 
-
 ### Step 2: Install CLI
 
-#### macOS Installation
+#### macOS
 
 ```bash
 # Run the install script (it will build and install automatically)
@@ -541,45 +538,17 @@ This is the **easiest method** for private repositories. You just need to clone 
 ```
 
 The install script will:
-1. ✅ Check Java installation
-2. ✅ Build the project using Maven (`./mvnw clean package`)
-3. ✅ Install the CLI to `~/.local/bin/cicd`
-4. ✅ Add to PATH automatically
+- ✅ Check Java installation
+- ✅ Build the project using Maven (`./mvnw clean package`)
+- ✅ Install the CLI to `~/.local/bin/cicd`
+- ✅ Add to PATH automatically
 
-**If the install script fails**, you can manually create the CLI command:
-
+**Verify installation:**
 ```bash
-# Build the project first
-./mvnw clean install -DskipTests
-
-# Get the project directory (run this from the project root)
-PROJECT_DIR=$(pwd)
-
-# Create the CLI command manually
-mkdir -p ~/.local/bin
-cat > ~/.local/bin/cicd << EOF
-#!/bin/bash
-exec java -jar "${PROJECT_DIR}/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar" "\$@"
-EOF
-chmod +x ~/.local/bin/cicd
-
-# Add to PATH
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-source ~/.zshrc
+cicd --help
 ```
 
-**Or use a simple one-liner alias** (run from project root directory):
-```bash
-# Replace /path/to/tb-cicd with your actual project path
-echo 'alias cicd="java -jar /path/to/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar"' >> ~/.zshrc && source ~/.zshrc
-```
-
-**Or even simpler - direct one-liner** (run from project root):
-```bash
-echo "alias cicd='java -jar $(pwd)/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar'" >> ~/.zshrc && source ~/.zshrc
-```
-
-#### Linux VM Installation
+#### Linux
 
 ```bash
 # Run the install script (it will build and install automatically)
@@ -587,50 +556,35 @@ sudo ./install.sh
 ```
 
 The install script will:
-1. ✅ Check Java installation
-2. ✅ Build the project using Maven (`./mvnw clean package`)
-3. ✅ Install the CLI to `/usr/local/bin/cicd`
-4. ✅ Add to PATH automatically
-
-**If the install script fails**, you can manually create the CLI command:
-
-```bash
-# Build the project first
-./mvnw clean install -DskipTests
-
-# Get the project directory (run this from the project root)
-PROJECT_DIR=$(pwd)
-
-# Create the CLI command manually (no sudo needed for user directory)
-mkdir -p ~/.local/bin
-cat > ~/.local/bin/cicd << EOF
-#!/bin/bash
-exec java -jar "${PROJECT_DIR}/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar" "\$@"
-EOF
-chmod +x ~/.local/bin/cicd
-
-# Add to PATH
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-source ~/.bashrc
-```
-
-**Or use a simple one-liner alias** (run from project root directory):
-```bash
-# Replace /path/to/tb-cicd with your actual project path
-echo 'alias cicd="java -jar /path/to/tb-cicd/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar"' >> ~/.bashrc && source ~/.bashrc
-```
-
-**Or even simpler - direct one-liner** (run from project root):
-```bash
-echo "alias cicd='java -jar $(pwd)/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar'" >> ~/.bashrc && source ~/.bashrc
-```
+- ✅ Check Java installation
+- ✅ Build the project using Maven (`./mvnw clean package`)
+- ✅ Install the CLI to `/usr/local/bin/cicd`
+- ✅ Add to PATH automatically
 
 **Verify installation:**
 ```bash
 cicd --help
 ```
 
-✅ **Done!** This method is simpler because you don't need to deal with GitHub API tokens or asset IDs.
+**Note**: If the install script fails, you can build manually:
+```bash
+# Build the project
+./mvnw clean install -DskipTests
+
+# Create CLI command (macOS/Linux)
+mkdir -p ~/.local/bin
+cat > ~/.local/bin/cicd << EOF
+#!/bin/bash
+exec java -jar "$(pwd)/cicd-cli/target/cicd-cli-1.0.0-SNAPSHOT.jar" "\$@"
+EOF
+chmod +x ~/.local/bin/cicd
+
+# Add to PATH
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc  # macOS
+# or
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc  # Linux
+source ~/.zshrc  # or source ~/.bashrc
+```
 
 ---
 
@@ -638,31 +592,92 @@ cicd --help
 
 If you prefer to download a pre-built JAR without building from source:
 
-### Step 1: Download from GitHub Releases Page
+### Method 1: Use Installation Script (Recommended)
 
-1. **Go to the Releases page:**
-   - Open: https://github.com/CS7580-SEA-2025/tb-cicd/releases
-   - You'll need to be logged in to GitHub and have access to this private repository
+**This is the easiest way to install from GitHub Releases:**
 
-2. **Find the latest release:**
-   - Look for the latest release (e.g., `v0.2.0`)
-   - Click on the release tag to view details
+#### Step 1: Get GitHub Personal Access Token
 
-3. **Download the CLI archive:**
-   - In the "Assets" section, find `cicd-cli-v0.2.0.tar.gz` (or the latest version)
-   - Click to download the file
-   - Save it to your Downloads folder or any convenient location
+1. Go to GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)
+2. Generate a new token with **`repo`** scope (Full control of private repositories)
+3. Copy the token
 
-### Step 2: Extract and Install (macOS)
+#### Step 2: Run Installation Script
 
 ```bash
-# Navigate to where you downloaded the file (e.g., ~/Downloads)
+# Clone the repository first (if you haven't)
+git clone https://YOUR_TOKEN@github.com/CS7580-SEA-2025/tb-cicd.git
+cd tb-cicd
+
+# Run the installation script
+# Option 1: Pass token as argument
+./scripts/install-cli-from-release.sh latest YOUR_GITHUB_TOKEN
+
+# Option 2: Set token as environment variable
+export GITHUB_TOKEN=your_token
+./scripts/install-cli-from-release.sh
+
+# Or specify a version
+./scripts/install-cli-from-release.sh v0.2.0 YOUR_GITHUB_TOKEN
+```
+
+The script will:
+- ✅ Check Java installation (requires Java 21+)
+- ✅ Download the latest CLI from GitHub Releases (or specified version)
+- ✅ Install CLI to `~/.local/bin/cicd`
+- ✅ Add to PATH automatically (`~/.zshrc` for macOS, `~/.bashrc` for Linux)
+- ✅ Create wrapper script for easy usage
+
+#### Step 3: Verify Installation
+
+```bash
+# Reload your shell configuration
+source ~/.zshrc  # macOS
+# or
+source ~/.bashrc  # Linux
+
+# Verify installation
+cicd --help
+```
+
+**Note**: The script works on both macOS and Linux. It automatically tries both tar.gz and zip formats.
+
+---
+
+### Method 2: Manual Download and Install
+
+If you prefer to download and install manually:
+
+#### Step 1: Download from GitHub Releases
+
+1. Go to: https://github.com/CS7580-SEA-2025/tb-cicd/releases
+2. Find the latest release (e.g., `v0.2.0`)
+3. Download either:
+   - `cicd-cli-v0.2.0.tar.gz` (tar.gz format)
+   - `cicd-cli-v0.2.0.zip` (zip format)
+4. Save to your Downloads folder
+
+#### Step 2: Extract and Install
+
+**Extract the archive:**
+
+**For tar.gz format:**
+```bash
 cd ~/Downloads
-
-# Extract the archive
 tar -xzf cicd-cli-v0.2.0.tar.gz
+```
 
-# Install
+**For zip format:**
+```bash
+cd ~/Downloads
+unzip cicd-cli-v0.2.0.zip
+```
+
+**Install CLI:**
+
+**macOS:**
+```bash
+# Install CLI
 mkdir -p ~/.local/bin
 mv cicd-cli.jar ~/.local/bin/
 chmod +x ~/.local/bin/cicd-cli.jar
@@ -682,16 +697,9 @@ source ~/.zshrc
 cicd --help
 ```
 
-### Step 2: Extract and Install (Linux VM)
-
+**Linux:**
 ```bash
-# Navigate to where you downloaded the file (e.g., ~/Downloads)
-cd ~/Downloads
-
-# Extract the archive
-tar -xzf cicd-cli-v0.2.0.tar.gz
-
-# Install
+# Install CLI
 mkdir -p ~/.local/bin
 mv cicd-cli.jar ~/.local/bin/
 chmod +x ~/.local/bin/cicd-cli.jar
@@ -727,6 +735,17 @@ cicd --help
 - You don't want to build from source
 - You want a specific release version
 - You're not a developer and just need the CLI
+
+**Within Option B, we recommend Method 1 (Use Installation Script)** because:
+- ✅ Automatic download and installation
+- ✅ Works on both macOS and Linux
+- ✅ Handles PATH configuration automatically
+- ✅ No manual steps required
+
+**Method 2 (Manual Download)** is useful if:
+- You want more control over the installation process
+- The installation script doesn't work for your environment
+- You prefer to download files manually
 
 ✅ **CLI installation complete!**
 

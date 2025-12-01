@@ -71,9 +71,8 @@ Our system consists of two specialized services, each with specific responsibili
 - **Functions**: YAML parsing, validation, dependency resolution, job queuing, report generation
 - **Connections**: PostgreSQL, RabbitMQ
 - **Deployment**: 
-  - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-pipeline-service:latest`)
+  - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-pipeline-service:latest`) or local image
   - **Local (Development)**: Standalone JAR
-  - **Docker Compose (Alternative)**: Using Docker Hub images
 
 #### **Job Executor Service**
 - **Purpose**: Job execution and Docker container management
@@ -81,9 +80,8 @@ Our system consists of two specialized services, each with specific responsibili
 - **Functions**: Job execution from queue, Docker container orchestration, result collection, log storage
 - **Connections**: RabbitMQ, PostgreSQL, Docker Engine (DinD sidecar), MINIO (log storage)
 - **Deployment**: 
-  - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-job-executor-service:latest`) with DinD sidecar
+  - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-job-executor-service:latest`) or local image with DinD sidecar
   - **Local (Development)**: Standalone JAR or Docker container
-  - **Docker Compose (Alternative)**: Using Docker Hub images
 
 ### Programming Language
 - **Java 21 (LTS)**
@@ -343,28 +341,16 @@ The CI/CD system uses GitHub Actions for automated testing, building, and deploy
 - **Prerequisites**: Minikube, kubectl, Docker, PostgreSQL (local), RabbitMQ (local)
 - **Deployment**: `make k8s-up-dockerhub`
 - **Services**:
-  - **Pipeline Service**: Deployed as Kubernetes Deployment using Docker Hub image
-  - **Job Executor Service**: Deployed as Kubernetes Deployment with DinD sidecar
+  - **Pipeline Service**: Deployed as Kubernetes Deployment using Docker Hub image or local image
+  - **Job Executor Service**: Deployed as Kubernetes Deployment with DinD sidecar using Docker Hub image or local image
   - **External Services**: PostgreSQL and RabbitMQ run locally, exposed via Kubernetes Endpoints
 - **Benefits**:
   - Production-like environment
   - Scalable and resource-efficient
-  - Fast deployment (no image build required, uses Docker Hub)
+  - Fast deployment with Docker Hub images (no build required) or use local images for development
   - Isolated job execution with DinD
 
-### Option 2: Docker Compose Deployment (Alternative)
-
-**Simpler deployment for quick testing:**
-
-- **Prerequisites**: Docker, Docker Compose, PostgreSQL (local), RabbitMQ (local)
-- **Deployment**: `docker compose -f docker-compose.dockerhub.yml up -d`
-- **Services**: Both services run as Docker containers using Docker Hub images
-- **Benefits**:
-  - No Kubernetes required
-  - Quick setup for testing
-  - Same Docker Hub images as K8s deployment
-
-### Option 3: Local Development (Build from Source)
+### Option 2: Local Development (Build from Source)
 
 **For development and debugging:**
 
@@ -379,22 +365,30 @@ The CI/CD system uses GitHub Actions for automated testing, building, and deploy
 
 ### CLI Installation
 
-**Option A: From GitHub Releases (Recommended - No Build Required)**
-- Download pre-built CLI from GitHub Releases
-- No Maven or Java build tools required
-- Script: `./scripts/install-cli-from-release.sh`
-
-**Option B: Build from Source**
+**Option A: Build from Source (Recommended)**
 - Requires Java 21 and Maven
-- Scripts: `./install-macos.sh` (macOS) or `sudo ./install.sh` (Linux)
+- Scripts: 
+  - `./install-macos.sh` (macOS)
+  - `sudo ./install.sh` (Linux)
+- Builds CLI from source code and installs to `~/.local/bin/cicd`
+
+**Option B: Install from GitHub Releases (If Available)**
+- Requires Java 21 (no Maven required)
+- **Method 1: Use installation script** (Recommended)
+  - Cross-platform script: `./scripts/install-cli-from-release.sh`
+  - Works on both macOS and Linux
+  - Automatically downloads and installs pre-built CLI from GitHub Releases
+- **Method 2: Manual download**
+  - Download CLI archive from GitHub Releases page
+  - Extract and install manually (see USER_MANUAL.md for details)
 
 ### Service Deployment Summary
 
-| Component | K8s Deployment | Docker Compose | Local Development |
-|-----------|---------------|---------------|-------------------|
-| **Pipeline Service** | Docker Hub image | Docker Hub image | Standalone JAR |
-| **Job Executor Service** | Docker Hub image + DinD | Docker Hub image | Standalone JAR or Docker |
-| **Database** | Local (via Endpoints) | Local (host.docker.internal) | Local |
-| **RabbitMQ** | Local (via Endpoints) | Local (host.docker.internal) | Local |
-| **MINIO** | Local (optional) | Local (optional) | Local (optional) |
-| **Build Required** | ❌ No | ❌ No | ✅ Yes |
+| Component | K8s Deployment | Local Development |
+|-----------|---------------|-------------------|
+| **Pipeline Service** | Docker Hub image or Local image | Standalone JAR |
+| **Job Executor Service** | Docker Hub image or Local image + DinD | Standalone JAR or Docker |
+| **Database** | Local (via Endpoints) | Local |
+| **RabbitMQ** | Local (via Endpoints) | Local |
+| **MINIO** | Local (optional) | Local (optional) |
+| **Build Required** | ❌ No (Docker Hub) or ✅ Yes (Local image) | ✅ Yes |
