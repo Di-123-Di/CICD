@@ -10,16 +10,22 @@ The CI/CD CLI is a command-line interface for validating, planning, and executin
 
 ## Installation
 
-The CLI is distributed as a JAR file. Run it using:
+See [USER_MANUAL.md](USER_MANUAL.md) for detailed installation instructions.
+
+**Quick Install (after cloning the repository):**
 
 ```bash
-java -jar cicd-cli.jar <command> [options]
+# macOS
+./install-macos.sh
+
+# Linux
+sudo ./install.sh
 ```
 
-Or create an alias:
+After installation, you can run commands using:
 
 ```bash
-alias cicd='java -jar /path/to/cicd-cli.jar'
+cicd <command> [options]
 ```
 
 ---
@@ -77,19 +83,24 @@ cicd verify .pipelines/
 cicd verify .pipelines/ci.yaml -v
 ```
 
+**Output:**
+
+On success:
+```
+✓ Pipeline configuration is valid
+```
+
+On failure (validation errors in format `<filename>:<line>:<column>: <message>`):
+```
+.pipelines/ci.yaml:15:3: job 'test' references unknown stage 'testing'
+```
+
 **Exit Codes:**
 
 | Code | Description |
 |------|-------------|
 | 0 | Validation successful |
 | 1 | Validation failed (errors found) |
-
-**Error Format:**
-
-Validation errors are output in the format:
-```
-<filename>:<line>:<column>: <message>
-```
 
 ---
 
@@ -132,7 +143,18 @@ cicd dryrun .pipelines/ci.yaml -v
 
 **Output:**
 
-The execution plan is output in YAML format, showing:
+The execution plan is output in YAML format:
+
+```yaml
+Execution Plan:
+- Stage: build
+  - Job: compile (no dependencies)
+  - Job: package (depends on: compile)
+- Stage: test
+  - Job: unit-test (depends on: package)
+```
+
+Shows:
 - Pipeline name and description
 - Stages in execution order
 - Jobs within each stage with their images and scripts
@@ -170,13 +192,15 @@ cicd run (--name <name> | --file <path>) [options]
 
 **Note:** Exactly one of `--name` or `--file` must be specified.
 
+**Note:** When using `--name`, the pipeline name must match the `name` field in your pipeline YAML file (e.g., `pipeline.name: my-pipeline`).
+
 **Examples:**
 
 ```bash
 # Run pipeline by file path
 cicd run --file .pipelines/ci.yaml
 
-# Run pipeline by name
+# Run pipeline by name (must match pipeline.name in YAML)
 cicd run --name my-pipeline
 
 # Run with branch validation
@@ -184,6 +208,9 @@ cicd run --file .pipelines/ci.yaml --branch main
 
 # Run with commit validation
 cicd run --file .pipelines/ci.yaml --commit abc1234
+
+# Run with both branch and commit validation
+cicd run --file .pipelines/ci.yaml --branch main --commit abc1234
 
 # Verbose output
 cicd run --file .pipelines/ci.yaml -v
@@ -270,16 +297,32 @@ cicd status my-pipeline --run 5 -v
 **Output:**
 
 Displays pipeline status with stages and jobs:
+
 ```
 Pipeline: my-pipeline (Run #5)
 build:
     status: Success
     compile:
         status: Success
+    package:
+        status: Success
 test:
     status: Running
     unit-test:
         status: Running
+```
+
+For repository query (multiple pipelines):
+```
+Pipeline: success-pipeline (Run #1)
+build:
+    status: Success
+...
+
+Pipeline: failure-pipeline (Run #1)
+build:
+    status: Failed
+...
 ```
 
 **Status Values:**
@@ -350,6 +393,22 @@ cicd report --pipeline my-pipeline --run 5 --stage build --job compile
 **Output:**
 
 Reports are output in YAML format with colorized keys and status values.
+
+**Example Output:**
+
+```
+Pipeline: My Pipeline
+Run: 1
+Status: SUCCESS
+Duration: 2m 30s
+
+Stages:
+- build: SUCCESS (1m 15s)
+  - compile: SUCCESS (45s)
+  - package: SUCCESS (30s)
+- test: SUCCESS (1m 15s)
+  - unit-test: SUCCESS (1m 15s)
+```
 
 **Report Contents:**
 
@@ -446,9 +505,34 @@ The `run` command includes Git validation:
 
 ---
 
+## Quick Reference
+
+### Common Workflow
+
+1. **Verify pipeline**: `cicd verify .pipelines/pipeline.yaml`
+2. **Preview plan**: `cicd dryrun .pipelines/pipeline.yaml`
+3. **Run pipeline**: `cicd run --name "Pipeline Name"`
+4. **Check status**: `cicd status --repo <repo-url>`
+5. **View report**: `cicd report --pipeline "Pipeline Name" --run 1`
+
+### Command Summary
+
+| Command | Description |
+|---------|-------------|
+| `cicd verify <path>` | Validate pipeline configuration |
+| `cicd dryrun <path>` | Preview execution plan |
+| `cicd run --name <name>` | Run pipeline by name |
+| `cicd run --file <path>` | Run pipeline by file path |
+| `cicd status --repo <url>` | Check status by repository |
+| `cicd status <pipeline> --run <n>` | Check specific run status |
+| `cicd report --pipeline <name>` | Report for all runs |
+| `cicd report --pipeline <name> --run <n>` | Report for specific run |
+
+---
+
 ## Configuration File Format
 
-Pipeline configuration files use YAML format. See `USER_MANUAL.md` for detailed configuration documentation.
+Pipeline configuration files use YAML format. See [USER_MANUAL.md](USER_MANUAL.md) for detailed configuration documentation.
 
 **Basic Structure:**
 
@@ -478,4 +562,13 @@ unit-test:
   artifacts:
     - target/surefire-reports/
 ```
+
+---
+
+## Related Documentation
+
+- [USER_MANUAL.md](USER_MANUAL.md) - Complete installation and usage guide
+- [API_DOCUMENTATION.md](API_DOCUMENTATION.md) - REST API reference
+- [FeatureStatus.md](FeatureStatus.md) - Implemented features overview
+- [TROUBLESHOOTING.md](TROUBLESHOOTING.md) - Common issues and solutions
 
