@@ -1589,7 +1589,7 @@ class RunCommandTest {
         String originalDir = System.getProperty("user.dir");
         System.setProperty("user.dir", tempDir.toString());
 
-        // Mock parsing: first file throws RuntimeException, second succeeds
+        // Mock parsing: error file returns invalid result, valid file succeeds
         PipelineConfiguration config = new PipelineConfiguration();
         config.setName("valid-pipeline");
 
@@ -1608,8 +1608,11 @@ class RunCommandTest {
         config.setStages(stages);
 
         ValidationResult<PipelineConfiguration> parseResult = new ValidationResult<>(config);
-        when(mockYamlParser.parseFileWithLocation(contains("error-pipeline.yaml")))
-                .thenThrow(new RuntimeException("IO error")); // Use RuntimeException instead of IOException
+        // Return invalid result for error file (simulating checked exception being caught and converted to ValidationResult)
+        ValidationError error = new ValidationError("error-pipeline.yaml", 1, 1, "Failed to read file: IO error",
+                ValidationError.ErrorType.YAML_PARSE_ERROR);
+        ValidationResult<PipelineConfiguration> errorResult = new ValidationResult<>(error);
+        when(mockYamlParser.parseFileWithLocation(contains("error-pipeline.yaml"))).thenReturn(errorResult);
         when(mockYamlParser.parseFileWithLocation(contains("valid-pipeline.yaml"))).thenReturn(parseResult);
 
         ValidationResult<Void> validationResult = new ValidationResult<>();
