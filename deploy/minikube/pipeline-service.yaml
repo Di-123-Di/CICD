@@ -74,16 +74,6 @@ spec:
                 configMapKeyRef:
                   name: pipeline-service-config
                   key: JOB_EXECUTOR_BASE_URL
-            - name: MINIO_ENDPOINT
-              valueFrom:
-                configMapKeyRef:
-                  name: pipeline-service-config
-                  key: MINIO_ENDPOINT
-            - name: MINIO_BUCKET
-              valueFrom:
-                configMapKeyRef:
-                  name: pipeline-service-config
-                  key: MINIO_BUCKET
           readinessProbe:
             httpGet:
               path: /api/pipelines/health

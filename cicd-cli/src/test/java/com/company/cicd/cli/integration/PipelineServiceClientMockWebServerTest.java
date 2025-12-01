@@ -17,11 +17,14 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Integration tests for PipelineServiceClient using MockWebServer.
+ * Unit tests for PipelineServiceClient using MockWebServer to simulate HTTP responses.
  * This test covers HTTP success response branches for executePipeline, 
  * getExecutionStatus, and isHealthy methods.
+ * 
+ * Note: These tests use MockWebServer (not real external services), so they are
+ * treated as unit tests and run by Surefire, not Failsafe.
  */
-class PipelineServiceClientIntegrationTest {
+class PipelineServiceClientMockWebServerTest {
 
     private MockWebServer mockWebServer;
     private PipelineServiceClient pipelineServiceClient;

@@ -189,9 +189,12 @@ public class ArtifactDownloader {
         }
 
         int downloadedCount = 0;
-        String basePath = workingDirectory != null && !workingDirectory.isEmpty()
-                ? workingDirectory
-                : "/workspace";
+        String basePath;
+        if (workingDirectory != null && !workingDirectory.isEmpty()) {
+            basePath = workingDirectory;
+        } else {
+            basePath = "/workspace";
+        }
 
         // Create a directory for artifacts from this dependency job
         // This helps organize artifacts and avoid path conflicts
@@ -208,7 +211,7 @@ public class ArtifactDownloader {
 
                 // Download artifact from MINIO
                 byte[] artifactContent = downloadFromMinio(objectPath);
-                if (artifactContent == null) {
+                if (artifactContent.length == 0) {
                     logger.warn("Failed to download artifact from MINIO: {}", objectPath);
                     continue;
                 }
@@ -326,10 +329,10 @@ public class ArtifactDownloader {
 
         } catch (MinioException e) {
             logger.error("MINIO error downloading artifact {}: {}", objectPath, e.getMessage());
-            return null;
+            return new byte[0];
         } catch (Exception e) {
             logger.error("Unexpected error downloading artifact {}: {}", objectPath, e.getMessage());
-            return null;
+            return new byte[0];
         }
     }
 
@@ -346,8 +349,11 @@ public class ArtifactDownloader {
             byte[] artifactContent, String destinationPath) {
         try {
             // Create parent directories if needed
-            String parentDir = Paths.get(destinationPath).getParent().toString();
-            createDirectoryInContainer(dockerClient, containerId, parentDir);
+            java.nio.file.Path parentPath = Paths.get(destinationPath).getParent();
+            if (parentPath != null) {
+                String parentDir = parentPath.toString();
+                createDirectoryInContainer(dockerClient, containerId, parentDir);
+            }
 
             // Encode content as base64
             String base64Content = java.util.Base64.getEncoder().encodeToString(artifactContent);

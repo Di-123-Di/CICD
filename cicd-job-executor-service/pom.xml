@@ -22,6 +22,8 @@
         <spring-boot.version>3.2.5</spring-boot.version>
         <testcontainers.version>1.19.8</testcontainers.version>
         <httpclient5.version>5.2.1</httpclient5.version>
+        <!-- Run integration tests by default during install phase -->
+        <skipITs>false</skipITs>
     </properties>
 
     <dependencies>
@@ -264,8 +266,16 @@
                 <version>0.8.10</version>
                 <executions>
                     <execution>
+                        <id>prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>prepare-agent-integration</id>
+                        <phase>pre-integration-test</phase>
+                        <goals>
+                            <goal>prepare-agent-integration</goal>
                         </goals>
                     </execution>
                     <execution>
@@ -276,11 +286,43 @@
                         </goals>
                     </execution>
                     <execution>
-                        <id>report-after-integration</id>
+                        <id>report-integration</id>
                         <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>report-integration</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>merge</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>merge</goal>
+                        </goals>
+                        <configuration>
+                            <fileSets>
+                                <fileSet>
+                                    <directory>${project.build.directory}</directory>
+                                    <includes>
+                                        <include>jacoco.exec</include>
+                                        <!-- Include jacoco-it.exec from integration tests -->
+                                        <include>jacoco-it.exec</include>
+                                    </includes>
+                                </fileSet>
+                            </fileSets>
+                            <destFile>${project.build.directory}/jacoco-merged.exec</destFile>
+                            <!-- Merge unit test and integration test coverage data -->
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>report-merged</id>
+                        <phase>verify</phase>
                         <goals>
                             <goal>report</goal>
                         </goals>
+                        <configuration>
+                            <!-- Use merged file with both unit and integration test coverage -->
+                            <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
+                        </configuration>
                     </execution>
                     <execution>
                         <id>check</id>
@@ -289,6 +331,8 @@
                             <goal>check</goal>
                         </goals>
                         <configuration>
+                            <!-- Use merged file with both unit and integration test coverage -->
+                            <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
                             <rules>
                                 <rule>
                                     <element>PACKAGE</element>
@@ -325,6 +369,10 @@
                 <version>3.1.2</version>
                 <configuration>
                     <argLine>@{argLine} -Dfile.encoding=UTF-8</argLine>
+                    <excludes>
+                        <!-- Exclude integration tests (*IT.java) - these are run by Failsafe -->
+                        <exclude>**/*IT.java</exclude>
+                    </excludes>
                 </configuration>
             </plugin>
 
@@ -332,21 +380,38 @@
             <!--
                 Runs *IT.java files (real integration tests with Testcontainers)
                 *Test.java files run via Surefire (unit tests with Mock)
+                
+                Integration tests are run automatically during 'mvn clean install'.
+                To skip integration tests, use: -DskipITs=true
             -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <version>3.1.2</version>
                 <configuration>
+                    <skip>${skipITs}</skip>
+                    <skipTests>${skipITs}</skipTests>
                     <argLine>@{argLine} -Dfile.encoding=UTF-8</argLine>
                     <includes>
                         <include>**/*IT.java</include>
                     </includes>
+                    <useSystemClassLoader>false</useSystemClassLoader>
+                    <additionalClasspathElements>
+                        <additionalClasspathElement>${project.build.outputDirectory}</additionalClasspathElement>
+                    </additionalClasspathElements>
                 </configuration>
                 <executions>
                     <execution>
+                        <id>integration-tests</id>
+                        <phase>integration-test</phase>
                         <goals>
                             <goal>integration-test</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>verify</id>
+                        <phase>verify</phase>
+                        <goals>
                             <goal>verify</goal>
                         </goals>
                     </execution>
@@ -394,6 +459,39 @@
                                 <include>**/*Test.java</include>
                             </includes>
                         </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <!-- Profile to run integration tests and generate merged coverage report -->
+        <profile>
+            <id>integration-tests</id>
+            <properties>
+                <!-- Override skipITs to run integration tests -->
+                <skipITs>false</skipITs>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>integration-tests</id>
+                                <phase>integration-test</phase>
+                                <goals>
+                                    <goal>integration-test</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>verify</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>verify</goal>
+                                </goals>
+                            </execution>
+                        </executions>
                     </plugin>
                 </plugins>
             </build>

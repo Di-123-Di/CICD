@@ -730,13 +730,22 @@ public class PipelineValidator {
 
         for (int stageIndex = 0; stageIndex < stages.size(); stageIndex++) {
             Stage stage = stages.get(stageIndex);
-            if (stage != null && stage.getJobs() != null) {
+            if (stage == null || stage.getJobs() == null) {
+                continue; // Skip null stages or stages without jobs
+            }
+            
                 List<Job> jobs = stage.getJobs();
                 for (int jobIndex = 0; jobIndex < jobs.size(); jobIndex++) {
                     Job job = jobs.get(jobIndex);
-                    if (job != null) {
+                if (job == null) {
+                    continue; // Skip null jobs
+                }
+                
                         List<String> artifacts = job.getArtifacts();
-                        if (artifacts != null) {
+                if (artifacts == null) {
+                    continue; // Skip jobs without artifacts
+                }
+                
                             // Validate that artifacts is a list with at least one element
                             if (artifacts.isEmpty()) {
                                 int artifactsLine = getJobFieldLine(job.getName(), "artifacts");
@@ -746,8 +755,23 @@ public class PipelineValidator {
                                     ValidationError.ErrorType.INVALID_VALUE
                                 );
                                 errors.add(error);
-                            } else {
+                    continue;
+                }
+                
                                 // Validate each artifact specification
+                validateArtifactSpecifications(job, artifacts, patternValidator, errors);
+            }
+        }
+
+        return errors;
+    }
+
+    /**
+     * Validates individual artifact specifications for a job.
+     * This method is extracted to reduce nesting depth.
+     */
+    private void validateArtifactSpecifications(Job job, List<String> artifacts,
+            ArtifactPatternValidator patternValidator, List<ValidationError> errors) {
                                 for (int artifactIndex = 0; artifactIndex < artifacts.size(); artifactIndex++) {
                                     String artifact = artifacts.get(artifactIndex);
                                     if (artifact == null || artifact.trim().isEmpty()) {
@@ -758,7 +782,9 @@ public class PipelineValidator {
                                             ValidationError.ErrorType.INVALID_VALUE
                                         );
                                         errors.add(error);
-                                    } else {
+                continue;
+            }
+            
                                         // Validate pattern syntax
                                         ValidationResult<Void> patternResult = patternValidator.validatePattern(artifact);
                                         if (!patternResult.isValid()) {
@@ -773,14 +799,5 @@ public class PipelineValidator {
                                             }
                                         }
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        return errors;
     }
 }

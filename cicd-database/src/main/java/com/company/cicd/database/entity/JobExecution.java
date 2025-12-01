@@ -226,32 +226,28 @@ public class JobExecution {
         if (artifactUrls == null || artifactUrls.trim().isEmpty()) {
             return new ArrayList<>();
         }
-        try {
-            // Simple JSON array parsing (e.g., ["url1", "url2"])
-            // Remove brackets and split by comma
-            String content = artifactUrls.trim();
-            if (content.startsWith("[") && content.endsWith("]")) {
-                content = content.substring(1, content.length() - 1);
-            }
-            if (content.isEmpty()) {
-                return new ArrayList<>();
-            }
-            List<String> urls = new ArrayList<>();
-            // Split by comma and remove quotes
-            String[] parts = content.split(",");
-            for (String part : parts) {
-                String trimmed = part.trim();
-                if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
-                    trimmed = trimmed.substring(1, trimmed.length() - 1);
-                }
-                if (!trimmed.isEmpty()) {
-                    urls.add(trimmed);
-                }
-            }
-            return urls;
-        } catch (Exception e) {
+        // Simple JSON array parsing (e.g., ["url1", "url2"])
+        // Remove brackets and split by comma
+        String content = artifactUrls.trim();
+        if (content.startsWith("[") && content.endsWith("]") && content.length() >= 2) {
+            content = content.substring(1, content.length() - 1);
+        }
+        if (content.isEmpty()) {
             return new ArrayList<>();
         }
+        List<String> urls = new ArrayList<>();
+        // Split by comma and remove quotes
+        String[] parts = content.split(",");
+        for (String part : parts) {
+            String trimmed = part.trim();
+            if (trimmed.startsWith("\"") && trimmed.endsWith("\"") && trimmed.length() >= 2) {
+                trimmed = trimmed.substring(1, trimmed.length() - 1);
+            }
+            if (!trimmed.isEmpty()) {
+                urls.add(trimmed);
+            }
+        }
+        return urls;
     }
 
     /**

@@ -24,6 +24,13 @@ import java.util.Set;
 public class ArtifactCollector {
 
     private static final Logger logger = LoggerFactory.getLogger(ArtifactCollector.class);
+    
+    // Constants for artifact collection
+    private static final int MAX_RETRIES = 3;
+    private static final int RETRY_DELAY_MS = 1000;
+    private static final int CONTAINER_START_DELAY_MS = 2000;
+    private static final int TAR_BUFFER_SIZE = 8192;
+    private static final int WILDCARD_PREFIX_LENGTH = 3; // Length of "**/"
 
     /**
      * Collects artifacts from a Docker container based on pattern specifications.
@@ -59,7 +66,7 @@ public class ArtifactCollector {
                         
                         // Copy file from container
                         byte[] fileContent = copyFileFromContainer(dockerClient, containerId, matchingPath);
-                        if (fileContent != null) {
+                        if (fileContent.length > 0) {
                             collectedArtifacts.add(new MinioLogStorageService.ArtifactFile(matchingPath, fileContent));
                             logger.debug("Collected artifact: {} from container {}", matchingPath, containerId);
                         }
@@ -99,8 +106,13 @@ public class ArtifactCollector {
         // First, diagnose what's in the container to understand the issue
         logger.debug("Diagnosing container {} file system for pattern: {}", containerId, pattern);
         List<String> workspaceListing = executeCommandInContainer(dockerClient, containerId, "ls -la " + basePath + " 2>/dev/null || echo 'directory not accessible'");
-        logger.info("Container {} workspace listing ({} lines): {}", containerId, workspaceListing.size(), 
-                workspaceListing.isEmpty() ? "empty" : workspaceListing.get(0));
+        String workspaceListingInfo;
+        if (workspaceListing.isEmpty()) {
+            workspaceListingInfo = "empty";
+        } else {
+            workspaceListingInfo = workspaceListing.get(0);
+        }
+        logger.info("Container {} workspace listing ({} lines): {}", containerId, workspaceListing.size(), workspaceListingInfo);
         
         // Try to resolve from base path first
         List<String> pathsFromBase = resolvePatternFromPath(dockerClient, containerId, basePath, pattern);
@@ -117,8 +129,13 @@ public class ArtifactCollector {
                 // Check if the subdirectory exists
                 List<String> subdirCheck = executeCommandInContainer(dockerClient, containerId, 
                         "test -d " + altBasePath + " && echo 'exists' || echo 'not found'");
-                logger.debug("Subdirectory {} check result: {}", altBasePath, 
-                        subdirCheck.isEmpty() ? "no response" : subdirCheck.get(0));
+                String subdirCheckResult;
+                if (subdirCheck.isEmpty()) {
+                    subdirCheckResult = "no response";
+                } else {
+                    subdirCheckResult = subdirCheck.get(0);
+                }
+                logger.debug("Subdirectory {} check result: {}", altBasePath, subdirCheckResult);
                 
                 List<String> pathsFromAlt = resolvePatternFromPath(dockerClient, containerId, altBasePath, pattern);
                 if (!pathsFromAlt.isEmpty()) {
@@ -238,7 +255,7 @@ public class ArtifactCollector {
                 
                 // Remove ** from directory pattern if it starts with **/
                 if (beforeLastSlash.startsWith("**/")) {
-                    directoryPattern = beforeLastSlash.substring(3); // Remove "**/"
+                    directoryPattern = beforeLastSlash.substring(WILDCARD_PREFIX_LENGTH); // Remove "**/"
                 } else if (beforeLastSlash.equals("**")) {
                     directoryPattern = null; // Match any directory
                 } else {
@@ -297,35 +314,21 @@ public class ArtifactCollector {
                 // For each matching directory, find files matching filename pattern
                 // If filenamePattern contains wildcards, search for files; otherwise check if it's a directory
                 for (String dir : matchingDirs) {
-                    if (dir != null && !dir.trim().isEmpty()) {
-                        if (filenamePattern.contains("*")) {
-                            // Pattern like *.jar - find files matching the pattern
-                            String findFilesCommand = String.format("find %s -maxdepth 1 -name '%s' -type f 2>/dev/null || true", 
-                                dir, filenamePattern);
-                            logger.debug("Finding files in directory {}: {}", dir, findFilesCommand);
-                            List<String> dirFiles = executeCommandInContainer(dockerClient, containerId, findFilesCommand);
-                            files.addAll(dirFiles);
-                        } else {
-                            // Pattern like distribution (no wildcard) - could be a file or directory
-                            // Check if it's a directory first, if so collect all files in it
-                            String targetPath = dir + "/" + filenamePattern;
-                            // Check if it's a directory
-                            String testDirCommand = String.format("test -d %s && echo 'dir' || (test -f %s && echo 'file' || echo 'none')", 
-                                targetPath, targetPath);
-                            List<String> testResult = executeCommandInContainer(dockerClient, containerId, testDirCommand);
-                            if (!testResult.isEmpty()) {
-                                String result = testResult.get(0).trim();
-                                if ("dir".equals(result)) {
-                                    // It's a directory, collect all files
-                                    logger.debug("Target is a directory, collecting all files from: {}", targetPath);
-                                    List<String> dirFiles = collectDirectoryFiles(dockerClient, containerId, targetPath);
-                                    files.addAll(dirFiles);
-                                } else if ("file".equals(result)) {
-                                    // It's a file
-                                    files.add(targetPath);
-                                }
-                            }
-                        }
+                    if (dir == null || dir.trim().isEmpty()) {
+                        continue; // Skip empty directories
+                    }
+                    
+                    if (filenamePattern.contains("*")) {
+                        // Pattern like *.jar - find files matching the pattern
+                        String findFilesCommand = String.format("find %s -maxdepth 1 -name '%s' -type f 2>/dev/null || true", 
+                            dir, filenamePattern);
+                        logger.debug("Finding files in directory {}: {}", dir, findFilesCommand);
+                        List<String> dirFiles = executeCommandInContainer(dockerClient, containerId, findFilesCommand);
+                        files.addAll(dirFiles);
+                    } else {
+                        // Pattern like distribution (no wildcard) - could be a file or directory
+                        // Check if it's a directory first, if so collect all files in it
+                        processNonWildcardPattern(dockerClient, containerId, dir, filenamePattern, files);
                     }
                 }
             } else {
@@ -338,7 +341,7 @@ public class ArtifactCollector {
             }
             
             logger.info("Found {} files matching recursive pattern {}", files.size(), pattern);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             logger.warn("Failed to collect recursive pattern {}: {}", pattern, e.getMessage(), e);
         }
         
@@ -413,7 +416,7 @@ public class ArtifactCollector {
             
             // Find the part before the last / (e.g., "build" for "build/*/doc")
             // and the last part (e.g., "doc")
-            String searchBase = "";
+            StringBuilder searchBaseBuilder = new StringBuilder();
             String targetDir = "";
             int wildcardIndex = -1;
             
@@ -423,10 +426,11 @@ public class ArtifactCollector {
                     break;
                 }
                 if (i > 0) {
-                    searchBase += "/";
+                    searchBaseBuilder.append("/");
                 }
-                searchBase += parts[i];
+                searchBaseBuilder.append(parts[i]);
             }
+            String searchBase = searchBaseBuilder.toString();
             
             if (wildcardIndex >= 0 && wildcardIndex < parts.length - 1) {
                 targetDir = parts[parts.length - 1];
@@ -525,7 +529,7 @@ public class ArtifactCollector {
             executeCommandInContainer(dockerClient, containerId, testCommand);
             // If command succeeds (no error), file exists
             return true;
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             return false;
         }
     }
@@ -553,7 +557,7 @@ public class ArtifactCollector {
                     logger.info("Successfully started container {} for artifact collection", containerId);
                     // Wait longer for container to fully start and Docker daemon to be ready
                     // In Kubernetes with dind, this may take a moment
-                    Thread.sleep(2000);
+                    Thread.sleep(CONTAINER_START_DELAY_MS);
                     
                     // Verify filesystem is accessible by checking if workspace exists
                     String testCommand = "test -d /workspace && echo 'workspace-exists' || echo 'workspace-missing'";
@@ -581,8 +585,7 @@ public class ArtifactCollector {
             
             // Retry exec creation in case of connection issues
             ExecCreateCmdResponse execCreateCmdResponse = null;
-            int maxRetries = 3;
-            for (int attempt = 1; attempt <= maxRetries; attempt++) {
+            for (int attempt = 1; attempt <= MAX_RETRIES; attempt++) {
                 try {
                     execCreateCmdResponse = dockerClient.execCreateCmd(containerId)
                             .withCmd("sh", "-c", command)
@@ -591,10 +594,10 @@ public class ArtifactCollector {
                             .exec();
                     break; // Success, exit retry loop
                 } catch (Exception e) {
-                    if (attempt < maxRetries) {
+                    if (attempt < MAX_RETRIES) {
                         logger.warn("Failed to create exec command (attempt {}/{}), retrying: {}", 
-                                attempt, maxRetries, e.getMessage());
-                        Thread.sleep(1000 * attempt); // Exponential backoff
+                                attempt, MAX_RETRIES, e.getMessage());
+                        Thread.sleep((long) RETRY_DELAY_MS * attempt); // Exponential backoff
                     } else {
                         throw e; // Re-throw on final attempt
                     }
@@ -602,7 +605,7 @@ public class ArtifactCollector {
             }
             
             if (execCreateCmdResponse == null) {
-                logger.error("Failed to create exec command after {} attempts", maxRetries);
+                logger.error("Failed to create exec command after {} attempts", MAX_RETRIES);
                 return outputLines;
             }
 
@@ -666,16 +669,16 @@ public class ArtifactCollector {
             
             // Extract file content from tar archive
             byte[] fileContent = extractFileFromTar(tarContent, containerPath);
-            if (fileContent != null) {
+            if (fileContent.length > 0) {
                 logger.info("Successfully extracted file {} from tar, actual size: {} bytes", containerPath, fileContent.length);
                 return fileContent;
             } else {
                 logger.warn("Could not extract file {} from tar archive", containerPath);
-                return null;
+                return new byte[0];
             }
         } catch (Exception e) {
             logger.warn("Failed to copy file {} from container {}: {}", containerPath, containerId, e.getMessage());
-            return null;
+            return new byte[0];
         }
     }
 
@@ -693,7 +696,7 @@ public class ArtifactCollector {
                 if (entry.isFile()) {
                     // Read file content
                     ByteArrayOutputStream fileOutput = new ByteArrayOutputStream();
-                    byte[] buffer = new byte[8192];
+                    byte[] buffer = new byte[TAR_BUFFER_SIZE];
                     int bytesRead;
                     while ((bytesRead = tarInput.read(buffer)) != -1) {
                         fileOutput.write(buffer, 0, bytesRead);
@@ -705,10 +708,39 @@ public class ArtifactCollector {
             }
             
             logger.warn("No file entry found in tar archive for path: {}", expectedPath);
-            return null;
-        } catch (Exception e) {
+            return new byte[0];
+        } catch (java.io.IOException e) {
             logger.error("Failed to extract file from tar archive for {}: {}", expectedPath, e.getMessage(), e);
-            return null;
+            return new byte[0];
+        }
+    }
+
+    /**
+     * Processes a non-wildcard pattern to determine if it's a file or directory.
+     * This method is extracted to reduce nesting depth.
+     */
+    private void processNonWildcardPattern(DockerClient dockerClient, String containerId, 
+            String dir, String filenamePattern, List<String> files) {
+        // Pattern like distribution (no wildcard) - could be a file or directory
+        // Check if it's a directory first, if so collect all files in it
+        String targetPath = dir + "/" + filenamePattern;
+        // Check if it's a directory
+        String testDirCommand = String.format("test -d %s && echo 'dir' || (test -f %s && echo 'file' || echo 'none')", 
+            targetPath, targetPath);
+        List<String> testResult = executeCommandInContainer(dockerClient, containerId, testDirCommand);
+        if (testResult.isEmpty()) {
+            return; // No result, skip
+        }
+        
+        String result = testResult.get(0).trim();
+        if ("dir".equals(result)) {
+            // It's a directory, collect all files
+            logger.debug("Target is a directory, collecting all files from: {}", targetPath);
+            List<String> dirFiles = collectDirectoryFiles(dockerClient, containerId, targetPath);
+            files.addAll(dirFiles);
+        } else if ("file".equals(result)) {
+            // It's a file
+            files.add(targetPath);
         }
     }
 

@@ -2207,7 +2207,12 @@ public class PipelineExecutionService implements JobStatusUpdateService {
                 LocalDateTime endTime = TimeUtil.now();
                 
                 executionTrackingService.updatePipelineExecution(pipelineExecutionId, newPipelineStatus, endTime);
-                String pipelineName = stageExecutions.isEmpty() ? "unknown" : stageExecutions.get(0).getPipelineName();
+                String pipelineName;
+                if (stageExecutions.isEmpty()) {
+                    pipelineName = "unknown";
+                } else {
+                    pipelineName = stageExecutions.get(0).getPipelineName();
+                }
                 logger.info("Pipeline {} marked as {} after stage completion", pipelineName, newPipelineStatus);
             }
             

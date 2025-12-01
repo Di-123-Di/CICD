@@ -22,7 +22,7 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
         format_sql: true
   
-  # Disable Flyway for tests
+  # Flyway configuration - will be overridden by @DynamicPropertySource in integration tests
   flyway:
     enabled: false
   

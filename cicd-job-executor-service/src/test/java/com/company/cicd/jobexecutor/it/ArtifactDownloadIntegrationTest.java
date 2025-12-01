@@ -47,7 +47,7 @@ class ArtifactDownloadIntegrationTest {
         private MinioLogStorageService minioLogStorageService;
 
         @Mock
-        private ArtifactDownloader artifactDownloader;
+        private ArtifactDownloader artifactDownloader; 
 
         private DockerJobExecutor dockerJobExecutor;
 
