@@ -1,7 +1,6 @@
 package com.company.cicd.common.message;
 
 import com.company.cicd.common.model.ExecutionJob;
-import com.company.cicd.common.dto.request.PipelineExecutionRequest;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
@@ -34,7 +33,6 @@ class JobMessageTest {
         assertThat(jobMessage.getTimeout()).isEqualTo(300L);
         assertThat(jobMessage.getBranch()).isNull();
         assertThat(jobMessage.getCommit()).isNull();
-        assertThat(jobMessage.getRepositoryType()).isNull();
         assertThat(jobMessage.getGitHubUrl()).isNull();
         assertThat(jobMessage.getDependencies()).isNull();
         assertThat(jobMessage.getMessageId()).isNull();
@@ -105,7 +103,6 @@ class JobMessageTest {
         Long timeout = 600L;
         String branch = "main";
         String commit = "abc123";
-        PipelineExecutionRequest.RepositoryType repositoryType = PipelineExecutionRequest.RepositoryType.GITHUB;
         String gitHubUrl = "https://github.com/test/repo";
         List<String> dependencies = Arrays.asList("job-0");
         String messageId = "msg-1";
@@ -137,7 +134,6 @@ class JobMessageTest {
         jobMessage.setTimeout(timeout);
         jobMessage.setBranch(branch);
         jobMessage.setCommit(commit);
-        jobMessage.setRepositoryType(repositoryType);
         jobMessage.setGitHubUrl(gitHubUrl);
         jobMessage.setDependencies(dependencies);
         jobMessage.setMessageId(messageId);
@@ -162,7 +158,6 @@ class JobMessageTest {
         assertThat(jobMessage.getTimeout()).isEqualTo(timeout);
         assertThat(jobMessage.getBranch()).isEqualTo(branch);
         assertThat(jobMessage.getCommit()).isEqualTo(commit);
-        assertThat(jobMessage.getRepositoryType()).isEqualTo(repositoryType);
         assertThat(jobMessage.getGitHubUrl()).isEqualTo(gitHubUrl);
         assertThat(jobMessage.getDependencies()).isEqualTo(dependencies);
         assertThat(jobMessage.getMessageId()).isEqualTo(messageId);
