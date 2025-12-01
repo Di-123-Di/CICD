@@ -38,6 +38,7 @@ graph TB
     subgraph ExternalServices["🌐 External Services"]
         RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing<br/>External Service]
         PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>External Service)]
+        MinIO[MinIO<br/>Object Storage<br/>Logs & Artifacts<br/>External Service]
     end
     
     %% User to CLI (Bidirectional)
@@ -59,6 +60,9 @@ graph TB
     %% Job Executor to Database (Bidirectional)
     JE_Container <-->|"Store Job Results<br/>& Status Updates"| PostgreSQL
     
+    %% Job Executor to MinIO (Bidirectional)
+    JE_Container <-->|"Upload Logs & Artifacts<br/>Download Artifacts"| MinIO
+    
     %% Styling
     classDef userClass fill:#e1f5fe,stroke:#01579b,stroke-width:3px
     classDef localClass fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
@@ -76,6 +80,7 @@ graph TB
     class JobContainers k8sJobClass
     class PostgreSQL dbClass
     class RabbitMQ queueClass
+    class MinIO queueClass
 ```
 
 ### System Components
@@ -91,6 +96,7 @@ graph TB
 - **HTTP Communication**: RESTful API between CLI and Pipeline Service (K8s Pod)
 - **Asynchronous Job Processing**: RabbitMQ (external service) for job queuing and distribution
 - **PostgreSQL Database**: External database for data persistence (local or managed service)
+- **MinIO Object Storage**: External object storage for job logs and artifacts (optional, runs outside K8s)
 - **Scalable Execution**: Both Pipeline Service and Job Executor run in Kubernetes cluster with Docker-in-Docker for job isolation
 
 ### Communication Patterns
@@ -118,7 +124,7 @@ graph TB
 - **Local Validation**: CLI handles initial pipeline validation locally
 - **Centralized Management**: Pipeline Service (K8s Pod) manages pipeline lifecycle
 - **Kubernetes Deployment**: Both Pipeline Service and Job Executor deployed as K8s Deployments using Docker Hub images
-- **External Services**: RabbitMQ and PostgreSQL run outside Kubernetes cluster
+- **External Services**: RabbitMQ, PostgreSQL, and MinIO run outside Kubernetes cluster
 - **DinD Sidecar Pattern**: Job Executor uses Docker-in-Docker sidecar for container execution
 - **Concurrent Processing**: Job Executor configured with concurrent consumers (6-10 threads) enables parallel job execution
 - **Scalable Execution**: Kubernetes for resource management and scaling
@@ -133,14 +139,48 @@ graph TB
 #### **Kubernetes Deployment Model**
 - **Pipeline Service**: Deployed as Kubernetes Deployment Pod using Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
 - **Job Executor Service**: Deployed as Kubernetes Deployment Pod using Docker Hub image (`linmengl28/cicd-job-executor-service:latest`) with DinD sidecar
-- **External Services**: PostgreSQL and RabbitMQ run outside Kubernetes cluster (external services)
+- **External Services**: PostgreSQL, RabbitMQ, and MinIO run outside Kubernetes cluster (external services)
 
 **In Our Architecture:**
 - **Pipeline Service Pod**: Single pod running Pipeline Service container
 - **Job Executor Pod**: Single pod with two containers (Job Executor + DinD sidecar)
 - **Concurrent Consumers**: Job Executor configured with 6-10 concurrent consumers (threads) for parallel processing
 - **DinD Sidecar**: Provides Docker daemon for creating and managing job containers
-- **External Service Access**: PostgreSQL and RabbitMQ accessed from K8s pods via external endpoints (host network or service endpoints)
+- **External Service Access**: PostgreSQL, RabbitMQ, and MinIO accessed from K8s pods via external endpoints (host network or service endpoints)
+
+### MinIO Object Storage Integration
+
+#### **MinIO Connection and Usage**
+MinIO is an external object storage service used for persistent storage of job logs and artifacts:
+
+**Deployment:**
+- **Location**: Runs outside Kubernetes cluster (on host machine)
+- **Access**: Accessed from K8s pods via `host.minikube.internal:9000` (Minikube host network)
+- **Public Endpoint**: `http://localhost:9000` (for browser access)
+
+**Connection Configuration:**
+- **Endpoint**: Configured via `MINIO_ENDPOINT` environment variable (default: `http://localhost:9000`)
+- **Public Endpoint**: Configured via `MINIO_PUBLIC_ENDPOINT` (for generating public URLs)
+- **Access Key**: Configured via `MINIO_ACCESS_KEY` (default: `minioadmin`)
+- **Secret Key**: Configured via `MINIO_SECRET_KEY` (default: `minioadmin`)
+- **Bucket**: Configured via `MINIO_BUCKET` (default: `cicd-logs`)
+
+**Usage:**
+- **Log Storage**: Job Executor uploads job execution logs (stdout/stderr) to MinIO
+- **Artifact Storage**: Job Executor uploads artifacts collected from job containers to MinIO
+- **Artifact Download**: Job Executor downloads artifacts from MinIO for jobs with dependencies
+- **Optional Service**: MinIO is optional - if not available, log/artifact uploads are skipped
+
+**Connection Method:**
+- **Protocol**: HTTP/HTTPS via MinioClient (Java SDK)
+- **From K8s Pods**: Uses `host.minikube.internal:9000` to access MinIO on host machine
+- **Client Initialization**: MinioClient initialized in `MinioLogStorageService`, `ArtifactCollector`, and `ArtifactDownloader`
+
+**Benefits:**
+- **Persistent Storage**: Logs and artifacts stored outside container lifecycle
+- **Artifact Sharing**: Enables artifact sharing between jobs via dependencies
+- **Log Access**: Provides persistent log storage for debugging and auditing
+- **Scalability**: Object storage scales independently from compute resources
 
 ### Kubernetes Job Executor Architecture
 
@@ -217,13 +257,15 @@ The Kubernetes job executor uses a single pod with configured concurrent consume
   - Execute jobs in isolated containers
   - **Update job status in real-time** (PENDING → RUNNING → SUCCESS/FAILED)
   - **Store job results, logs, and final status to PostgreSQL**
-  - **Upload logs to MINIO** (optional, for persistent log storage)
+  - **Upload job logs to MinIO** (optional, for persistent log storage)
+  - **Collect and upload artifacts to MinIO** (from job containers)
+  - **Download artifacts from MinIO** (for jobs with dependencies)
 - **Connections**:
   - **Job Executor ↔ RabbitMQ**: Pulls jobs from queue via configured concurrent consumers (threads)
   - **Job Executor ↔ DinD Sidecar**: Creates and manages job containers via localhost
   - **DinD Sidecar → Job Containers**: Runs job containers in isolation
   - **Job Executor ↔ PostgreSQL Database**: Store job results and status updates
-  - **Job Executor ↔ MINIO**: Upload job logs (optional)
+  - **Job Executor ↔ MinIO (External)**: Upload logs and artifacts, download artifacts (HTTP API via MinioClient)
 - **Deployment**: Runs as Kubernetes Deployment within K8s cluster (Minikube)
 
 ### Asynchronous Execution Pattern
@@ -256,7 +298,7 @@ The system provides an asynchronous execution pattern where pipeline execution s
 - **Local CLI**: Fast local validation and immediate return with run number
 - **Kubernetes Services**: Both Pipeline Service and Job Executor run as K8s Pods for centralized management
 - **Kubernetes Execution**: Scalable and resource-efficient job processing with DinD sidecar
-- **External Services**: RabbitMQ and PostgreSQL run outside K8s for flexibility and management
+- **External Services**: RabbitMQ, PostgreSQL, and MinIO run outside K8s for flexibility and management
 - **Docker Hub Integration**: Pre-built images eliminate need for local builds
 - **Concurrent Processing**: Job Executor configured with concurrent consumers (6-10 threads) enables parallel job execution
 - **HTTP API**: Standard RESTful communication with on-demand status queries
