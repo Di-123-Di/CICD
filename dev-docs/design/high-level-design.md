@@ -167,9 +167,18 @@ MinIO is an external object storage service used for persistent storage of job l
 
 **Usage:**
 - **Log Storage**: Job Executor uploads job execution logs (stdout/stderr) to MinIO
-- **Artifact Storage**: Job Executor uploads artifacts collected from job containers to MinIO
+- **Artifact Storage**: Job Executor collects artifacts from job containers and uploads to MinIO
 - **Artifact Download**: Job Executor downloads artifacts from MinIO for jobs with dependencies
 - **Optional Service**: MinIO is optional - if not available, log/artifact uploads are skipped
+
+**Artifact Collection and Upload Flow:**
+1. **Job Container Execution**: Job runs in DinD container and produces artifacts (files)
+2. **Artifact Collection**: Job Executor uses Docker API (`copyArchiveFromContainerCmd`) to copy artifacts from container to Job Executor's memory
+3. **Artifact Upload**: Job Executor uploads collected artifacts to MinIO using MinioClient
+4. **Why Job Executor Uploads**: 
+   - Job containers are ephemeral and cleaned up after execution
+   - Job Executor has MinIO client access and network connectivity
+   - Job Executor manages the artifact lifecycle (collect → store → retrieve)
 
 **Connection Method:**
 - **Protocol**: HTTP/HTTPS via MinioClient (Java SDK)
@@ -192,7 +201,9 @@ The Kubernetes job executor uses a single pod with configured concurrent consume
 2. **Parallel Processing**: Each concurrent consumer thread processes jobs independently
 3. **DinD Communication**: Job Executor creates job containers via `DOCKER_HOST=tcp://localhost:2375`
 4. **Container Execution**: DinD sidecar runs job containers in isolation
-5. **Result Storage**: Job Executor stores results and status updates to PostgreSQL
+5. **Artifact Collection**: Job Executor uses Docker API to copy artifacts from container (before cleanup)
+6. **Artifact Upload**: Job Executor uploads collected artifacts to MinIO
+7. **Result Storage**: Job Executor stores results and status updates to PostgreSQL
 
 **Benefits:**
 - **Concurrent Execution**: Multiple jobs execute in parallel within a single pod
@@ -258,8 +269,9 @@ The Kubernetes job executor uses a single pod with configured concurrent consume
   - **Update job status in real-time** (PENDING → RUNNING → SUCCESS/FAILED)
   - **Store job results, logs, and final status to PostgreSQL**
   - **Upload job logs to MinIO** (optional, for persistent log storage)
-  - **Collect and upload artifacts to MinIO** (from job containers)
-  - **Download artifacts from MinIO** (for jobs with dependencies)
+  - **Collect artifacts from job containers** (using Docker API `copyArchiveFromContainerCmd`)
+  - **Upload artifacts to MinIO** (after collecting from containers)
+  - **Download artifacts from MinIO** (for jobs with dependencies, copy to job containers)
 - **Connections**:
   - **Job Executor ↔ RabbitMQ**: Pulls jobs from queue via configured concurrent consumers (threads)
   - **Job Executor ↔ DinD Sidecar**: Creates and manages job containers via localhost
