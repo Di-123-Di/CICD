@@ -171,12 +171,23 @@ MinIO is an external object storage service used for persistent storage of job l
 - **Artifact Download**: Job Executor downloads artifacts from MinIO for jobs with dependencies
 - **Optional Service**: MinIO is optional - if not available, log/artifact uploads are skipped
 
+**Log Collection and Upload Flow:**
+1. **Job Container Execution**: Job Executor uses Docker API (`execCreateCmd` + `execStartCmd`) to execute script in container
+2. **Log Capture**: Job Executor captures stdout/stderr streams in real-time via `ResultCallback` (not copying files)
+3. **Log Storage**: Logs are stored in Job Executor's memory (StringBuilder) during execution
+4. **Log Upload**: Job Executor uploads captured logs to MinIO using MinioClient
+5. **Why Job Executor Captures and Uploads**: 
+   - Logs are execution output streams, not files in container
+   - Job Executor captures streams directly during execution
+   - Job Executor has MinIO client access and network connectivity
+
 **Artifact Collection and Upload Flow:**
 1. **Job Container Execution**: Job runs in DinD container and produces artifacts (files)
-2. **Artifact Collection**: Job Executor uses Docker API (`copyArchiveFromContainerCmd`) to copy artifacts from container to Job Executor's memory
+2. **Artifact Collection**: Job Executor uses Docker API (`copyArchiveFromContainerCmd`) to copy artifact files from container to Job Executor's memory
 3. **Artifact Upload**: Job Executor uploads collected artifacts to MinIO using MinioClient
-4. **Why Job Executor Uploads**: 
+4. **Why Job Executor Collects and Uploads**: 
    - Job containers are ephemeral and cleaned up after execution
+   - Artifacts are files in container filesystem, need to be copied out
    - Job Executor has MinIO client access and network connectivity
    - Job Executor manages the artifact lifecycle (collect → store → retrieve)
 
@@ -266,7 +277,7 @@ The Kubernetes job executor uses a single pod with configured concurrent consume
   - Configured concurrent consumers (6-10 threads) pull jobs from RabbitMQ queue (parallel processing)
   - Create and manage job containers via DinD sidecar (`DOCKER_HOST=tcp://localhost:2375`)
   - Execute jobs in isolated containers
-  - **Update job status in real-time** (PENDING → RUNNING → SUCCESS/FAILED)
+  - **Update job status in real-time** (PENDING → RUNNING → SUCCESS/FAILED/SKIPPED)
   - **Store job results, logs, and final status to PostgreSQL**
   - **Upload job logs to MinIO** (optional, for persistent log storage)
   - **Collect artifacts from job containers** (using Docker API `copyArchiveFromContainerCmd`)
@@ -290,6 +301,7 @@ The system provides an asynchronous execution pattern where pipeline execution s
 2. **RUNNING**: Job picked up by K8s pod, currently executing
 3. **SUCCESS**: Job completed successfully with results
 4. **FAILED**: Job failed with error details
+5. **SKIPPED**: Job skipped due to early termination (previous job/stage/pipeline failure)
 
 **CLI Execution Flow:**
 - **Immediate Return**: CLI returns run number immediately after pipeline submission
@@ -297,12 +309,20 @@ The system provides an asynchronous execution pattern where pipeline execution s
 - **On-Demand Status Query**: Users can query status using `cicd status` command
 - **Status Display**: Detailed status information available when requested
 
+**Job Status Details:**
+- **PENDING**: Job submitted to queue, waiting for processing
+- **RUNNING**: Job picked up by Job Executor, currently executing in container
+- **SUCCESS**: Job completed successfully with results
+- **FAILED**: Job failed during execution with error details
+- **SKIPPED**: Job skipped due to early termination (previous job/stage/pipeline failure)
+
 **User Experience Benefits:**
 - **Fast Response**: CLI returns immediately without waiting for job completion
 - **Non-Blocking**: Users can continue working while jobs execute
 - **Flexible Monitoring**: Query status when needed using separate command
-- **Clear Status**: Detailed status information available on-demand
+- **Clear Status**: Detailed status information available on-demand (including SKIPPED jobs)
 - **Background Execution**: Jobs continue processing independently
+- **Early Termination Visibility**: SKIPPED status clearly indicates jobs that were not executed due to failures
 
 ### System Benefits
 

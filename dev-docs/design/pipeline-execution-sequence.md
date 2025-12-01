@@ -78,10 +78,9 @@ sequenceDiagram
                     PostgreSQL-->>JobExecutor: Job status updated
                     Note over JobExecutor: Future jobs from this pipeline/stage will be skipped
                 else Job execution succeeded
-                    JobExecutor->>PostgreSQL: updateJobResult(jobId, jobResult)
-                    PostgreSQL-->>JobExecutor: Job result stored
-                    JobExecutor->>PostgreSQL: updateJobStatus(jobId, "SUCCESS")
-                    PostgreSQL-->>JobExecutor: Final job status updated
+                    JobExecutor->>PostgreSQL: updateJobStatus(jobId, "SUCCESS", endTime)
+                    PostgreSQL-->>JobExecutor: Job status updated
+                    Note over JobExecutor: Job execution details (output, error, exitCode) are stored in JobExecutionResponse but only status and endTime are persisted to database. Logs are uploaded to MinIO separately.
                 end
             end
         and
