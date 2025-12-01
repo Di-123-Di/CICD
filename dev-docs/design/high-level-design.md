@@ -20,14 +20,11 @@ graph TB
         CLI[CLI Tool<br/>Java 21 + Picocli<br/>Local Pipeline Validation<br/>User Input Handling]
     end
     
-    %% Centralized Service
-    subgraph CentralService["🌐 Centralized Service"]
-        PipelineService[Pipeline Service<br/>Spring Boot 3.2.5<br/>HTTP API<br/>Pipeline Management<br/>Job Orchestration]
-        RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing]
-    end
-    
     %% Kubernetes Cluster
     subgraph K8sCluster["☸️ Kubernetes Cluster (Minikube)"]
+        subgraph PS_Pod["Pipeline Service Pod"]
+            PipelineService[Pipeline Service<br/>Spring Boot 3.2.5<br/>Docker Hub Image<br/>HTTP API<br/>Pipeline Management<br/>Job Orchestration]
+        end
         subgraph JE_Pod["Job Executor Pod"]
             JE_Container[Job Executor Service<br/>Spring Boot 3.2.5<br/>Docker Hub Image<br/>Concurrent Consumers]
             DinD[DinD Sidecar<br/>Docker-in-Docker<br/>Container Runtime]
@@ -37,9 +34,11 @@ graph TB
         DinD -->|Create & Run| JobContainers
     end
     
-    %% External Database
-    subgraph ExternalDB["💾 External Database"]
-        PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>Managed Service)]
+    %% External Services
+    subgraph ExternalServices["🌐 External Services"]
+        RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing<br/>External Service]
+        PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>External Service)]
+        MinIO[MinIO<br/>Object Storage<br/>Logs & Artifacts<br/>External Service]
     end
     
     %% User to CLI (Bidirectional)
@@ -61,6 +60,9 @@ graph TB
     %% Job Executor to Database (Bidirectional)
     JE_Container <-->|"Store Job Results<br/>& Status Updates"| PostgreSQL
     
+    %% Job Executor to MinIO (Bidirectional)
+    JE_Container <-->|"Upload Logs & Artifacts<br/>Download Artifacts"| MinIO
+    
     %% Styling
     classDef userClass fill:#e1f5fe,stroke:#01579b,stroke-width:3px
     classDef localClass fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
@@ -72,91 +74,155 @@ graph TB
     classDef queueClass fill:#fff8e1,stroke:#f57c00,stroke-width:2px
     class User userClass
     class CLI localClass
-    class PipelineService centralClass
+    class PipelineService k8sPodClass
     class JE_Container k8sPodClass
     class DinD k8sDinDClass
     class JobContainers k8sJobClass
     class PostgreSQL dbClass
     class RabbitMQ queueClass
+    class MinIO queueClass
 ```
 
 ### System Components
 
 #### **Distributed Architecture**
 - **Local CLI**: Handles user input and local pipeline validation
-- **Centralized Spring Boot Service**: HTTP API for pipeline management and job orchestration
-  - **Deployment**: Kubernetes (Docker Hub image) or Local (JAR)
-- **Kubernetes Job Execution**: Scalable job processing using K8s Pod with DinD sidecar
+- **Pipeline Service (Kubernetes)**: HTTP API for pipeline management and job orchestration
+  - **Deployment**: Kubernetes Pod using Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
+- **Job Executor Service (Kubernetes)**: Scalable job processing using K8s Pod with DinD sidecar
   - **Deployment**: Kubernetes Pod with Job Executor Service + DinD sidecar
   - **Image Source**: Docker Hub (`linmengl28/cicd-job-executor-service:latest`)
-  - **Concurrent Processing**: Multiple RabbitMQ consumers for parallel job execution
-- **HTTP Communication**: RESTful API between CLI and Spring Boot service
-- **Asynchronous Job Processing**: RabbitMQ for job queuing and distribution
+  - **Concurrent Processing**: Job Executor configured with concurrent consumers (6-10 threads) for parallel job execution
+- **HTTP Communication**: RESTful API between CLI and Pipeline Service (K8s Pod)
+- **Asynchronous Job Processing**: RabbitMQ (external service) for job queuing and distribution
 - **PostgreSQL Database**: External database for data persistence (local or managed service)
-- **Scalable Execution**: Jobs executed in Kubernetes cluster with Docker-in-Docker for isolation
+- **MinIO Object Storage**: External object storage for job logs and artifacts (optional, runs outside K8s)
+- **Scalable Execution**: Both Pipeline Service and Job Executor run in Kubernetes cluster with Docker-in-Docker for job isolation
 
 ### Communication Patterns
 
-#### **Synchronized Request Flow**
+#### **Asynchronous Request Flow**
 1. **User** → **CLI** (local user input and pipeline validation)
 2. **CLI** → **Pipeline Service** (HTTP request for pipeline management)
 3. **Pipeline Service** → **PostgreSQL Database** (store pipeline execution)
 4. **Pipeline Service** → **RabbitMQ** (publish job to queue)
-5. **Pipeline Service** → **CLI** (HTTP response with execution ID)
-6. **CLI** → **Pipeline Service** (start status polling for job completion)
-7. **Job Executor (K8s Pod)** → **RabbitMQ** (consume job from queue via concurrent consumers)
+5. **Pipeline Service** → **CLI** (HTTP response with execution ID and run number)
+6. **CLI** → **User** (immediately return with run number, execution continues asynchronously)
+7. **Job Executor (K8s Pod)** → **RabbitMQ** (consume jobs from queue with configured concurrent consumers)
 8. **Job Executor** → **DinD Sidecar** (create job container via `DOCKER_HOST=tcp://localhost:2375`)
 9. **DinD Sidecar** → **Job Container** (execute job in isolated container)
 10. **Job Executor** → **PostgreSQL Database** (store job results, logs, and status updates)
-11. **Pipeline Service** → **CLI** (real-time status updates: RUNNING → SUCCESS/FAILED)
-12. **CLI** → **User** (display real-time progress and final results)
+11. **User** → **CLI** (optional: query status using `cicd status` command)
+12. **CLI** → **Pipeline Service** (HTTP GET request for execution status)
+13. **Pipeline Service** → **PostgreSQL Database** (query execution status)
+14. **Pipeline Service** → **CLI** (return current execution status)
+15. **CLI** → **User** (display execution status and results)
 
 #### **Key Architecture Features**
-- **Distributed Components**: CLI, Spring Boot service, and K8s execution
-- **HTTP API**: RESTful communication between CLI and service
+- **Distributed Components**: CLI (local), Pipeline Service (K8s Pod), and Job Executor (K8s Pod)
+- **HTTP API**: RESTful communication between CLI and Pipeline Service (K8s Pod)
 - **Local Validation**: CLI handles initial pipeline validation locally
-- **Centralized Management**: Spring Boot service manages pipeline lifecycle
-- **Kubernetes Deployment**: Services deployed as K8s Deployments using Docker Hub images
+- **Centralized Management**: Pipeline Service (K8s Pod) manages pipeline lifecycle
+- **Kubernetes Deployment**: Both Pipeline Service and Job Executor deployed as K8s Deployments using Docker Hub images
+- **External Services**: RabbitMQ, PostgreSQL, and MinIO run outside Kubernetes cluster
 - **DinD Sidecar Pattern**: Job Executor uses Docker-in-Docker sidecar for container execution
-- **Concurrent Processing**: Multiple RabbitMQ consumers enable parallel job execution
+- **Concurrent Processing**: Job Executor configured with concurrent consumers (6-10 threads) enables parallel job execution
 - **Scalable Execution**: Kubernetes for resource management and scaling
-- **Synchronized Processing**: Real-time job status updates and user feedback
-- **Status Polling**: CLI polls service for job completion status
+- **Asynchronous Execution**: Pipeline execution starts immediately and continues in background
+- **Immediate Return**: CLI returns run number immediately after job submission
+- **Status Query**: Users can query execution status on-demand using `cicd status` command
 - **User Experience**: Real-time progress indicators and final results display
 - **No Build Required**: Users deploy using pre-built Docker Hub images
 
 ### Kubernetes Deployment Architecture
 
 #### **Kubernetes Deployment Model**
-- **Pipeline Service**: Deployed as Kubernetes Deployment using Docker Hub image
-- **Job Executor Service**: Deployed as Kubernetes Deployment with DinD sidecar
-- **External Services**: PostgreSQL and RabbitMQ run locally, exposed via Kubernetes Endpoints
+- **Pipeline Service**: Deployed as Kubernetes Deployment Pod using Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
+- **Job Executor Service**: Deployed as Kubernetes Deployment Pod using Docker Hub image (`linmengl28/cicd-job-executor-service:latest`) with DinD sidecar
+- **External Services**: PostgreSQL, RabbitMQ, and MinIO run outside Kubernetes cluster (external services)
 
 **In Our Architecture:**
+- **Pipeline Service Pod**: Single pod running Pipeline Service container
 - **Job Executor Pod**: Single pod with two containers (Job Executor + DinD sidecar)
-- **Concurrent Consumers**: Job Executor uses 6-10 concurrent RabbitMQ consumers for parallel processing
+- **Concurrent Consumers**: Job Executor configured with 6-10 concurrent consumers (threads) for parallel processing
 - **DinD Sidecar**: Provides Docker daemon for creating and managing job containers
-- **External Service Access**: PostgreSQL and RabbitMQ accessed via Kubernetes Services/Endpoints
+- **External Service Access**: PostgreSQL, RabbitMQ, and MinIO accessed from K8s pods via external endpoints (host network or service endpoints)
+
+### MinIO Object Storage Integration
+
+#### **MinIO Connection and Usage**
+MinIO is an external object storage service used for persistent storage of job logs and artifacts:
+
+**Deployment:**
+- **Location**: Runs outside Kubernetes cluster (on host machine)
+- **Access**: Accessed from K8s pods via `host.minikube.internal:9000` (Minikube host network)
+- **Public Endpoint**: `http://localhost:9000` (for browser access)
+
+**Connection Configuration:**
+- **Endpoint**: Configured via `MINIO_ENDPOINT` environment variable (default: `http://localhost:9000`)
+- **Public Endpoint**: Configured via `MINIO_PUBLIC_ENDPOINT` (for generating public URLs)
+- **Access Key**: Configured via `MINIO_ACCESS_KEY` (default: `minioadmin`)
+- **Secret Key**: Configured via `MINIO_SECRET_KEY` (default: `minioadmin`)
+- **Bucket**: Configured via `MINIO_BUCKET` (default: `cicd-logs`)
+
+**Usage:**
+- **Log Storage**: Job Executor uploads job execution logs (stdout/stderr) to MinIO
+- **Artifact Storage**: Job Executor collects artifacts from job containers and uploads to MinIO
+- **Artifact Download**: Job Executor downloads artifacts from MinIO for jobs with dependencies
+- **Optional Service**: MinIO is optional - if not available, log/artifact uploads are skipped
+
+**Log Collection and Upload Flow:**
+1. **Job Container Execution**: Job Executor uses Docker API (`execCreateCmd` + `execStartCmd`) to execute script in container
+2. **Log Capture**: Job Executor captures stdout/stderr streams in real-time via `ResultCallback` (not copying files)
+3. **Log Storage**: Logs are stored in Job Executor's memory (StringBuilder) during execution
+4. **Log Upload**: Job Executor uploads captured logs to MinIO using MinioClient
+5. **Why Job Executor Captures and Uploads**: 
+   - Logs are execution output streams, not files in container
+   - Job Executor captures streams directly during execution
+   - Job Executor has MinIO client access and network connectivity
+
+**Artifact Collection and Upload Flow:**
+1. **Job Container Execution**: Job runs in DinD container and produces artifacts (files)
+2. **Artifact Collection**: Job Executor uses Docker API (`copyArchiveFromContainerCmd`) to copy artifact files from container to Job Executor's memory
+3. **Artifact Upload**: Job Executor uploads collected artifacts to MinIO using MinioClient
+4. **Why Job Executor Collects and Uploads**: 
+   - Job containers are ephemeral and cleaned up after execution
+   - Artifacts are files in container filesystem, need to be copied out
+   - Job Executor has MinIO client access and network connectivity
+   - Job Executor manages the artifact lifecycle (collect → store → retrieve)
+
+**Connection Method:**
+- **Protocol**: HTTP/HTTPS via MinioClient (Java SDK)
+- **From K8s Pods**: Uses `host.minikube.internal:9000` to access MinIO on host machine
+- **Client Initialization**: MinioClient initialized in `MinioLogStorageService`, `ArtifactCollector`, and `ArtifactDownloader`
+
+**Benefits:**
+- **Persistent Storage**: Logs and artifacts stored outside container lifecycle
+- **Artifact Sharing**: Enables artifact sharing between jobs via dependencies
+- **Log Access**: Provides persistent log storage for debugging and auditing
+- **Scalability**: Object storage scales independently from compute resources
 
 ### Kubernetes Job Executor Architecture
 
 #### **DinD Sidecar Pattern with Concurrent Processing**
-The Kubernetes job executor uses a single pod with concurrent consumers and DinD sidecar:
+The Kubernetes job executor uses a single pod with configured concurrent consumers and DinD sidecar:
 
 **Job Processing Flow:**
-1. **Job Executor**: Multiple concurrent consumers pull jobs from RabbitMQ queue
-2. **Parallel Processing**: Each consumer processes jobs independently
+1. **Job Executor**: Configured concurrent consumers (6-10 threads) pull jobs from RabbitMQ queue
+2. **Parallel Processing**: Each concurrent consumer thread processes jobs independently
 3. **DinD Communication**: Job Executor creates job containers via `DOCKER_HOST=tcp://localhost:2375`
 4. **Container Execution**: DinD sidecar runs job containers in isolation
-5. **Result Storage**: Job Executor stores results and status updates to PostgreSQL
+5. **Artifact Collection**: Job Executor uses Docker API to copy artifacts from container (before cleanup)
+6. **Artifact Upload**: Job Executor uploads collected artifacts to MinIO
+7. **Result Storage**: Job Executor stores results and status updates to PostgreSQL
 
 **Benefits:**
 - **Concurrent Execution**: Multiple jobs execute in parallel within a single pod
 - **Isolated Execution**: Each job runs in its own container via DinD
 - **Low Latency**: DinD sidecar communication via localhost (no network overhead)
-- **Resource Efficiency**: Single pod with multiple consumers vs multiple pods
+- **Resource Efficiency**: Single pod with configured concurrent consumers vs multiple pods
 - **Fault Tolerance**: Failed jobs are handled gracefully, pod can be restarted
-- **Scalability**: Can scale by increasing consumer count or adding more pods
+- **Scalability**: Can scale by increasing concurrent consumer count (configuration) or adding more pods
 
 ### Service Responsibilities
 
@@ -167,36 +233,39 @@ The Kubernetes job executor uses a single pod with concurrent consumers and DinD
   - Local pipeline YAML validation
   - HTTP client for service communication
   - Local file system operations
-  - **Real-time job status polling and display**
-  - **Progress indicators and status updates**
-  - **Final results presentation (SUCCESS/FAILED)**
+  - **Immediate return with run number**
+  - **On-demand status query via `cicd status` command**
+  - **Status display and results presentation**
   - User feedback and error reporting
 - **Connections**:
-  - **Pipeline Service**: HTTP requests for pipeline management and status polling
+  - **Pipeline Service**: HTTP requests for pipeline execution and status queries
   - **Local File System**: Read pipeline files and configuration
 
-#### **Pipeline Service (Centralized)**
+#### **Pipeline Service (Kubernetes)**
 - **Purpose**: Pipeline management, orchestration, and HTTP API with real-time status tracking
 - **Deployment**: 
-  - **Kubernetes (Recommended)**: Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
-  - **Local (Development)**: Standalone JAR
+  - **Kubernetes (Recommended)**: Kubernetes Pod using Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
+  - **Local (Development)**: Standalone JAR (optional)
+- **Architecture**: 
+  - **Pipeline Service Pod**: Single pod running Pipeline Service container
+  - **External Service Access**: Connects to PostgreSQL and RabbitMQ running outside Kubernetes
 - **Functions**: 
   - HTTP API for pipeline operations
   - Pipeline execution planning and orchestration
-  - Job queuing and publishing to RabbitMQ
-  - **Real-time job status tracking and updates**
-  - **Status polling API for CLI**
-  - **Job completion notifications**
+  - Job queuing and publishing to RabbitMQ (external service)
+  - **Job status tracking and updates**
+  - **Status query API for CLI**
+  - **Execution status management**
   - Report generation and data aggregation
   - Data persistence and querying
   - Authentication and authorization
 - **Connections**:
-  - **PostgreSQL Database**: Store and query all data including job status
-  - **RabbitMQ**: Publish jobs to queue
-  - **CLI**: HTTP API for all operations and status polling
+  - **PostgreSQL Database (External)**: Store and query all data including job status
+  - **RabbitMQ (External)**: Publish jobs to queue
+  - **CLI**: HTTP API for pipeline execution and status queries
 
 #### **Job Executor Service (Kubernetes)**
-- **Purpose**: Job processing with concurrent consumers and Docker-in-Docker sidecar
+- **Purpose**: Job processing with configured concurrent consumers and Docker-in-Docker sidecar
 - **Deployment**: 
   - **Kubernetes (Recommended)**: Docker Hub image (`linmengl28/cicd-job-executor-service:latest`) with DinD sidecar
   - **Local (Development)**: Standalone JAR or Docker container
@@ -205,63 +274,77 @@ The Kubernetes job executor uses a single pod with concurrent consumers and DinD
   - **DinD Sidecar Container**: Docker-in-Docker daemon for job container execution
   - **Single Pod**: Both containers run in the same pod for low-latency communication
 - **Functions**: 
-  - Concurrent consumers pull jobs from RabbitMQ queue (parallel processing)
+  - Configured concurrent consumers (6-10 threads) pull jobs from RabbitMQ queue (parallel processing)
   - Create and manage job containers via DinD sidecar (`DOCKER_HOST=tcp://localhost:2375`)
   - Execute jobs in isolated containers
-  - **Update job status in real-time** (PENDING → RUNNING → SUCCESS/FAILED)
+  - **Update job status in real-time** (PENDING → RUNNING → SUCCESS/FAILED/SKIPPED)
   - **Store job results, logs, and final status to PostgreSQL**
-  - **Upload logs to MINIO** (optional, for persistent log storage)
+  - **Upload job logs to MinIO** (optional, for persistent log storage)
+  - **Collect artifacts from job containers** (using Docker API `copyArchiveFromContainerCmd`)
+  - **Upload artifacts to MinIO** (after collecting from containers)
+  - **Download artifacts from MinIO** (for jobs with dependencies, copy to job containers)
 - **Connections**:
-  - **Job Executor ↔ RabbitMQ**: Pulls jobs from queue via concurrent consumers
+  - **Job Executor ↔ RabbitMQ**: Pulls jobs from queue via configured concurrent consumers (threads)
   - **Job Executor ↔ DinD Sidecar**: Creates and manages job containers via localhost
   - **DinD Sidecar → Job Containers**: Runs job containers in isolation
   - **Job Executor ↔ PostgreSQL Database**: Store job results and status updates
-  - **Job Executor ↔ MINIO**: Upload job logs (optional)
+  - **Job Executor ↔ MinIO (External)**: Upload logs and artifacts, download artifacts (HTTP API via MinioClient)
 - **Deployment**: Runs as Kubernetes Deployment within K8s cluster (Minikube)
 
-### Synchronized Execution Pattern
+### Asynchronous Execution Pattern
 
-#### **Real-Time User Experience**
-The system provides a synchronized execution pattern that keeps users informed throughout the entire job lifecycle:
+#### **Immediate Return with On-Demand Status Query**
+The system provides an asynchronous execution pattern where pipeline execution starts immediately and continues in the background:
 
 **Job Status Lifecycle:**
 1. **PENDING**: Job submitted to queue, waiting for processing
 2. **RUNNING**: Job picked up by K8s pod, currently executing
 3. **SUCCESS**: Job completed successfully with results
 4. **FAILED**: Job failed with error details
+5. **SKIPPED**: Job skipped due to early termination (previous job/stage/pipeline failure)
 
-**CLI Status Polling:**
-- **Polling Interval**: CLI polls service every 2 seconds for status updates
-- **Progress Display**: Real-time status updates shown to user
-- **Timeout Handling**: Configurable timeout for long-running jobs
-- **Error Reporting**: Immediate display of failure reasons and logs
+**CLI Execution Flow:**
+- **Immediate Return**: CLI returns run number immediately after pipeline submission
+- **Asynchronous Processing**: Jobs execute in background via Job Executor
+- **On-Demand Status Query**: Users can query status using `cicd status` command
+- **Status Display**: Detailed status information available when requested
+
+**Job Status Details:**
+- **PENDING**: Job submitted to queue, waiting for processing
+- **RUNNING**: Job picked up by Job Executor, currently executing in container
+- **SUCCESS**: Job completed successfully with results
+- **FAILED**: Job failed during execution with error details
+- **SKIPPED**: Job skipped due to early termination (previous job/stage/pipeline failure)
 
 **User Experience Benefits:**
-- **Immediate Feedback**: Users see job status changes in real-time
-- **No Guessing**: Clear indication when jobs are running vs completed
-- **Error Visibility**: Failed jobs show detailed error information
-- **Progress Tracking**: Users can see which stage the job is in
-- **Synchronized Completion**: CLI waits for final status before returning control
+- **Fast Response**: CLI returns immediately without waiting for job completion
+- **Non-Blocking**: Users can continue working while jobs execute
+- **Flexible Monitoring**: Query status when needed using separate command
+- **Clear Status**: Detailed status information available on-demand (including SKIPPED jobs)
+- **Background Execution**: Jobs continue processing independently
+- **Early Termination Visibility**: SKIPPED status clearly indicates jobs that were not executed due to failures
 
 ### System Benefits
 
 #### **Distributed and Scalable Architecture**
-- **Local CLI**: Fast local validation and user interaction with real-time feedback
-- **Centralized Service**: Single point of pipeline management with status tracking
+- **Local CLI**: Fast local validation and immediate return with run number
+- **Kubernetes Services**: Both Pipeline Service and Job Executor run as K8s Pods for centralized management
 - **Kubernetes Execution**: Scalable and resource-efficient job processing with DinD sidecar
+- **External Services**: RabbitMQ, PostgreSQL, and MinIO run outside K8s for flexibility and management
 - **Docker Hub Integration**: Pre-built images eliminate need for local builds
-- **Concurrent Processing**: Multiple RabbitMQ consumers enable parallel job execution
-- **HTTP API**: Standard RESTful communication with status polling
-- **Synchronized Execution**: Real-time job status updates and user feedback
+- **Concurrent Processing**: Job Executor configured with concurrent consumers (6-10 threads) enables parallel job execution
+- **HTTP API**: Standard RESTful communication with on-demand status queries
+- **Asynchronous Execution**: Immediate return with background job processing
 - **Cloud-Native**: Leverages Kubernetes for production scalability
 - **Easy Deployment**: `make k8s-up-dockerhub` for one-command deployment
 
 #### **Clear Separation of Concerns**
-- **Local Processing**: CLI handles user input, local validation, and real-time status display
-- **Centralized Management**: Spring Boot service manages pipeline lifecycle and status tracking
-- **Scalable Execution**: Kubernetes Deployment with DinD sidecar for isolated job execution
-- **Standard Protocols**: HTTP for service communication and status polling
-- **Synchronized User Experience**: Real-time feedback and progress tracking
+- **Local Processing**: CLI handles user input, local validation, and immediate return
+- **Kubernetes Services**: Pipeline Service and Job Executor Pods manage pipeline lifecycle and execution
+- **External Services**: RabbitMQ and PostgreSQL provide messaging and data persistence outside K8s
+- **Scalable Execution**: Kubernetes Deployments with DinD sidecar for isolated job execution
+- **Standard Protocols**: HTTP for service communication and on-demand status queries
+- **Asynchronous User Experience**: Immediate return with background execution
 - **Modular Design**: Independent deployment and scaling of components
 - **Deployment Flexibility**: Kubernetes (recommended), Docker Compose (alternative), or Local (development)
 
@@ -269,12 +352,12 @@ The system provides a synchronized execution pattern that keeps users informed t
 ### System Limitations
 
 #### **Infrastructure Dependencies**
-- **Kubernetes Required (Recommended)**: System requires K8s cluster (Minikube) for job execution
+- **Kubernetes Required (Recommended)**: System requires K8s cluster (Minikube) for Pipeline Service and Job Executor
   - **Alternative**: Docker Compose deployment available for simpler setup
-- **Network Dependency**: CLI requires network access to Spring Boot service
-- **Service Availability**: Pipeline service must be available for CLI operations
+- **Network Dependency**: CLI requires network access to Pipeline Service (K8s Pod)
+- **Service Availability**: Pipeline Service Pod must be available for CLI operations
 - **K8s Cluster Management**: Requires Kubernetes expertise for deployment (Minikube simplifies this)
-- **External Services**: PostgreSQL and RabbitMQ must be accessible (local or managed service)
+- **External Services**: PostgreSQL and RabbitMQ must be accessible from K8s pods (external services)
 - **Docker Hub Access**: Requires internet access to pull Docker images (or use local builds)
 
 #### **Performance Considerations**
