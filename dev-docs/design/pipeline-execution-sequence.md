@@ -100,26 +100,28 @@ sequenceDiagram
             PipelineService->>PostgreSQL: updatePipelineStatus(pipelineId, "FAILED")
         end
         
-        Note over PipelineService: Generate execution report (when all jobs complete)
-        PipelineService->>PostgreSQL: queryJobResults(executionId)
-        PostgreSQL-->>PipelineService: Job results
-        PipelineService->>PipelineService: aggregateResults()
-        PipelineService->>PipelineService: generateExecutionReport()
-        
-        Note over PipelineService: Store execution report
-        PipelineService->>PostgreSQL: storeExecutionReport(executionId, report)
-        PostgreSQL-->>PipelineService: Report stored
-        
-        PipelineService->>PostgreSQL: updatePipelineStatus(executionId, "COMPLETED")
+        Note over PipelineService: Update final pipeline status when all jobs complete
+        PipelineService->>PostgreSQL: updatePipelineStatus(executionId, "SUCCESS" or "FAILED")
         PostgreSQL-->>PipelineService: Pipeline status updated
         
-        Note over User,CLI: User can query status on-demand
+        Note over User,CLI: User can query status on-demand (no report generated automatically)
         User->>CLI: cicd status pipeline.yaml --run runNumber
-        CLI->>PipelineService: HTTP GET /api/pipelines/{executionId}/status
-        PipelineService->>PostgreSQL: queryPipelineStatus(executionId)
-        PostgreSQL-->>PipelineService: PipelineStatus (COMPLETED)
-        PipelineService-->>CLI: HTTP 200 OK<br/>(status: COMPLETED, results)
-        CLI-->>User: Display execution status and results
+        CLI->>PipelineService: HTTP GET /api/pipelines/{pipelineName}/status/{runNumber}
+        PipelineService->>PostgreSQL: queryPipelineStatus(pipelineName, runNumber)
+        PostgreSQL-->>PipelineService: PipelineStatus, StageStatuses, JobStatuses
+        PipelineService-->>CLI: HTTP 200 OK<br/>(status, stageStatuses, jobStatuses)
+        CLI-->>User: Display execution status (no report generated)
+        
+        Note over User,CLI: User can request report separately when needed
+        User->>CLI: cicd report pipeline.yaml --run runNumber
+        CLI->>PipelineService: HTTP GET /api/pipelines/{pipelineName}/report/{runNumber}
+        PipelineService->>PostgreSQL: queryExecutionData(pipelineName, runNumber)
+        PostgreSQL-->>PipelineService: Execution data (jobs, stages, statuses)
+        PipelineService->>PipelineService: generateReport() (on-demand generation)
+        PipelineService->>PipelineService: aggregateResults()
+        PipelineService->>PipelineService: formatReport()
+        PipelineService-->>CLI: HTTP 200 OK<br/>(formatted report)
+        CLI-->>User: Display execution report
         
     else Validation failed
         PipelineService-->>CLI: HTTP 400 Bad Request<br/>(ValidationError)
@@ -131,7 +133,7 @@ sequenceDiagram
 
 ### Execution Levels and Parallel Processing
 
-**Execution Level (执行层级)**:
+**Execution Level**:
 - Within each stage, jobs are organized into **execution levels** based on dependencies
 - **Level 1**: Jobs with no dependencies (can execute immediately)
 - **Level 2**: Jobs that depend on Level 1 jobs (wait for Level 1 to complete)
@@ -196,9 +198,9 @@ Pipeline B:
 11. **Immediate Return**: CLI returns run number immediately, execution continues asynchronously
 12. **Background Processing**: Jobs execute in background, status stored in PostgreSQL
 13. **Status Updates**: Pipeline Service updates stage/pipeline status based on job results
-14. **Reporting**: Execution report generation and storage
-15. **On-Demand Status Query**: Users can query status using `cicd status` command
-16. **Output**: Execution summary and results displayed when status is queried
+14. **On-Demand Status Query**: Users can query status using `cicd status` command (no report generated)
+15. **On-Demand Report Generation**: Users can request report using `cicd report` command (report generated when requested)
+16. **Output**: Execution status displayed when queried, report generated only when explicitly requested
 
 ### Key Data Transformations
 
@@ -207,8 +209,9 @@ Pipeline B:
 - **Execution Plan → Job Queue**: Individual jobs published to RabbitMQ message queue
 - **Job Queue → Container Execution**: Jobs consumed by Job Executor and executed in isolated containers via DinD
 - **Container Results → Database Storage**: Job results and status stored persistently in PostgreSQL
-- **Database Data → Execution Report**: Aggregated results formatted into reports
-- **Status Query → CLI Display**: On-demand status queries via HTTP GET requests
+- **Status Query → CLI Display**: On-demand status queries via HTTP GET requests (no report generation)
+- **Report Request → Report Generation**: Reports generated on-demand when user requests via `cicd report` command
+- **Database Data → Execution Report**: Aggregated results formatted into reports only when requested
 
 ## System Components Description
 
@@ -226,7 +229,8 @@ Pipeline B:
 - **HTTP API Communication**: CLI communicates with Pipeline Service via RESTful HTTP API
 - **External Services**: PostgreSQL and RabbitMQ run outside Kubernetes cluster
 - **Immediate Return**: CLI returns run number immediately after pipeline submission
-- **On-Demand Status Query**: Users query status using `cicd status` command when needed
+- **On-Demand Status Query**: Users query status using `cicd status` command when needed (no report generated)
+- **On-Demand Report Generation**: Reports generated only when user explicitly requests via `cicd report` command
 - **Execution Levels**: Jobs organized into levels within each stage based on dependencies
 - **Parallel Execution**: 
   - Same level jobs execute in parallel (no dependencies)
