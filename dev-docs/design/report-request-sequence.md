@@ -9,9 +9,9 @@ The following sequence diagram shows the flow when a user requests a report for 
 ```mermaid
 sequenceDiagram
     participant User
-    participant CLI
-    participant PipelineService as Pipeline Service
-    participant PostgreSQL as PostgreSQL Database
+    participant CLI as CLI Application<br/>(Local)
+    participant PipelineService as Pipeline Service<br/>(K8s Pod)
+    participant PostgreSQL as PostgreSQL Database<br/>(External)
     participant Formatter as Report Formatter
     
     Note over User: User can request any report type
@@ -19,7 +19,7 @@ sequenceDiagram
     Note over User: OR: cicd report --type=stage --id=stage-456
     Note over User: OR: cicd report --type=job --id=job-789
     
-    CLI->>PipelineService: getReport(type, id)
+    CLI->>PipelineService: HTTP GET /api/reports?type={type}&id={id}
     
     Note over PipelineService: Validate request parameters
     PipelineService->>PipelineService: validateRequest(type, id)
@@ -63,11 +63,11 @@ sequenceDiagram
         Formatter-->>PipelineService: FormattedOutput
         
         Note over PipelineService: Return report to user
-        PipelineService-->>CLI: ReportResponse(formatted)
+        PipelineService-->>CLI: HTTP 200 OK<br/>(ReportResponse with formatted report)
         CLI->>User: Display report (Pipeline/Stage/Job)
         
     else Invalid request
-        PipelineService-->>CLI: ErrorResponse(validationErrors)
+        PipelineService-->>CLI: HTTP 400 Bad Request<br/>(ErrorResponse)
         CLI->>User: Error message
     end
 ```
@@ -76,64 +76,68 @@ sequenceDiagram
 
 ### Report Request Data Flow
 
-1. **Input**: Report request parameters sent via CLI
-2. **Direct Method Call**: CLI calls application directly via method call
-3. **Processing**: Pipeline Service application processes request within same JVM
-4. **Validation**: Pipeline Service application validates request parameters
+1. **Input**: Report request parameters sent via CLI command
+2. **HTTP Request**: CLI sends HTTP GET request to Pipeline Service (K8s Pod)
+3. **Processing**: Pipeline Service (K8s Pod) processes request
+4. **Validation**: Pipeline Service validates request parameters
 5. **Report Retrieval Strategy**:
-   - **Pipeline Reports**: Check for stored report in PostgreSQL database first
-   - **Stage/Job Reports**: Query execution data and generate report on-demand
-6. **Report Generation**: Pipeline Service application generates report from raw data
+   - **Pipeline Reports**: Check for stored report in PostgreSQL database (external) first
+   - **Stage/Job Reports**: Query execution data from PostgreSQL and generate report on-demand
+6. **Report Generation**: Pipeline Service generates report from raw data stored in PostgreSQL
 7. **Formatting**: Format report for output using appropriate template
-8. **Response**: Report data returned directly to CLI
+8. **HTTP Response**: Report data returned to CLI via HTTP response
+9. **Display**: CLI displays formatted report to user
 
 ## System Components Description
 
 #### **System Architecture Components**
 - **User**: The end user requesting a report (pipeline, stage, or job)
-- **CLI Application**: Main application entry point with direct method calls
-- **Pipeline Service**: Handles report generation and data queries
-- **PostgreSQL Database**: External database for data persistence
+- **CLI Application (Local)**: Local Java application handling user commands and HTTP requests
+- **Pipeline Service (K8s Pod)**: Kubernetes Pod providing HTTP API for report generation and data queries
+- **PostgreSQL Database (External)**: External database for data persistence
 - **Report Formatter**: Formats reports for different output types (JSON, HTML, PDF, etc.)
 
 ## System Benefits
 
-#### **Ultra-Simplified Architecture**
-- **Two Services**: Pipeline Service and Job Consumer Service
-- **No Kubernetes**: No container orchestration needed
-- **Direct Method Calls**: CLI calls Pipeline Service directly
-- **Minimal Dependencies**: Only PostgreSQL and RabbitMQ required
+#### **Kubernetes-Based Architecture**
+- **Kubernetes Deployment**: Pipeline Service runs as K8s Pod for scalability and reliability
+- **HTTP API**: Standard RESTful API for service communication
+- **External Services**: PostgreSQL runs outside K8s for flexibility and management
+- **Cloud-Native**: Leverages Kubernetes for production scalability
+- **Container Orchestration**: Automatic pod management and scaling
 
-#### **Minimal Complexity**
-- **Direct Method Calls**: CLI calls Pipeline Service directly
-- **Simplified Database**: Direct PostgreSQL access without Redis
-- **No Caching Layer**: In-memory processing
-- **Two Services**: Pipeline Service and Job Consumer Service
+#### **Scalable and Maintainable**
+- **HTTP Communication**: Standard RESTful API between CLI and Pipeline Service
+- **External Database**: PostgreSQL accessible from K8s pods via network endpoints
+- **Modular Design**: Independent deployment and scaling of components
+- **Production Ready**: Kubernetes-based deployment for enterprise use
 
 ## System Limitations
 
-#### **Performance Limitations**
-- **No Caching**: Reports generated on-demand every time
-- **Single Instance**: No horizontal scaling
-- **No Load Balancing**: Limited horizontal scaling
-- **Single Service Endpoint**: No Ingress-based routing
-- **No Cache Distribution**: No distributed caching
-- **Resource Intensive**: More database queries per request
+#### **Performance Considerations**
+- **No Caching**: Reports generated on-demand every time (can be enhanced with Redis)
+- **Network Latency**: HTTP calls between CLI and Pipeline Service add latency
+- **Database Queries**: Each report request may require multiple database queries
+- **External Service Dependency**: Requires network access to external PostgreSQL
+
+#### **Operational Complexity**
+- **Kubernetes Required**: System requires K8s cluster for Pipeline Service
+- **Service Discovery**: CLI must know Pipeline Service endpoint
+- **Network Configuration**: Firewall and network policies required for external services
 
 ## Future Enhancements
 
 #### **Phase 1: Add Caching**
-- Deploy Redis pod for caching
-- Implement caching layer
+- Deploy Redis for caching layer
+- Implement report caching
 - **Benefits**: Improved performance, reduced database load
 
-#### **Phase 2: Add Kubernetes**
-- Containerize the application
-- Deploy to Kubernetes cluster
-- Split into separate pods
-- **Benefits**: Container orchestration, scaling
+#### **Phase 2: Advanced Kubernetes Features**
+- Implement Horizontal Pod Autoscaler (HPA) for Pipeline Service
+- Add Ingress for external access
+- **Benefits**: Better resource utilization, automated scaling
 
-#### **Phase 3: Add Advanced Features**
-- Implement advanced monitoring
-- Add report scheduling
-- **Benefits**: Production-ready features
+#### **Phase 3: Advanced Features**
+- Implement advanced monitoring and observability
+- Add report scheduling and automation
+- **Benefits**: Production-ready features, better operational visibility
