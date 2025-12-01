@@ -20,14 +20,11 @@ graph TB
         CLI[CLI Tool<br/>Java 21 + Picocli<br/>Local Pipeline Validation<br/>User Input Handling]
     end
     
-    %% Centralized Service
-    subgraph CentralService["🌐 Centralized Service"]
-        PipelineService[Pipeline Service<br/>Spring Boot 3.2.5<br/>HTTP API<br/>Pipeline Management<br/>Job Orchestration]
-        RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing]
-    end
-    
     %% Kubernetes Cluster
     subgraph K8sCluster["☸️ Kubernetes Cluster (Minikube)"]
+        subgraph PS_Pod["Pipeline Service Pod"]
+            PipelineService[Pipeline Service<br/>Spring Boot 3.2.5<br/>Docker Hub Image<br/>HTTP API<br/>Pipeline Management<br/>Job Orchestration]
+        end
         subgraph JE_Pod["Job Executor Pod"]
             JE_Container[Job Executor Service<br/>Spring Boot 3.2.5<br/>Docker Hub Image<br/>Concurrent Consumers]
             DinD[DinD Sidecar<br/>Docker-in-Docker<br/>Container Runtime]
@@ -37,9 +34,10 @@ graph TB
         DinD -->|Create & Run| JobContainers
     end
     
-    %% External Database
-    subgraph ExternalDB["💾 External Database"]
-        PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>Managed Service)]
+    %% External Services
+    subgraph ExternalServices["🌐 External Services"]
+        RabbitMQ[RabbitMQ<br/>Message Queue<br/>Job Processing<br/>External Service]
+        PostgreSQL[(PostgreSQL 15+<br/>Primary Database<br/>External Service)]
     end
     
     %% User to CLI (Bidirectional)
@@ -72,7 +70,7 @@ graph TB
     classDef queueClass fill:#fff8e1,stroke:#f57c00,stroke-width:2px
     class User userClass
     class CLI localClass
-    class PipelineService centralClass
+    class PipelineService k8sPodClass
     class JE_Container k8sPodClass
     class DinD k8sDinDClass
     class JobContainers k8sJobClass
@@ -84,16 +82,16 @@ graph TB
 
 #### **Distributed Architecture**
 - **Local CLI**: Handles user input and local pipeline validation
-- **Centralized Spring Boot Service**: HTTP API for pipeline management and job orchestration
-  - **Deployment**: Kubernetes (Docker Hub image) or Local (JAR)
-- **Kubernetes Job Execution**: Scalable job processing using K8s Pod with DinD sidecar
+- **Pipeline Service (Kubernetes)**: HTTP API for pipeline management and job orchestration
+  - **Deployment**: Kubernetes Pod using Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
+- **Job Executor Service (Kubernetes)**: Scalable job processing using K8s Pod with DinD sidecar
   - **Deployment**: Kubernetes Pod with Job Executor Service + DinD sidecar
   - **Image Source**: Docker Hub (`linmengl28/cicd-job-executor-service:latest`)
   - **Concurrent Processing**: Multiple RabbitMQ consumers for parallel job execution
-- **HTTP Communication**: RESTful API between CLI and Spring Boot service
-- **Asynchronous Job Processing**: RabbitMQ for job queuing and distribution
+- **HTTP Communication**: RESTful API between CLI and Pipeline Service (K8s Pod)
+- **Asynchronous Job Processing**: RabbitMQ (external service) for job queuing and distribution
 - **PostgreSQL Database**: External database for data persistence (local or managed service)
-- **Scalable Execution**: Jobs executed in Kubernetes cluster with Docker-in-Docker for isolation
+- **Scalable Execution**: Both Pipeline Service and Job Executor run in Kubernetes cluster with Docker-in-Docker for job isolation
 
 ### Communication Patterns
 
@@ -112,31 +110,33 @@ graph TB
 12. **CLI** → **User** (display real-time progress and final results)
 
 #### **Key Architecture Features**
-- **Distributed Components**: CLI, Spring Boot service, and K8s execution
-- **HTTP API**: RESTful communication between CLI and service
+- **Distributed Components**: CLI (local), Pipeline Service (K8s Pod), and Job Executor (K8s Pod)
+- **HTTP API**: RESTful communication between CLI and Pipeline Service (K8s Pod)
 - **Local Validation**: CLI handles initial pipeline validation locally
-- **Centralized Management**: Spring Boot service manages pipeline lifecycle
-- **Kubernetes Deployment**: Services deployed as K8s Deployments using Docker Hub images
+- **Centralized Management**: Pipeline Service (K8s Pod) manages pipeline lifecycle
+- **Kubernetes Deployment**: Both Pipeline Service and Job Executor deployed as K8s Deployments using Docker Hub images
+- **External Services**: RabbitMQ and PostgreSQL run outside Kubernetes cluster
 - **DinD Sidecar Pattern**: Job Executor uses Docker-in-Docker sidecar for container execution
 - **Concurrent Processing**: Multiple RabbitMQ consumers enable parallel job execution
 - **Scalable Execution**: Kubernetes for resource management and scaling
 - **Synchronized Processing**: Real-time job status updates and user feedback
-- **Status Polling**: CLI polls service for job completion status
+- **Status Polling**: CLI polls Pipeline Service for job completion status
 - **User Experience**: Real-time progress indicators and final results display
 - **No Build Required**: Users deploy using pre-built Docker Hub images
 
 ### Kubernetes Deployment Architecture
 
 #### **Kubernetes Deployment Model**
-- **Pipeline Service**: Deployed as Kubernetes Deployment using Docker Hub image
-- **Job Executor Service**: Deployed as Kubernetes Deployment with DinD sidecar
-- **External Services**: PostgreSQL and RabbitMQ run locally, exposed via Kubernetes Endpoints
+- **Pipeline Service**: Deployed as Kubernetes Deployment Pod using Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
+- **Job Executor Service**: Deployed as Kubernetes Deployment Pod with DinD sidecar
+- **External Services**: PostgreSQL and RabbitMQ run outside Kubernetes cluster (external services)
 
 **In Our Architecture:**
+- **Pipeline Service Pod**: Single pod running Pipeline Service container
 - **Job Executor Pod**: Single pod with two containers (Job Executor + DinD sidecar)
 - **Concurrent Consumers**: Job Executor uses 6-10 concurrent RabbitMQ consumers for parallel processing
 - **DinD Sidecar**: Provides Docker daemon for creating and managing job containers
-- **External Service Access**: PostgreSQL and RabbitMQ accessed via Kubernetes Services/Endpoints
+- **External Service Access**: PostgreSQL and RabbitMQ accessed from K8s pods via external endpoints (host network or service endpoints)
 
 ### Kubernetes Job Executor Architecture
 
@@ -175,15 +175,18 @@ The Kubernetes job executor uses a single pod with concurrent consumers and DinD
   - **Pipeline Service**: HTTP requests for pipeline management and status polling
   - **Local File System**: Read pipeline files and configuration
 
-#### **Pipeline Service (Centralized)**
+#### **Pipeline Service (Kubernetes)**
 - **Purpose**: Pipeline management, orchestration, and HTTP API with real-time status tracking
 - **Deployment**: 
-  - **Kubernetes (Recommended)**: Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
-  - **Local (Development)**: Standalone JAR
+  - **Kubernetes (Recommended)**: Kubernetes Pod using Docker Hub image (`linmengl28/cicd-pipeline-service:latest`)
+  - **Local (Development)**: Standalone JAR (optional)
+- **Architecture**: 
+  - **Pipeline Service Pod**: Single pod running Pipeline Service container
+  - **External Service Access**: Connects to PostgreSQL and RabbitMQ running outside Kubernetes
 - **Functions**: 
   - HTTP API for pipeline operations
   - Pipeline execution planning and orchestration
-  - Job queuing and publishing to RabbitMQ
+  - Job queuing and publishing to RabbitMQ (external service)
   - **Real-time job status tracking and updates**
   - **Status polling API for CLI**
   - **Job completion notifications**
@@ -191,8 +194,8 @@ The Kubernetes job executor uses a single pod with concurrent consumers and DinD
   - Data persistence and querying
   - Authentication and authorization
 - **Connections**:
-  - **PostgreSQL Database**: Store and query all data including job status
-  - **RabbitMQ**: Publish jobs to queue
+  - **PostgreSQL Database (External)**: Store and query all data including job status
+  - **RabbitMQ (External)**: Publish jobs to queue
   - **CLI**: HTTP API for all operations and status polling
 
 #### **Job Executor Service (Kubernetes)**
@@ -247,8 +250,9 @@ The system provides a synchronized execution pattern that keeps users informed t
 
 #### **Distributed and Scalable Architecture**
 - **Local CLI**: Fast local validation and user interaction with real-time feedback
-- **Centralized Service**: Single point of pipeline management with status tracking
+- **Kubernetes Services**: Both Pipeline Service and Job Executor run as K8s Pods for centralized management
 - **Kubernetes Execution**: Scalable and resource-efficient job processing with DinD sidecar
+- **External Services**: RabbitMQ and PostgreSQL run outside K8s for flexibility and management
 - **Docker Hub Integration**: Pre-built images eliminate need for local builds
 - **Concurrent Processing**: Multiple RabbitMQ consumers enable parallel job execution
 - **HTTP API**: Standard RESTful communication with status polling
@@ -258,8 +262,9 @@ The system provides a synchronized execution pattern that keeps users informed t
 
 #### **Clear Separation of Concerns**
 - **Local Processing**: CLI handles user input, local validation, and real-time status display
-- **Centralized Management**: Spring Boot service manages pipeline lifecycle and status tracking
-- **Scalable Execution**: Kubernetes Deployment with DinD sidecar for isolated job execution
+- **Kubernetes Services**: Pipeline Service and Job Executor Pods manage pipeline lifecycle and execution
+- **External Services**: RabbitMQ and PostgreSQL provide messaging and data persistence outside K8s
+- **Scalable Execution**: Kubernetes Deployments with DinD sidecar for isolated job execution
 - **Standard Protocols**: HTTP for service communication and status polling
 - **Synchronized User Experience**: Real-time feedback and progress tracking
 - **Modular Design**: Independent deployment and scaling of components
@@ -269,12 +274,12 @@ The system provides a synchronized execution pattern that keeps users informed t
 ### System Limitations
 
 #### **Infrastructure Dependencies**
-- **Kubernetes Required (Recommended)**: System requires K8s cluster (Minikube) for job execution
+- **Kubernetes Required (Recommended)**: System requires K8s cluster (Minikube) for Pipeline Service and Job Executor
   - **Alternative**: Docker Compose deployment available for simpler setup
-- **Network Dependency**: CLI requires network access to Spring Boot service
-- **Service Availability**: Pipeline service must be available for CLI operations
+- **Network Dependency**: CLI requires network access to Pipeline Service (K8s Pod)
+- **Service Availability**: Pipeline Service Pod must be available for CLI operations
 - **K8s Cluster Management**: Requires Kubernetes expertise for deployment (Minikube simplifies this)
-- **External Services**: PostgreSQL and RabbitMQ must be accessible (local or managed service)
+- **External Services**: PostgreSQL and RabbitMQ must be accessible from K8s pods (external services)
 - **Docker Hub Access**: Requires internet access to pull Docker images (or use local builds)
 
 #### **Performance Considerations**
