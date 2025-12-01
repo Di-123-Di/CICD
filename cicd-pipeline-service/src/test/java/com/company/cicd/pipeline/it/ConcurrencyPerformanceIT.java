@@ -51,6 +51,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ConcurrencyPerformanceIT {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
             DockerImageName.parse("postgres:16-alpine"))
             .withDatabaseName("cicd_db")
@@ -59,6 +60,7 @@ class ConcurrencyPerformanceIT {
             .withReuse(true);
 
     @Container
+    @SuppressWarnings("resource")
     static RabbitMQContainer rabbitmq = new RabbitMQContainer(
             DockerImageName.parse("rabbitmq:3-management-alpine"))
             .withReuse(true)

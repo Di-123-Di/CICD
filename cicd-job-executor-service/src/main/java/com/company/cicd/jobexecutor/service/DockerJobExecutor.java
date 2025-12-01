@@ -6,6 +6,7 @@ import com.company.cicd.jobexecutor.model.JobExecutionRequest;
 import com.company.cicd.jobexecutor.model.JobExecutionResponse;
 import com.company.cicd.jobexecutor.model.JobStatus;
 import com.github.dockerjava.api.DockerClient;
+import com.github.dockerjava.api.command.CreateContainerCmd;
 import com.github.dockerjava.api.command.CreateContainerResponse;
 import com.github.dockerjava.api.command.ExecCreateCmdResponse;
 import com.github.dockerjava.api.command.PullImageCmd;
@@ -242,7 +243,7 @@ public class DockerJobExecutor {
             // IMPORTANT: Keep container running with tail -f /dev/null
             // Actual script will be executed via docker exec
             // This ensures container stays alive for artifact collection
-            var containerCmd = dockerClient.createContainerCmd(request.getImage())
+            CreateContainerCmd containerCmd = dockerClient.createContainerCmd(request.getImage())
                     .withName(containerName)
                     .withWorkingDir(getWorkingDirectory(request))
                     .withEnv(getEnvironmentVariables(request))
@@ -361,7 +362,7 @@ public class DockerJobExecutor {
             logger.info("Script execution completed for job {}, exit code: {}, container {} is still running",
                     request.getJobId(), exitCode, containerId);
 
-        } catch (Exception e) {
+        } catch (RuntimeException | InterruptedException e) {
             logger.error("Error executing script in container {} for job {}: {}",
                     containerId, request.getJobId(), e.getMessage());
             response.setStatus(JobStatus.FAILED);
@@ -657,7 +658,7 @@ public class DockerJobExecutor {
     /**
      * Run container create with a timeout and limited retries with backoff.
      */
-    private CreateContainerResponse createWithRetry(com.github.dockerjava.api.command.CreateContainerCmd containerCmd,
+    private CreateContainerResponse createWithRetry(CreateContainerCmd containerCmd,
             long timeoutMs,
             int maxRetries) {
         int attempt = 0;

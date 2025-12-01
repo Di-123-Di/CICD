@@ -65,6 +65,7 @@ import static org.mockito.Mockito.when;
 class JobExecutorIT {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
             DockerImageName.parse("postgres:16-alpine"))
             .withDatabaseName("cicd_db")
@@ -73,6 +74,7 @@ class JobExecutorIT {
             .withReuse(true);
 
     @Container
+    @SuppressWarnings("resource")
     static RabbitMQContainer rabbitmq = new RabbitMQContainer(
             DockerImageName.parse("rabbitmq:3-management-alpine"))
             .withReuse(true);
@@ -224,7 +226,6 @@ class JobExecutorIT {
     void testJobExecutionWithTimeout() {
         // Note: Timeout functionality is not yet implemented in DockerJobExecutor
         // This test verifies that jobs without timeout execute successfully
-        // TODO: Implement timeout functionality in executeScriptInContainer
         
         // Given
         JobExecutionRequest request = createJobRequest("test-job-timeout", "alpine:latest",

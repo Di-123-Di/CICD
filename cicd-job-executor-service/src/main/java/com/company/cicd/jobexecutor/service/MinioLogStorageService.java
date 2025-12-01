@@ -536,7 +536,7 @@ public class MinioLogStorageService {
             return "application/octet-stream";
         }
 
-        String lowerPath = filePath.toLowerCase();
+        String lowerPath = filePath.toLowerCase(java.util.Locale.ROOT);
         if (lowerPath.endsWith(".jar") || lowerPath.endsWith(".war") || lowerPath.endsWith(".ear")) {
             return "application/java-archive";
         } else if (lowerPath.endsWith(".zip")) {
@@ -646,17 +646,27 @@ public class MinioLogStorageService {
         private final String path;
         private final byte[] content;
 
+        @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
         public ArtifactFile(String path, byte[] content) {
             this.path = path;
-            this.content = content;
+            if (content != null) {
+                this.content = content.clone();
+            } else {
+                this.content = null;
+            }
         }
 
         public String getPath() {
             return path;
         }
 
+        @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP")
         public byte[] getContent() {
-            return content;
+            if (content != null) {
+                return content.clone();
+            } else {
+                return new byte[0];
+            }
         }
     }
 }

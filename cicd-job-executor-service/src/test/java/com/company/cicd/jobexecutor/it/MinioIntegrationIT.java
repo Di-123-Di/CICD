@@ -61,6 +61,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class MinioIntegrationIT {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
             DockerImageName.parse("postgres:16-alpine"))
             .withDatabaseName("cicd_db")
@@ -69,6 +70,7 @@ class MinioIntegrationIT {
             .withReuse(true);
 
     @Container
+    @SuppressWarnings("resource")
     static RabbitMQContainer rabbitmq = new RabbitMQContainer(
             DockerImageName.parse("rabbitmq:3-management-alpine"))
             .withReuse(true);
@@ -78,6 +80,7 @@ class MinioIntegrationIT {
     private RabbitMQJobProcessor rabbitMQJobProcessor;
 
     @Container
+    @SuppressWarnings("resource")
     static GenericContainer<?> minio = new GenericContainer<>(
             DockerImageName.parse("minio/minio:latest"))
             .withCommand("server /data")
@@ -138,8 +141,7 @@ class MinioIntegrationIT {
     @Value("${MINIO_SECRET_KEY:minioadmin}")
     private String secretKey;
 
-    @SuppressWarnings("unused")
-    private MinioClient minioClient; // May be used for future MINIO verification
+    private MinioClient minioClient;
     private PipelineExecution testPipelineExecution;
     private StageExecution testStageExecution;
 

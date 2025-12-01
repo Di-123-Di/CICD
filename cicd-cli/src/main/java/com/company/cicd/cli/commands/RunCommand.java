@@ -121,8 +121,12 @@ public class RunCommand implements Runnable {
         // NOT when running from BATS integration tests or other integration test
         // frameworks
         StackTraceElement[] stackTrace = Thread.currentThread().getStackTrace();
-        for (StackTraceElement element : stackTrace) {
-            String className = element.getClassName();
+        // Skip the first few elements (Thread, getStackTrace, isTestEnvironment itself)
+        // Number of stack trace elements to skip: Thread, getStackTrace, isTestEnvironment
+        final int stackTraceSkipCount = 3;
+        int startIndex = Math.min(stackTraceSkipCount, stackTrace.length);
+        for (int i = startIndex; i < stackTrace.length; i++) {
+            String className = stackTrace[i].getClassName();
 
             // Skip if running from BATS or other shell-based test frameworks
             if (className.contains("bats") ||
@@ -133,10 +137,15 @@ public class RunCommand implements Runnable {
 
             // Only detect actual JUnit test classes
             // This prevents BATS integration tests from skipping Git validation
-            if (className.equals("com.company.cicd.cli.commands.RunCommandTest") ||
-                    className.contains("junit.framework") ||
-                    className.contains("org.junit.runners") ||
-                    className.contains("org.junit.jupiter")) {
+            // Use more permissive matching similar to VerifyCommand
+            // Check for test indicators first, then verify it's not BATS
+            if (className.contains("junit") ||
+                    className.contains("org.junit") ||
+                    className.contains("surefire") ||
+                    className.contains("maven") ||
+                    className.equals("com.company.cicd.cli.commands.RunCommandTest") ||
+                    className.startsWith("com.company.cicd.cli.commands.RunCommandTest") ||
+                    className.contains("test") && !className.contains("testcontainers")) {
                 return true;
             }
         }

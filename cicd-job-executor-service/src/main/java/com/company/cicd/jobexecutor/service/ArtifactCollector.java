@@ -66,7 +66,7 @@ public class ArtifactCollector {
                         
                         // Copy file from container
                         byte[] fileContent = copyFileFromContainer(dockerClient, containerId, matchingPath);
-                        if (fileContent != null) {
+                        if (fileContent.length > 0) {
                             collectedArtifacts.add(new MinioLogStorageService.ArtifactFile(matchingPath, fileContent));
                             logger.debug("Collected artifact: {} from container {}", matchingPath, containerId);
                         }
@@ -341,7 +341,7 @@ public class ArtifactCollector {
             }
             
             logger.info("Found {} files matching recursive pattern {}", files.size(), pattern);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             logger.warn("Failed to collect recursive pattern {}: {}", pattern, e.getMessage(), e);
         }
         
@@ -416,7 +416,7 @@ public class ArtifactCollector {
             
             // Find the part before the last / (e.g., "build" for "build/*/doc")
             // and the last part (e.g., "doc")
-            String searchBase = "";
+            StringBuilder searchBaseBuilder = new StringBuilder();
             String targetDir = "";
             int wildcardIndex = -1;
             
@@ -426,10 +426,11 @@ public class ArtifactCollector {
                     break;
                 }
                 if (i > 0) {
-                    searchBase += "/";
+                    searchBaseBuilder.append("/");
                 }
-                searchBase += parts[i];
+                searchBaseBuilder.append(parts[i]);
             }
+            String searchBase = searchBaseBuilder.toString();
             
             if (wildcardIndex >= 0 && wildcardIndex < parts.length - 1) {
                 targetDir = parts[parts.length - 1];
@@ -528,7 +529,7 @@ public class ArtifactCollector {
             executeCommandInContainer(dockerClient, containerId, testCommand);
             // If command succeeds (no error), file exists
             return true;
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             return false;
         }
     }
@@ -596,7 +597,7 @@ public class ArtifactCollector {
                     if (attempt < MAX_RETRIES) {
                         logger.warn("Failed to create exec command (attempt {}/{}), retrying: {}", 
                                 attempt, MAX_RETRIES, e.getMessage());
-                        Thread.sleep(RETRY_DELAY_MS * attempt); // Exponential backoff
+                        Thread.sleep((long) RETRY_DELAY_MS * attempt); // Exponential backoff
                     } else {
                         throw e; // Re-throw on final attempt
                     }
@@ -668,16 +669,16 @@ public class ArtifactCollector {
             
             // Extract file content from tar archive
             byte[] fileContent = extractFileFromTar(tarContent, containerPath);
-            if (fileContent != null) {
+            if (fileContent.length > 0) {
                 logger.info("Successfully extracted file {} from tar, actual size: {} bytes", containerPath, fileContent.length);
                 return fileContent;
             } else {
                 logger.warn("Could not extract file {} from tar archive", containerPath);
-                return null;
+                return new byte[0];
             }
         } catch (Exception e) {
             logger.warn("Failed to copy file {} from container {}: {}", containerPath, containerId, e.getMessage());
-            return null;
+            return new byte[0];
         }
     }
 
@@ -707,10 +708,10 @@ public class ArtifactCollector {
             }
             
             logger.warn("No file entry found in tar archive for path: {}", expectedPath);
-            return null;
-        } catch (Exception e) {
+            return new byte[0];
+        } catch (java.io.IOException e) {
             logger.error("Failed to extract file from tar archive for {}: {}", expectedPath, e.getMessage(), e);
-            return null;
+            return new byte[0];
         }
     }
 

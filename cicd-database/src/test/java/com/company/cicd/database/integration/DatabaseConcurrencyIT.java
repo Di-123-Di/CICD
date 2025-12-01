@@ -1,5 +1,6 @@
 package com.company.cicd.database.integration;
 
+import com.company.cicd.database.config.TestConfig;
 import com.company.cicd.database.entity.ExecutionStatus;
 import com.company.cicd.database.entity.JobExecution;
 import com.company.cicd.database.entity.PipelineExecution;
@@ -38,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Tests concurrent database operations, transaction isolation,
  * and data consistency under concurrent access.
  */
-@SpringBootTest(classes = com.company.cicd.database.config.TestConfig.class)
+@SpringBootTest(classes = TestConfig.class)
 @Testcontainers
 @TestPropertySource(properties = {
     "spring.flyway.enabled=true",
@@ -52,6 +53,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class DatabaseConcurrencyIT {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
             DockerImageName.parse("postgres:16-alpine"))
             .withDatabaseName("cicd_db")

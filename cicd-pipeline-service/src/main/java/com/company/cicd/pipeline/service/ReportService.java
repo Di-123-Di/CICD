@@ -383,7 +383,7 @@ public class ReportService {
             }
 
             return path;
-        } catch (Exception e) {
+        } catch (java.net.URISyntaxException e) {
             // If URL parsing fails, try to extract filename from URL
             int lastSlash = artifactUrl.lastIndexOf('/');
             if (lastSlash >= 0 && lastSlash < artifactUrl.length() - 1) {

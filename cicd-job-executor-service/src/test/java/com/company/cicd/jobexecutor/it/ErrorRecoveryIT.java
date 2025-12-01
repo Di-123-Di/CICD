@@ -62,6 +62,7 @@ import static org.mockito.Mockito.when;
 class ErrorRecoveryIT {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
             DockerImageName.parse("postgres:16-alpine"))
             .withDatabaseName("cicd_db")
@@ -70,6 +71,7 @@ class ErrorRecoveryIT {
             .withReuse(true);
 
     @Container
+    @SuppressWarnings("resource")
     static RabbitMQContainer rabbitmq = new RabbitMQContainer(
             DockerImageName.parse("rabbitmq:3-management-alpine"))
             .withReuse(true);
@@ -222,7 +224,6 @@ class ErrorRecoveryIT {
     void testJobExecutionWithTimeoutRecovery() {
         // Note: Timeout functionality is not yet implemented in DockerJobExecutor
         // This test verifies that jobs can execute after a long-running job
-        // TODO: Implement timeout functionality in executeScriptInContainer
         
         // Given - Job that would time out if timeout was implemented
         JobExecutionRequest timeoutRequest = createJobRequest("timeout-job", "alpine:latest",

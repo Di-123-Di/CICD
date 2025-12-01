@@ -47,6 +47,7 @@ public class PipelineController {
     private final ReportService reportService;
     private final LogService logService;
 
+    @edu.umd.cs.findbugs.annotations.SuppressFBWarnings("EI_EXPOSE_REP2")
     public PipelineController(PipelineExecutionService pipelineExecutionService, ReportService reportService,
             LogService logService) {
         this.pipelineExecutionService = pipelineExecutionService;
