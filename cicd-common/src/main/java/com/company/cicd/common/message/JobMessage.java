@@ -2,7 +2,6 @@ package com.company.cicd.common.message;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.company.cicd.common.model.ExecutionJob;
-import com.company.cicd.common.dto.request.PipelineExecutionRequest.RepositoryType;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -58,9 +57,6 @@ public class JobMessage {
 
     @JsonProperty("commit")
     private String commit;
-
-    @JsonProperty("repositoryType")
-    private RepositoryType repositoryType;
 
     @JsonProperty("gitHubUrl")
     private String gitHubUrl;
@@ -417,24 +413,6 @@ public class JobMessage {
      */
     public void setCommit(String commit) {
         this.commit = commit;
-    }
-
-    /**
-     * Gets the repository type.
-     *
-     * @return the repository type
-     */
-    public RepositoryType getRepositoryType() {
-        return repositoryType;
-    }
-
-    /**
-     * Sets the repository type.
-     *
-     * @param repositoryType the repository type
-     */
-    public void setRepositoryType(RepositoryType repositoryType) {
-        this.repositoryType = repositoryType;
     }
 
     /**
