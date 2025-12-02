@@ -783,6 +783,14 @@ mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
 
 This uses pre-built Docker images, no compilation needed!
 
+**✅ Multi-Architecture Support**: Docker Hub images support both **amd64/x86_64** and **arm64/aarch64** architectures. Releases automatically build and push multi-architecture images, so you can use Docker Hub images on both Intel/AMD and ARM-based systems.
+
+**Check your system architecture:**
+```bash
+uname -m
+# Both amd64/x86_64 and arm64/aarch64 are supported
+```
+
 ```bash
 # Clone the repository if you haven't done so
 git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
@@ -1024,7 +1032,7 @@ cicd report --pipeline "My Pipeline"
 cicd report --pipeline "My Pipeline" --run 1 --stage "build"
 
 # Report for specific job
-cicd report --pipeline "My Pipeline" --run 1 --job "compile"
+cicd report --pipeline "My Pipeline" --run 1 --stage "build" --job "compile"
 ```
 
 **Example output:**

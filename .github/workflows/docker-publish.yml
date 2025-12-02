@@ -72,10 +72,10 @@ jobs:
             BUILD_ARM64="${{ github.event.inputs.build_arm64 }}"
           elif [ "${{ github.event_name }}" = "release" ]; then
             VERSION="${{ github.event.release.tag_name }}"
-            BUILD_ARM64="false"  # Default to amd64 only to save time (can be changed to true if needed)
+            BUILD_ARM64="true"  # Build multi-arch (amd64 + arm64) for releases
           elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
             VERSION="${GITHUB_REF#refs/tags/}"
-            BUILD_ARM64="false"  # Default to amd64 only to save time
+            BUILD_ARM64="true"  # Build multi-arch (amd64 + arm64) for tags
           else
             VERSION="latest"
             BUILD_ARM64="true"
@@ -124,7 +124,7 @@ jobs:
         run: |
           echo "## 🐳 Docker Images Published" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Release:** ${{ steps.version.outputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Release:** ${{ steps.config.outputs.version }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Images (latest tag - replaces previous):" >> $GITHUB_STEP_SUMMARY
           echo "- \`${{ env.DOCKERHUB_USERNAME }}/${{ env.PIPELINE_SERVICE_IMAGE }}:latest\`" >> $GITHUB_STEP_SUMMARY
