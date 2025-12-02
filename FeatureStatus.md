@@ -272,5 +272,12 @@ Per Stage and Job:
 - Kubernetes deployment on virtual machines takes significantly longer than on physical machines (15-20 minutes vs 2-3 minutes)
 - First-time deployment is slower due to Docker image downloads from Docker Hub
 - Performance is affected by VM resource constraints (CPU, memory, disk I/O) and nested virtualization overhead
-- Subsequent deployments are faster (5-10 minutes) once images are cached
+- Subsequent deployments are faster once images are cached
+
+### Docker Image Architecture Support
+
+- Docker Hub images currently support only **amd64/x86_64** and **arm64/aarch64** architectures
+- Other architectures (arm/v7, s390x, ppc64le, riscv64) are not supported
+- Releases automatically build and push multi-architecture images for both amd64 and arm64
+- For unsupported architectures, users must build images locally using Option 2 (local build)
 

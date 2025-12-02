@@ -783,13 +783,12 @@ mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
 
 This uses pre-built Docker images, no compilation needed!
 
-**⚠️ Architecture Limitation**: Docker Hub images are currently only available for **amd64/x86_64** architecture. If you're on **arm64/aarch64** or other architectures, use **Option 2** (local build) instead.
+**✅ Multi-Architecture Support**: Docker Hub images support both **amd64/x86_64** and **arm64/aarch64** architectures. Releases automatically build and push multi-architecture images, so you can use Docker Hub images on both Intel/AMD and ARM-based systems.
 
 **Check your system architecture:**
 ```bash
 uname -m
-# Output: x86_64 → Use Option 1 (Docker Hub images)
-# Output: aarch64 or arm64 → Use Option 2 (local build)
+# Both amd64/x86_64 and arm64/aarch64 are supported
 ```
 
 ```bash
@@ -809,8 +808,6 @@ kubectl -n cicd get pods
 - Deploys pipeline-service and job-executor-service using Docker Hub images
 - Sets up external services (PostgreSQL, RabbitMQ) connections
 - Much faster than building images locally (3-5 minutes → 1-2 minutes for image pull)
-
-**Note**: This option only works on **amd64/x86_64** systems. On **arm64/aarch64** systems, you'll get an `ImagePullBackOff` error. Use **Option 2** instead.
 
 **To stop services:**
 ```bash
