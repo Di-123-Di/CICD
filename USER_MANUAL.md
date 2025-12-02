@@ -534,7 +534,7 @@ This is the **easiest method** for private repositories. You just need to clone 
 
 ```bash
 # Run the install script (it will build and install automatically)
-./install-macos.sh
+./scripts/install-macos.sh
 ```
 
 The install script will:
@@ -552,7 +552,7 @@ cicd --help
 
 ```bash
 # Run the install script (it will build and install automatically)
-sudo ./install.sh
+sudo ./scripts/install.sh
 ```
 
 The install script will:
@@ -966,7 +966,7 @@ cicd report --pipeline "artifacts-success-pipeline" --run 1
 Validates pipeline YAML syntax and configuration:
 
 ```bash
-cicd verify .pipelines/pipeline.yaml
+cicd verify .pipelines/valid-pipeline.yaml
 ```
 
 **Example output:**
@@ -979,7 +979,7 @@ cicd verify .pipelines/pipeline.yaml
 Shows what would be executed without actually running:
 
 ```bash
-cicd dryrun .pipelines/pipeline.yaml
+cicd dryrun .pipelines/valid-pipeline.yaml
 ```
 
 **Example output:**
@@ -1365,8 +1365,8 @@ sudo apt update && sudo apt upgrade -y
 
 ### Common Workflow
 
-1. **Verify pipeline**: `cicd verify .pipelines/pipeline.yaml`
-2. **Preview plan**: `cicd dryrun .pipelines/pipeline.yaml`
+1. **Verify pipeline**: `cicd verify .pipelines/valid-pipeline.yaml`
+2. **Preview plan**: `cicd dryrun .pipelines/valid-pipeline.yaml`
 3. **Run pipeline**: `cicd run --name "Pipeline Name"`
 4. **Check status**: `cicd status --repo <repo-url>`
 5. **View report**: `cicd report --pipeline "Pipeline Name"`
@@ -1376,10 +1376,9 @@ sudo apt update && sudo apt upgrade -y
 ## Next Steps
 
 - Read [README.md](README.md) for more features
-- Check [GETTING_STARTED.md](GETTING_STARTED.md) for advanced usage
-- See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for more solutions
+- See [DEVELOPER_MANUAL.md](DEVELOPER_MANUAL.md) for developer documentation
 
 ---
 
-**Need Help?** Check the troubleshooting section or open an issue on GitHub.
+**Need Help?** Check the troubleshooting section above or open an issue on GitHub.
 

@@ -86,7 +86,7 @@ else
     if [ -L "\$PROJECT_LINK" ]; then
         PROJECT_DIR="\$(readlink -f "\$PROJECT_LINK")"
     else
-        echo "Error: Cannot find project directory. Please reinstall with: sudo ./install.sh"
+        echo "Error: Cannot find project directory. Please reinstall with: sudo ./scripts/install.sh"
         exit 1
     fi
 fi
@@ -132,8 +132,8 @@ ln -sf "$SCRIPT_DIR" "$PROJECT_LINK"
 print_success "Installation completed!"
 echo ""
 echo "You can now use the 'cicd' command from anywhere:"
-echo "  cicd verify .pipelines/pipeline.yaml"
-echo "  cicd verify .pipelines/pipeline.yaml -v"
+echo "  cicd verify .pipelines/valid-pipeline.yaml"
+echo "  cicd verify .pipelines/valid-pipeline.yaml -v"
 echo "  cicd --help"
 echo ""
 echo "To uninstall, run:"

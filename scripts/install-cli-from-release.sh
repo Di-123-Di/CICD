@@ -88,8 +88,8 @@ if [ "$VERSION" = "latest" ]; then
     LATEST_TAG=$(echo "$API_RESPONSE" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
     if [ -z "$LATEST_TAG" ]; then
         echo -e "${RED}❌ No releases found. Please build from source using:${NC}"
-        echo "  ./install-macos.sh  # macOS"
-        echo "  sudo ./install.sh   # Linux"
+        echo "  ./scripts/install-macos.sh  # macOS"
+        echo "  sudo ./scripts/install.sh   # Linux"
         exit 1
     fi
     VERSION=$LATEST_TAG
@@ -239,8 +239,8 @@ if [ "$DOWNLOAD_SUCCESS" = "false" ]; then
     fi
     echo ""
     echo "Or build from source:"
-    echo "  ./install-macos.sh  # macOS"
-    echo "  sudo ./install.sh   # Linux"
+    echo "  ./scripts/install-macos.sh  # macOS"
+    echo "  sudo ./scripts/install.sh   # Linux"
     exit 1
 fi
 
@@ -278,7 +278,7 @@ echo "Version: $VERSION"
 echo "Location: $CLI_SCRIPT"
 echo ""
 echo "Usage:"
-echo "  cicd verify .pipelines/pipeline.yaml"
+echo "  cicd verify .pipelines/valid-pipeline.yaml"
 echo "  cicd run --name 'My Pipeline'"
 echo ""
 echo "If command not found, run:"

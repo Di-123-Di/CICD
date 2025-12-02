@@ -26,3 +26,4 @@ duplicate-job:
   - image: ubuntu:20.04
   - script:
     - echo "Job 3"
+

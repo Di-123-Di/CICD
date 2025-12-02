@@ -9,6 +9,7 @@ stages:
 build-job:
   - stage: Build
   - image: ubuntu:20.04
-  - needs: [missing-job] # This job does not exist
+  - needs: [missing-job]
   - script:
     - echo "Building..."
+

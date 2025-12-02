@@ -16,10 +16,10 @@ See [USER_MANUAL.md](USER_MANUAL.md) for detailed installation instructions.
 
 ```bash
 # macOS
-./install-macos.sh
+./scripts/install-macos.sh
 
 # Linux
-sudo ./install.sh
+sudo ./scripts/install.sh
 ```
 
 After installation, you can run commands using:
@@ -57,7 +57,7 @@ cicd verify [<path>] [options]
 
 | Argument | Description | Default |
 |----------|-------------|---------|
-| `<path>` | Path to the YAML configuration file or directory to verify. If a directory is provided, all YAML files in that directory will be verified. | `.pipelines/pipeline.yaml` |
+| `<path>` | Path to the YAML configuration file or directory to verify. If a directory is provided, all YAML files in that directory will be verified. | `.pipelines/valid-pipeline.yaml` |
 
 **Options:**
 
@@ -118,7 +118,7 @@ cicd dryrun [<path>] [options]
 
 | Argument | Description | Default |
 |----------|-------------|---------|
-| `<path>` | Path to the YAML configuration file to analyze | `.pipelines/pipeline.yaml` |
+| `<path>` | Path to the YAML configuration file to analyze | `.pipelines/valid-pipeline.yaml` |
 
 **Options:**
 
@@ -509,8 +509,8 @@ The `run` command includes Git validation:
 
 ### Common Workflow
 
-1. **Verify pipeline**: `cicd verify .pipelines/pipeline.yaml`
-2. **Preview plan**: `cicd dryrun .pipelines/pipeline.yaml`
+1. **Verify pipeline**: `cicd verify .pipelines/valid-pipeline.yaml`
+2. **Preview plan**: `cicd dryrun .pipelines/valid-pipeline.yaml`
 3. **Run pipeline**: `cicd run --name "Pipeline Name"`
 4. **Check status**: `cicd status --repo <repo-url>`
 5. **View report**: `cicd report --pipeline "Pipeline Name" --run 1`

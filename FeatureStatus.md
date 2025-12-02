@@ -259,7 +259,7 @@ Per Stage and Job:
 
 ### Build Performance
 
-- Full build with integration tests (`mvn clean install`) takes 15+ minutes
+- Full build with integration tests (`mvn clean install`) takes 20+ minutes
 - Use `mvn clean install -DskipTests` for faster development builds
 
 ### RabbitMQ Dead Letter Queue
