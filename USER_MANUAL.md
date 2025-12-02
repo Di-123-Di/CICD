@@ -783,6 +783,15 @@ mc ls local/cicd-logs > /dev/null 2>&1 || mc mb local/cicd-logs
 
 This uses pre-built Docker images, no compilation needed!
 
+**⚠️ Architecture Limitation**: Docker Hub images are currently only available for **amd64/x86_64** architecture. If you're on **arm64/aarch64** or other architectures, use **Option 2** (local build) instead.
+
+**Check your system architecture:**
+```bash
+uname -m
+# Output: x86_64 → Use Option 1 (Docker Hub images)
+# Output: aarch64 or arm64 → Use Option 2 (local build)
+```
+
 ```bash
 # Clone the repository if you haven't done so
 git clone https://github.com/CS7580-SEA-2025/tb-cicd.git
@@ -800,6 +809,8 @@ kubectl -n cicd get pods
 - Deploys pipeline-service and job-executor-service using Docker Hub images
 - Sets up external services (PostgreSQL, RabbitMQ) connections
 - Much faster than building images locally (3-5 minutes → 1-2 minutes for image pull)
+
+**Note**: This option only works on **amd64/x86_64** systems. On **arm64/aarch64** systems, you'll get an `ImagePullBackOff` error. Use **Option 2** instead.
 
 **To stop services:**
 ```bash
@@ -1024,7 +1035,7 @@ cicd report --pipeline "My Pipeline"
 cicd report --pipeline "My Pipeline" --run 1 --stage "build"
 
 # Report for specific job
-cicd report --pipeline "My Pipeline" --run 1 --job "compile"
+cicd report --pipeline "My Pipeline" --run 1 --stage "build" --job "compile"
 ```
 
 **Example output:**

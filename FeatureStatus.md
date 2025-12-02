@@ -267,3 +267,10 @@ Per Stage and Job:
 - No dead letter queue configured for failed messages
 - When a job fails, the pipeline is marked as failed and all remaining jobs from that pipeline are removed from queue without execution
 
+### Virtual Machine Deployment Performance
+
+- Kubernetes deployment on virtual machines takes significantly longer than on physical machines (15-20 minutes vs 2-3 minutes)
+- First-time deployment is slower due to Docker image downloads from Docker Hub
+- Performance is affected by VM resource constraints (CPU, memory, disk I/O) and nested virtualization overhead
+- Subsequent deployments are faster (5-10 minutes) once images are cached
+
