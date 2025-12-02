@@ -104,10 +104,37 @@ Documents the REST APIs for the main control/orchestration services.
 
 ### Interactive Documentation (Swagger UI)
 
-When services are running with port forwarding:
+When services are running, set up port forwarding to access Swagger UI:
+
+#### Local Access (Same Machine)
+
+```bash
+kubectl -n cicd port-forward svc/pipeline-service 8080:8080
+kubectl -n cicd port-forward svc/job-executor 8082:8082
+```
 
 - **Pipeline Service Swagger UI**: http://localhost:8080/api/swagger-ui.html
 - **Job Executor Swagger UI**: http://localhost:8082/job-executor/swagger-ui.html
+
+#### Linux VM Access (Remote Access)
+
+If running in a Linux VM and accessing from host machine:
+
+```bash
+# Step 1: Port forward with external access (run inside VM)
+kubectl -n cicd port-forward --address 0.0.0.0 svc/pipeline-service 8080:8080
+kubectl -n cicd port-forward --address 0.0.0.0 svc/job-executor 8082:8082
+
+# Step 2: Get VM IP address (run inside VM)
+hostname -I | awk '{print $1}'
+# Example output: 192.168.64.5
+```
+
+Then access from host browser using VM's IP:
+- **Pipeline Service Swagger UI**: `http://<VM_IP>:8080/api/swagger-ui.html`
+- **Job Executor Swagger UI**: `http://<VM_IP>:8082/job-executor/swagger-ui.html`
+
+> See [dev-docs/API.md](dev-docs/API.md) for detailed API documentation.
 
 ---
 
