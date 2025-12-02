@@ -33,29 +33,51 @@ The CI/CD system consists of two main microservices that provide REST APIs:
 
 ### Setting Up Port Forwarding
 
-**Important**: When services run in Kubernetes, you must set up port forwarding to access Swagger UI from your local browser. The services run inside the Kubernetes cluster and are not directly accessible from your local machine.
+**Important**: When services run in Kubernetes, you must set up port forwarding to access Swagger UI from your browser. The services run inside the Kubernetes cluster and are not directly accessible without port forwarding.
 
-#### Step-by-Step Instructions
+#### Option A: Access from the Same Machine (Local Development)
+
+If you're running a browser on the **same machine** where Kubernetes is running:
 
 **For Pipeline Service** (Port 8080):
-
-1. Open a terminal window
-2. Run the following command:
-   ```bash
-   kubectl -n cicd port-forward svc/pipeline-service 8080:8080
-   ```
-3. Keep this terminal window open and running
-4. You should see: `Forwarding from 127.0.0.1:8080 -> 8080`
+```bash
+kubectl -n cicd port-forward svc/pipeline-service 8080:8080
+```
 
 **For Job Executor Service** (Port 8082):
+```bash
+kubectl -n cicd port-forward svc/job-executor 8082:8082
+```
 
-1. Open another terminal window
-2. Run the following command:
-   ```bash
-   kubectl -n cicd port-forward svc/job-executor 8082:8082
-   ```
-3. Keep this terminal window open and running
-4. You should see: `Forwarding from 127.0.0.1:8082 -> 8082`
+Then access via: `http://localhost:8080/api/swagger-ui.html`
+
+#### Option B: Access from External Machine (Linux VM / Remote Server)
+
+If Kubernetes runs inside a **Linux VM** (e.g., UTM, VirtualBox) and you want to access from your host machine:
+
+**Step 1**: Run port-forward with `--address 0.0.0.0` to allow external access:
+
+```bash
+# Terminal 1: Pipeline Service
+kubectl -n cicd port-forward --address 0.0.0.0 svc/pipeline-service 8080:8080
+
+# Terminal 2: Job Executor Service
+kubectl -n cicd port-forward --address 0.0.0.0 svc/job-executor 8082:8082
+```
+
+**Step 2**: Find the VM's IP address (run inside VM):
+```bash
+hostname -I | awk '{print $1}'
+# Example output: 192.168.64.5
+```
+
+**Step 3**: Access from host machine browser using VM's IP:
+- Pipeline Service: `http://<VM_IP>:8080/api/swagger-ui.html`
+- Job Executor Service: `http://<VM_IP>:8082/job-executor/swagger-ui.html`
+
+Example (if VM IP is `192.168.64.5`):
+- `http://192.168.64.5:8080/api/swagger-ui.html`
+- `http://192.168.64.5:8082/job-executor/swagger-ui.html`
 
 **To stop port forwarding**: Press `Ctrl+C` in the respective terminal window.
 
@@ -68,12 +90,22 @@ Both services provide interactive OpenAPI documentation where you can:
 - View examples and error codes
 
 #### Pipeline Service
-- **Swagger UI**: `http://localhost:8080/api/swagger-ui.html` (requires port forwarding)
-- **OpenAPI JSON**: `http://localhost:8080/api/api-docs` (requires port forwarding)
+- **Swagger UI**: 
+  - Local: `http://localhost:8080/api/swagger-ui.html`
+  - Linux VM: `http://<VM_IP>:8080/api/swagger-ui.html`
+- **OpenAPI JSON**: 
+  - Local: `http://localhost:8080/api/api-docs`
+  - Linux VM: `http://<VM_IP>:8080/api/api-docs`
 
 #### Job Executor Service
-- **Swagger UI**: `http://localhost:8082/job-executor/swagger-ui.html` (requires port forwarding)
-- **OpenAPI JSON**: `http://localhost:8082/job-executor/api-docs` (requires port forwarding)
+- **Swagger UI**: 
+  - Local: `http://localhost:8082/job-executor/swagger-ui.html`
+  - Linux VM: `http://<VM_IP>:8082/job-executor/swagger-ui.html`
+- **OpenAPI JSON**: 
+  - Local: `http://localhost:8082/job-executor/api-docs`
+  - Linux VM: `http://<VM_IP>:8082/job-executor/api-docs`
+
+> **Note**: Replace `<VM_IP>` with your actual VM IP address (e.g., `192.168.64.5`). See [Setting Up Port Forwarding](#setting-up-port-forwarding) for instructions.
 
 ### OpenAPI Specification
 
@@ -88,7 +120,10 @@ The OpenAPI specifications include:
 
 ### Pipeline Service
 
-**Base URL**: `http://localhost:8080/api` (with port forwarding)  
+**Base URL** (with port forwarding):
+- Local: `http://localhost:8080/api`
+- Linux VM: `http://<VM_IP>:8080/api`
+
 **Port**: `8080`  
 **Context Path**: `/api`
 
@@ -100,7 +135,10 @@ The OpenAPI specifications include:
 
 ### Job Executor Service
 
-**Base URL**: `http://localhost:8082/job-executor` (with port forwarding)  
+**Base URL** (with port forwarding):
+- Local: `http://localhost:8082/job-executor`
+- Linux VM: `http://<VM_IP>:8082/job-executor`
+
 **Port**: `8082`  
 **Context Path**: `/job-executor`
 
