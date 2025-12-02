@@ -23,7 +23,7 @@ public class ErrorReportingTest {
     @BeforeEach
     void setUp() {
         yamlParser = new YamlParser();
-        testDir = "../.pipelines";
+        testDir = "src/test/resources/pipelines";
     }
 
     @Test
