@@ -7,7 +7,7 @@ This document outlines the technology stack for our custom CI/CD system designed
 ## Component Architecture
 
 Our CI/CD system consists of three main components:
-- **CLI**: Command-line interface for local and server-side pipeline execution
+- **CLI**: Command-line interface for pipeline execution
 - **Two Services**: Pipeline Service and Job Executor Service for pipeline orchestration and execution
 - **DataStore**: PostgreSQL database for execution history and configuration
 
@@ -72,7 +72,6 @@ Our system consists of two specialized services, each with specific responsibili
 - **Connections**: PostgreSQL, RabbitMQ
 - **Deployment**: 
   - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-pipeline-service:latest`) or local image
-  - **Local (Development)**: Standalone JAR
 
 #### **Job Executor Service**
 - **Purpose**: Job execution and Docker container management
@@ -81,7 +80,6 @@ Our system consists of two specialized services, each with specific responsibili
 - **Connections**: RabbitMQ, PostgreSQL, Docker Engine (DinD sidecar), MINIO (log storage)
 - **Deployment**: 
   - **Kubernetes (Recommended)**: Docker container from Docker Hub (`linmengl28/cicd-job-executor-service:latest`) or local image with DinD sidecar
-  - **Local (Development)**: Standalone JAR or Docker container
 
 ### Programming Language
 - **Java 21 (LTS)**
@@ -160,7 +158,7 @@ Our system consists of two specialized services, each with specific responsibili
   - Required for integration testing
   - Supports multiple base images (Ubuntu, Alpine, CentOS)
 - **Kubernetes/Minikube**: Local K8s cluster for deployment
-  - Minikube for local development and testing
+  - Minikube for testing
   - Kubernetes manifests for production-like deployment
   - DinD (Docker-in-Docker) for job container execution
 
@@ -177,116 +175,6 @@ Our system consists of two specialized services, each with specific responsibili
 
 ---
 
-## Repository Configuration
-
-### Proposed Repository Structure
-```
-tb-cicd/                       # Maven multi-module project
-├── cicd-cli/                  # CLI Tool (Java 21 + Picocli)
-│   ├── src/main/java/
-│   │   └── com/company/cicd/cli/
-│   │       ├── commands/      # CLI commands (DryrunCommand, RunCommand, ReportCommand)
-│   │       ├── validation/    # Pipeline validation logic
-│   │       └── config/        # CLI configuration
-│   ├── src/main/resources/
-│   │   └── application.yml    # CLI configuration
-│   ├── src/test/java/         # CLI tests
-│   └── pom.xml                # CLI module POM
-├── cicd-common/               # Shared utilities and models
-│   ├── src/main/java/
-│   │   └── com/company/cicd/common/
-│   │       ├── model/         # YAML data models (Pipeline, Job, Stage)
-│   │       ├── validation/    # Validation error classes
-│   │       ├── yaml/          # YAML parsing utilities
-│   │       ├── dto/           # Data transfer objects
-│   │       └── exception/     # Common exceptions
-│   ├── src/test/java/         # Common utility tests
-│   └── pom.xml                # Common module POM
-├── cicd-pipeline-service/     # Pipeline Service (Spring Boot)
-│   ├── src/main/java/
-│   │   └── com/company/cicd/pipeline/
-│   │       ├── validation/    # Pipeline validation logic
-│   │       ├── planning/      # Execution planning
-│   │       ├── queue/         # RabbitMQ job publishing
-│   │       ├── database/      # PostgreSQL integration
-│   │       ├── report/        # Report generation
-│   │       └── config/        # Configuration classes
-│   ├── src/main/resources/
-│   │   ├── application.yml    # Spring Boot configuration
-│   │   └── logback-spring.xml # Logging configuration
-│   ├── src/test/java/         # Unit and integration tests
-│   └── pom.xml                # Pipeline Service POM
-├── cicd-job-executor-service/ # Job Executor Service (Spring Boot)
-│   ├── src/main/java/
-│   │   └── com/company/cicd/jobexecutor/
-│   │       ├── controller/    # REST API endpoints
-│   │       ├── model/         # Data transfer objects
-│   │       ├── service/       # Docker job execution logic
-│   │       └── JobExecutorServiceApplication.java
-│   ├── src/test/java/
-│   │   └── com/company/cicd/jobexecutor/
-│   │       ├── controller/    # Unit tests (mocked)
-│   │       ├── model/         # Unit tests
-│   │       └── integration/   # Docker integration tests
-│   ├── src/main/resources/
-│   │   └── application.yml    # Spring Boot configuration
-│   ├── docker-compose.yml     # Local development setup (in job-executor-service)
-│   ├── Dockerfile             # Service container image
-│   └── pom.xml                # Job Executor POM
-├── docker-compose.dockerhub.yml  # Docker Compose configuration using Docker Hub images
-├── env.example               # Environment variables template
-├── scripts/                  # Build and deployment scripts
-│   ├── build-and-push-docker-images.sh  # Build and push Docker images to Docker Hub
-│   ├── deploy-k8s-with-dockerhub.sh      # Deploy to Kubernetes using Docker Hub images
-│   └── install-cli-from-release.sh      # Install CLI from GitHub Releases
-├── deploy/                   # Deployment configurations
-│   └── minikube/            # Kubernetes (Minikube) deployment
-│       ├── pipeline-service.yaml         # Pipeline Service K8s manifest (local build)
-│       ├── pipeline-service.dockerhub.yaml # Pipeline Service K8s manifest (Docker Hub)
-│       ├── job-executor.yaml              # Job Executor K8s manifest (local build)
-│       ├── job-executor.dockerhub.yaml    # Job Executor K8s manifest (Docker Hub)
-│       ├── setup-external-services.sh     # Setup PostgreSQL/RabbitMQ endpoints
-│       └── start_minio.sh                 # Start MINIO for log storage
-├── setup-database.sh         # Database setup script
-├── install-macos.sh          # CLI installation (macOS, requires Maven)
-├── install.sh                # CLI installation (Linux, requires Maven)
-├── dev-docs/                 # Documentation
-│   ├── design/               # System design documents
-│   │   ├── high-level-design.md
-│   │   ├── alternative-designs.md
-│   │   ├── pipeline-execution-sequence.md
-│   │   ├── report-request-sequence.md
-│   │   └── sequence-diagrams.md
-│   └── reports/
-│       └── tech-stack.md     # Technology stack documentation
-├── .pipelines/               # Example pipeline configurations
-│   ├── valid-pipeline.yaml    # Complete valid pipeline example
-│   ├── invalid-pipeline.yaml  # Comprehensive error examples
-│   ├── type-mismatch.yaml     # Type mismatch errors
-│   ├── cycle-dependency.yaml  # Circular dependency detection
-│   ├── missing-reference.yaml # Missing job references
-│   └── duplicate-names.yaml   # Duplicate name validation
-├── .github/                  # GitHub Actions workflows
-│   └── workflows/
-│       ├── pr-validation.yml  # Pull request validation
-│       ├── main-validation.yml # Main branch validation
-│       ├── release.yml        # Release pipeline
-│       ├── docker-publish.yml # Build and publish Docker images to Docker Hub (on release)
-│       └── cli-release.yml    # Build and publish CLI to GitHub Releases (on release)
-├── cicd                      # CLI executable (generated from cicd-cli)
-├── cicd.bat                  # Windows CLI executable
-├── mvnw                      # Maven wrapper
-├── mvnw.cmd                  # Windows Maven wrapper
-├── pom.xml                   # Parent POM configuration
-├── README.md                 # Project documentation
-└── LICENSE                   # License file
-```
-
-### Repository Names
-1. **`tb-cicd`**: Main Maven multi-module repository
-
-
----
 
 ## CI/CD Pipeline Configuration
 
@@ -347,29 +235,16 @@ The CI/CD system uses GitHub Actions for automated testing, building, and deploy
 - **Benefits**:
   - Production-like environment
   - Scalable and resource-efficient
-  - Fast deployment with Docker Hub images (no build required) or use local images for development
+  - Fast deployment with Docker Hub images (no build required) or use local images
   - Isolated job execution with DinD
-
-### Option 2: Local Development (Build from Source)
-
-**For development and debugging:**
-
-- **Prerequisites**: Java 21, Maven, Docker, PostgreSQL, RabbitMQ
-- **Deployment**: 
-  - Pipeline Service: `java -jar target/cicd-pipeline-service-*.jar`
-  - Job Executor Service: `docker compose up job-executor-service`
-- **Benefits**:
-  - Full control over code changes
-  - Easy debugging
-  - No external dependencies
 
 ### CLI Installation
 
 **Option A: Build from Source (Recommended)**
 - Requires Java 21 and Maven
 - Scripts: 
-  - `./install-macos.sh` (macOS)
-  - `sudo ./install.sh` (Linux)
+  - `./scripts/install-macos.sh` (macOS)
+  - `sudo ./scripts/install.sh` (Linux)
 - Builds CLI from source code and installs to `~/.local/bin/cicd`
 
 **Option B: Install from GitHub Releases (If Available)**
@@ -384,11 +259,11 @@ The CI/CD system uses GitHub Actions for automated testing, building, and deploy
 
 ### Service Deployment Summary
 
-| Component | K8s Deployment | Local Development |
-|-----------|---------------|-------------------|
-| **Pipeline Service** | Docker Hub image or Local image | Standalone JAR |
-| **Job Executor Service** | Docker Hub image or Local image + DinD | Standalone JAR or Docker |
-| **Database** | Local (via Endpoints) | Local |
-| **RabbitMQ** | Local (via Endpoints) | Local |
-| **MINIO** | Local (optional) | Local (optional) |
-| **Build Required** | ❌ No (Docker Hub) or ✅ Yes (Local image) | ✅ Yes |
+| Component | K8s Deployment |
+|-----------|----------------|
+| **Pipeline Service** | Docker Hub image or Local image |
+| **Job Executor Service** | Docker Hub image or Local image + DinD |
+| **Database** | Local (via Endpoints) |
+| **RabbitMQ** | Local (via Endpoints) |
+| **MINIO** | Local (optional) |
+| **Build Required** | ❌ No (Docker Hub) or ✅ Yes (Local image) |

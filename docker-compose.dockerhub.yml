@@ -39,7 +39,7 @@ services:
       - job-executor-service
 
   job-executor-service:
-          image: ${DOCKERHUB_USERNAME:-linmengl28}/cicd-job-executor-service:${IMAGE_VERSION:-latest}
+    image: ${DOCKERHUB_USERNAME:-linmengl28}/cicd-job-executor-service:${IMAGE_VERSION:-latest}
     container_name: cicd-job-executor-service
     ports:
       - "${JOB_EXECUTOR_SERVICE_PORT:-8082}:8082"

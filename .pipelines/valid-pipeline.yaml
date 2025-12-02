@@ -10,14 +10,14 @@ stages:
 # Compile
 compile:
   - stage: build
-  - image: maven:3.8.6-openjdk-11
+  - image: openjdk:21
   - script:
     - mvn compile
 
 # Package
 package:
   - stage: build
-  - image: maven:3.8.6-openjdk-11
+  - image: openjdk:21
   - script:
     - mvn package
   - needs:
@@ -26,14 +26,14 @@ package:
 # Unit Test
 unit-test:
   - stage: test
-  - image: maven:3.8.6-openjdk-11
+  - image: openjdk:21
   - script:
     - mvn test
 
 # Integration Test
 integration-test:
   - stage: test
-  - image: maven:3.8.6-openjdk-11
+  - image: openjdk:21
   - script:
     - mvn verify
   - needs:
@@ -42,14 +42,14 @@ integration-test:
 # Deploy Staging
 deploy-staging:
   - stage: deploy
-  - image: maven:3.8.6-openjdk-11
+  - image: openjdk:21
   - script:
     - mvn deploy
 
 # Deploy Production
 deploy-production:
   - stage: deploy
-  - image: maven:3.8.6-openjdk-11
+  - image: openjdk:21
   - script:
     - mvn deploy -P production
   - needs:

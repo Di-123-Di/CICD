@@ -30,7 +30,7 @@ import java.util.stream.Stream;
 @Command(name = "verify", description = "Verify and validate a YAML pipeline configuration file", mixinStandardHelpOptions = true)
 public class VerifyCommand implements Runnable {
 
-    @Parameters(index = "0", description = "Path to the YAML configuration file or directory to verify (relative to repository root). If a directory is provided, all YAML files in that directory will be verified.", defaultValue = ".pipelines/pipeline.yaml")
+    @Parameters(index = "0", description = "Path to the YAML configuration file or directory to verify (relative to repository root). If a directory is provided, all YAML files in that directory will be verified.", defaultValue = ".pipelines/valid-pipeline.yaml")
     String filePath;
 
     @Option(names = { "-v", "--verbose" }, description = "Enable verbose output")

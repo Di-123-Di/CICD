@@ -111,12 +111,127 @@ When services are running with port forwarding:
 
 ---
 
+## 6. Project Structure
+
+```
+tb-cicd/
+├── cicd-cli/                          # CLI Application
+│   ├── src/main/java/.../cli/
+│   │   ├── commands/                  # CLI commands (verify, dryrun, run, status, report)
+│   │   ├── dto/                       # Data transfer objects
+│   │   ├── service/                   # Service layer (API client, report service)
+│   │   ├── util/                      # Utilities (Git, color output)
+│   │   └── validation/                # Pipeline validation
+│   └── pom.xml
+│
+├── cicd-common/                       # Shared Library
+│   ├── src/main/java/.../common/
+│   │   ├── config/                    # Common configurations
+│   │   ├── execution/                 # Execution utilities
+│   │   ├── message/                   # RabbitMQ message models
+│   │   ├── model/                     # Domain models (Pipeline, Job, Stage, ExecutionPlan)
+│   │   ├── service/                   # Shared services
+│   │   ├── validation/                # Validation error classes
+│   │   └── yaml/                      # YAML parsing utilities
+│   └── pom.xml
+│
+├── cicd-database/                     # Database Module
+│   ├── src/main/java/.../database/
+│   │   ├── entity/                    # JPA entities (PipelineExecution, StageExecution, JobExecution)
+│   │   ├── repository/                # Spring Data JPA repositories
+│   │   └── service/                   # Database services
+│   ├── src/main/resources/db/migration/   # Flyway migrations (V1-V8)
+│   ├── setup-database.sql             # Database setup script
+│   └── pom.xml
+│
+├── cicd-pipeline-service/             # Pipeline Orchestration Service
+│   ├── src/main/java/.../pipeline/
+│   │   ├── config/                    # Spring configurations
+│   │   ├── controller/                # REST controllers
+│   │   ├── dto/                       # Request/Response DTOs
+│   │   └── service/                   # Business logic (execution, reporting, RabbitMQ)
+│   ├── Dockerfile
+│   └── pom.xml
+│
+├── cicd-job-executor-service/         # Job Execution Service
+│   ├── src/main/java/.../jobexecutor/
+│   │   ├── config/                    # Spring and RabbitMQ configurations
+│   │   ├── controller/                # REST controllers (health, status)
+│   │   ├── model/                     # Job execution models
+│   │   └── service/                   # Docker execution, log upload, artifact collection
+│   ├── Dockerfile
+│   └── pom.xml
+│
+├── deploy/minikube/                   # Kubernetes Deployment
+│   ├── namespace.yaml                 # cicd-system namespace
+│   ├── pipeline-service.yaml          # Pipeline Service deployment (local build)
+│   ├── pipeline-service.dockerhub.yaml# Pipeline Service deployment (Docker Hub)
+│   ├── job-executor.yaml              # Job Executor deployment (local build)
+│   ├── job-executor.dockerhub.yaml    # Job Executor deployment (Docker Hub)
+│   ├── external-services.yaml         # PostgreSQL/RabbitMQ endpoints
+│   ├── pipeline-service-config.yaml   # ConfigMap for Pipeline Service
+│   ├── pipeline-service-secrets.yaml  # Secrets for credentials
+│   ├── setup-external-services.sh     # Setup script for external services
+│   ├── start_minio.sh                 # MINIO startup script
+│   └── Di's Guide.md                  # Deployment guide
+│
+├── scripts/                           # Build and Installation Scripts
+│   ├── install-macos.sh               # CLI installation for macOS
+│   ├── install.sh                     # CLI installation for Linux
+│   ├── install-cli-from-release.sh    # Install CLI from GitHub Releases
+│   ├── build-and-push-docker-images.sh# Build and push Docker images
+│   └── deploy-k8s-with-dockerhub.sh   # Deploy to Kubernetes
+│
+├── tests/                             # Integration Tests
+│   ├── bats/                          # BATS CLI tests
+│   │   ├── cli.bats                   # General CLI tests
+│   │   ├── verify.bats                # Verify command tests
+│   │   ├── dryrun.bats                # Dryrun command tests
+│   │   ├── run.bats                   # Run command tests
+│   │   └── report.bats                # Report command tests
+│   ├── run-bats-tests.sh              # BATS test runner
+│   ├── cleanup-test-data.sh           # Database cleanup
+│   └── TESTING.md                     # Testing guide
+│
+├── dev-docs/                          # Developer Documentation
+│   ├── design/                        # System design documents
+│   │   ├── high-level-design.md
+│   │   ├── pipeline-execution-sequence.md
+│   │   └── alternative-designs.md
+│   ├── reports/                       # Reports
+│   │   ├── tech-stack.md              # Technology stack
+│   │   └── weekly/                    # Weekly progress reports
+│   ├── API.md                         # API documentation
+│   ├── CLI.md                         # CLI documentation
+│   └── DATA_STORE.md                  # Database schema
+│
+├── .github/workflows/                 # GitHub Actions
+│   ├── pr-validation.yml              # PR validation
+│   ├── main-validation.yml            # Main branch validation
+│   ├── release.yml                    # Release pipeline
+│   ├── docker-publish.yml             # Docker image publishing
+│   └── cli-release.yml                # CLI release
+│
+├── .pipelines/                        # Example Pipeline Configurations
+│   └── *.yaml                         # Sample YAML files
+│
+├── pom.xml                            # Parent POM (Maven multi-module)
+├── Makefile                           # Build automation
+├── README.md                          # Project overview
+├── USER_MANUAL.md                     # User guide
+├── DEVELOPER_MANUAL.md                # Developer guide
+├── FeatureStatus.md                   # Feature status
+└── LICENSE                            # MIT License
+```
+
+
+---
+
 ## Additional Resources
 
 | Resource | Description | Location |
 |----------|-------------|----------|
 | User Manual | Installation and usage guide | [USER_MANUAL.md](USER_MANUAL.md) |
-| Troubleshooting | Common issues and solutions | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
 | Tech Stack | Technology choices and rationale | [dev-docs/reports/tech-stack.md](dev-docs/reports/tech-stack.md) |
 | Weekly Reports | Development progress reports | [dev-docs/reports/weekly/](dev-docs/reports/weekly/) |
 

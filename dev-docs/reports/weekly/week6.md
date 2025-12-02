@@ -23,7 +23,7 @@
 
 2. **Kubernetes Minikube Deployment** – Successfully deployed the CI/CD system to Minikube using DinD sidecar architecture. Both job-executor and DinD run in the same Pod, using `DOCKER_HOST=tcp://localhost:2375` for low-latency communication. This sidecar approach simplifies configuration and eliminates Service discovery complexity.
 
-3. **Minikube Runbook Documentation** – Created comprehensive runbook at `deploy/minikube/README.md` and `deploy/minikube/Test-Guide.md` covering Minikube setup, image build/load, manifest deployment, local PostgreSQL/RabbitMQ configuration, DinD connectivity checks, git-clone job patterns, DLQ troubleshooting, and cleanup procedures.
+3. **Minikube Runbook Documentation** – Created comprehensive runbook covering Minikube setup, image build/load, manifest deployment, local PostgreSQL/RabbitMQ configuration, DinD connectivity checks, git-clone job patterns, DLQ troubleshooting, and cleanup procedures.
 
 ## What did not work this week?
 

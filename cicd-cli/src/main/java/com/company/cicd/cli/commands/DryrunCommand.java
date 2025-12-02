@@ -33,7 +33,7 @@ public class DryrunCommand implements Runnable {
     @Parameters(
             index = "0",
             description = "Path to the YAML configuration file to analyze (relative to repository root)",
-            defaultValue = ".pipelines/pipeline.yaml"
+            defaultValue = ".pipelines/valid-pipeline.yaml"
     )
     String filePath;
     
