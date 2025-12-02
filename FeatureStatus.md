@@ -269,7 +269,7 @@ Per Stage and Job:
 
 ### Virtual Machine Deployment Performance
 
-- Kubernetes deployment on virtual machines takes significantly longer than on physical machines (15-20 minutes vs 2-3 minutes)
+- Kubernetes deployment on virtual machines takes significantly longer than on physical machines (5-10 minutes vs 2-3 minutes)
 - First-time deployment is slower due to Docker image downloads from Docker Hub
 - Performance is affected by VM resource constraints (CPU, memory, disk I/O) and nested virtualization overhead
 - Subsequent deployments are faster once images are cached

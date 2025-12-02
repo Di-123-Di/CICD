@@ -105,32 +105,19 @@ public class ReportService {
         for (StageExecution stage : stages) {
             yaml.append("     - name: ").append(stage.getStageName()).append("\n");
             
-            // Calculate stage status with fail-fast logic
-            String stageStatusStr = stage.getStatus().toString().toLowerCase(java.util.Locale.ROOT);
+            // Fetch jobs first to calculate real-time stage status
+            List<JobExecution> jobs = jobExecutionRepository.findByStageExecutionOrderByStartTime(stage);
             
-            // If a previous stage failed, check if this stage should be marked as skipped
+            // Calculate stage status based on real-time job statuses
+            String stageStatusStr = calculateStageStatusFromJobs(jobs, stage, execution);
+            
+            // Apply fail-fast logic for subsequent stages
             if (foundFailedStage) {
-                // If pipeline failed and this stage never executed (PENDING), mark it as skipped
-                if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
-                    ExecutionStatus.PENDING.equals(stage.getStatus())) {
+                // If a previous stage failed and this stage never executed, mark as skipped
+                if ("pending".equals(stageStatusStr)) {
                     stageStatusStr = "skipped";
-                } else if (ExecutionStatus.FAILED.equals(execution.getStatus())) {
-                    // If stage was running when pipeline failed, mark as failed
-                    stageStatusStr = "failed";
                 }
-            } else if (ExecutionStatus.FAILED.equals(stage.getStatus())) {
-                // If stage is marked as FAILED in database, use that status
-                stageStatusStr = "failed";
-                foundFailedStage = true;
-            } else if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
-                      ExecutionStatus.PENDING.equals(stage.getStatus())) {
-                // If pipeline is failed and stage is still pending (never executed), mark it as skipped
-                stageStatusStr = "skipped";
-                foundFailedStage = true;
-            } else if (ExecutionStatus.FAILED.equals(execution.getStatus()) && 
-                      ExecutionStatus.RUNNING.equals(stage.getStatus())) {
-                // If pipeline is failed and stage is still running, mark it as failed
-                stageStatusStr = "failed";
+            } else if ("failed".equals(stageStatusStr)) {
                 foundFailedStage = true;
             }
             
@@ -139,7 +126,6 @@ public class ReportService {
             yaml.append("       end: ").append(formatDateTime(stage.getEndTime())).append("\n");
 
             // Add jobs with log links for run-level report
-            List<JobExecution> jobs = jobExecutionRepository.findByStageExecutionOrderByStartTime(stage);
             if (!jobs.isEmpty()) {
                 yaml.append("       jobs:\n");
                 for (JobExecution job : jobs) {
@@ -191,6 +177,9 @@ public class ReportService {
         List<JobExecution> jobs = jobExecutionRepository
                 .findByStageExecutionOrderByStartTime(stage);
 
+        // Calculate stage status based on real-time job statuses
+        String stageStatusStr = calculateStageStatusFromJobs(jobs, stage, execution);
+
         StringBuilder yaml = new StringBuilder();
         yaml.append("pipeline:\n");
         yaml.append("  name: ").append(pipelineName).append("\n");
@@ -199,7 +188,7 @@ public class ReportService {
         // Remove pipeline start/end times for stage reports
         yaml.append("  stage:\n");
         yaml.append("    - name: ").append(stageName).append("\n");
-        yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
+        yaml.append("      status: ").append(stageStatusStr).append("\n");
         yaml.append("      start: ").append(formatDateTime(stage.getStartTime())).append("\n");
         yaml.append("      end: ").append(formatDateTime(stage.getEndTime())).append("\n");
         yaml.append("      jobs:\n");
@@ -259,6 +248,10 @@ public class ReportService {
         }
 
         JobExecution job = jobOpt.get();
+        
+        // Fetch all jobs in the stage to calculate real-time stage status
+        List<JobExecution> stageJobs = jobExecutionRepository.findByStageExecutionOrderByStartTime(stage);
+        String stageStatusStr = calculateStageStatusFromJobs(stageJobs, stage, execution);
 
         StringBuilder yaml = new StringBuilder();
         yaml.append("pipeline:\n");
@@ -268,7 +261,7 @@ public class ReportService {
         // Remove pipeline start/end times for job reports
         yaml.append("  stage:\n");
         yaml.append("    - name: ").append(stageName).append("\n");
-        yaml.append("      status: ").append(stage.getStatus().toString().toLowerCase(java.util.Locale.ROOT)).append("\n");
+        yaml.append("      status: ").append(stageStatusStr).append("\n");
         // Remove stage start/end times for job reports
         yaml.append("      job:\n");
         yaml.append("        - name: ").append(jobName).append("\n");
@@ -284,6 +277,86 @@ public class ReportService {
         appendArtifacts(yaml, job, "          ");
 
         return ReportResponse.success(yaml.toString());
+    }
+
+    /**
+     * Calculate stage status based on job statuses.
+     * This ensures report shows real-time status instead of potentially stale database values.
+     *
+     * @param jobs the jobs in the stage
+     * @param stage the stage execution (used for fallback)
+     * @param pipeline the pipeline execution (used for fail-fast logic)
+     * @return the calculated stage status string
+     */
+    private String calculateStageStatusFromJobs(List<JobExecution> jobs, StageExecution stage, PipelineExecution pipeline) {
+        if (jobs == null || jobs.isEmpty()) {
+            // No jobs yet, use database value
+            return stage.getStatus().toString().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        int totalJobs = jobs.size();
+        int completedJobs = 0;
+        int failedJobs = 0;
+        int runningJobs = 0;
+        int pendingJobs = 0;
+        int skippedJobs = 0;
+
+        for (JobExecution job : jobs) {
+            ExecutionStatus status = job.getStatus();
+            switch (status) {
+                case SUCCESS:
+                    completedJobs++;
+                    break;
+                case FAILED:
+                    failedJobs++;
+                    break;
+                case RUNNING:
+                    runningJobs++;
+                    break;
+                case PENDING:
+                    pendingJobs++;
+                    break;
+                case SKIPPED:
+                    skippedJobs++;
+                    break;
+                default:
+                    pendingJobs++;
+                    break;
+            }
+        }
+
+        // Rule 1: Failed - at least one job is Failed
+        if (failedJobs > 0) {
+            return "failed";
+        }
+
+        // Rule 2: Success - all jobs are Success
+        if (completedJobs == totalJobs) {
+            return "success";
+        }
+
+        // Rule 3: All jobs skipped (pipeline failed earlier)
+        if (skippedJobs == totalJobs) {
+            return "skipped";
+        }
+
+        // Rule 4: Pending - all jobs are Pending
+        if (pendingJobs == totalJobs) {
+            return "pending";
+        }
+
+        // Rule 5: Running - at least one job is Running
+        if (runningJobs > 0) {
+            return "running";
+        }
+
+        // Rule 6: If pipeline failed and remaining jobs are pending/skipped, mark as skipped
+        if (ExecutionStatus.FAILED.equals(pipeline.getStatus()) && pendingJobs > 0) {
+            return "skipped";
+        }
+
+        // Default: if we have a mix but no running jobs, return pending
+        return "pending";
     }
 
     /**
